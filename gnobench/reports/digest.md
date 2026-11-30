@@ -11,15 +11,18 @@ Digests and encoders a gno realm can call, measured on gas alone: nothing here p
 |---|---|---|---|---|--:|---|
 | `darwin-arm64-apple-m4-max-16c` | darwin/arm64, Apple M4 Max, 16 cores, 64 GB | go1.25.9 | `1fc4c140e (2026-09-14)` | `c2e56e29` | 112 | 2026-09-29T12:51:37Z |
 | `linux-amd64-amd-epyc-7763-64-core-processor-4c` | linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores | go1.25.9 | `4f6104831 (2026-10-23)` | `196c40cd` | 112 | 2026-10-26T06:06:12Z |
-| `linux-amd64-amd-epyc-9v45-96-core-processor-4c` | linux/amd64, AMD EPYC 9V45 96-Core Processor, 4 cores | go1.25.9 | `d25b308c1 (2026-11-19)` | `305a622d` | 112 | 2026-11-23T05:45:33Z |
+| `linux-amd64-amd-epyc-9v45-96-core-processor-4c` | linux/amd64, AMD EPYC 9V45 96-Core Processor, 4 cores | go1.25.9 | `9f436b731 (2026-11-27)` | `7c7d2cf0` | 112 | 2026-11-30T05:46:34Z |
 | `linux-amd64-intel-r-xeon-r-6973p-c-4c` | linux/amd64, Intel(R) Xeon(R) 6973P-C, 4 cores | go1.25.9 | `156777e0d (2026-10-03)` | `45f818b` | 112 | 2026-10-05T06:07:11Z |
 | `linux-amd64-intel-r-xeon-r-6975p-c-4c` | linux/amd64, Intel(R) Xeon(R) 6975P-C, 4 cores | go1.25.9 | `855151c39 (2026-11-13)` | `21c4a725` | 112 | 2026-11-16T05:46:28Z |
 
 > [!WARNING]
-> 112 row(s) in `darwin-arm64-apple-m4-max-16c` are over 30 days old (oldest 54 days).
+> 112 row(s) in `darwin-arm64-apple-m4-max-16c` are over 30 days old (oldest 61 days).
 
 > [!WARNING]
-> 112 row(s) in `linux-amd64-intel-r-xeon-r-6973p-c-4c` are over 30 days old (oldest 48 days).
+> 112 row(s) in `linux-amd64-amd-epyc-7763-64-core-processor-4c` are over 30 days old (oldest 34 days).
+
+> [!WARNING]
+> 112 row(s) in `linux-amd64-intel-r-xeon-r-6973p-c-4c` are over 30 days old (oldest 55 days).
 
 ## How to read this
 
@@ -447,118 +450,118 @@ phase deserialises every object it touches. A deployed realm is always cold.
 
 | candidate | value | mode | workload | n | ops | gas | bytes | d_gas | d_bytes | wall ms | measured | note |
 |---|---|---|---|--:|--:|--:|--:|--:|--:|--:|---|---|
-| `crypto/keccak256` | str | warm | base | 1024 | 1 | 2937094 | 0 | 2937094 | 0 | 1.7 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | base | 256 | 1 | 755802 | 0 | 755802 | 0 | 1.1 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | base | 32 | 1 | 119565 | 0 | 119565 | 0 | 1.0 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | base | 8192 | 1 | 23295593 | 0 | 23295593 | 0 | 7.3 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | chunked32 | 1024 | 32 | 3321198 | 0 | 384104 | 0 | 0.3 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | chunked32 | 256 | 8 | 859148 | 0 | 103346 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | chunked32 | 32 | 1 | 141019 | 0 | 21454 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | chunked32 | 8192 | 256 | 26300049 | 0 | 3004456 | 0 | 1.1 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | once | 1024 | 1 | 2977948 | 0 | 40854 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | once | 256 | 1 | 778909 | 0 | 23107 | 0 | 0.1 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | once | 32 | 1 | 137492 | 0 | 17927 | 0 | 0.1 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | once | 8192 | 1 | 23502025 | 0 | 206432 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | x64 | 1024 | 64 | 5088320 | 0 | 2151226 | 0 | 0.5 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | x64 | 256 | 64 | 1771598 | 0 | 1015796 | 0 | 0.3 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | x64 | 32 | 64 | 804219 | 0 | 684654 | 0 | 0.4 | 2026-11-23 |  |
-| `crypto/keccak256` | str | warm | x64 | 8192 | 64 | 36043811 | 0 | 12748218 | 0 | 1.3 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | base | 1024 | 1 | 2937031 | 0 | 2937031 | 0 | 1.8 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | base | 256 | 1 | 755739 | 0 | 755739 | 0 | 1.2 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | base | 32 | 1 | 119502 | 0 | 119502 | 0 | 1.2 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | base | 8192 | 1 | 23295530 | 0 | 23295530 | 0 | 7.4 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | chunked32 | 1024 | 32 | 3175126 | 0 | 238095 | 0 | 0.3 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | chunked32 | 256 | 8 | 822468 | 0 | 66729 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | chunked32 | 32 | 1 | 136245 | 0 | 16743 | 0 | -0.0 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | chunked32 | 8192 | 256 | 25132985 | 0 | 1837455 | 0 | 0.9 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | once | 1024 | 1 | 2958887 | 0 | 21856 | 0 | 0.1 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | once | 256 | 1 | 770909 | 0 | 15170 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | once | 32 | 1 | 132718 | 0 | 13216 | 0 | -0.1 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | once | 8192 | 1 | 23379728 | 0 | 84198 | 0 | 0.0 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | x64 | 1024 | 64 | 3882024 | 0 | 944993 | 0 | 0.3 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | x64 | 256 | 64 | 1273206 | 0 | 517467 | 0 | 0.3 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | x64 | 32 | 64 | 512291 | 0 | 392789 | 0 | 0.2 | 2026-11-23 |  |
-| `crypto/sha256` | str | warm | x64 | 8192 | 64 | 28230411 | 0 | 4934881 | 0 | 0.6 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | base | 1024 | 1 | 2937026 | 0 | 2937026 | 0 | 634.9 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | base | 256 | 1 | 755734 | 0 | 755734 | 0 | 625.1 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | base | 32 | 1 | 119497 | 0 | 119497 | 0 | 620.0 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | base | 8192 | 1 | 23295525 | 0 | 23295525 | 0 | 615.6 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | chunked32 | 1024 | 32 | 8946184 | 0 | 6009158 | 0 | -16.6 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | chunked32 | 256 | 8 | 2383950 | 0 | 1628216 | 0 | -8.8 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | chunked32 | 32 | 1 | 469934 | 0 | 350437 | 0 | -11.7 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | chunked32 | 8192 | 256 | 70193419 | 0 | 46897894 | 0 | 18.0 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | once | 1024 | 1 | 7477274 | 0 | 4540248 | 0 | -15.7 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | once | 256 | 1 | 2054356 | 0 | 1298622 | 0 | 13.1 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | once | 32 | 1 | 466407 | 0 | 346910 | 0 | 3.2 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | once | 8192 | 1 | 58189932 | 0 | 34894407 | 0 | 34.3 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | x64 | 1024 | 64 | 283086522 | 0 | 280149496 | 0 | 41.0 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | x64 | 256 | 64 | 73441544 | 0 | 72685810 | 0 | 37.6 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | x64 | 32 | 64 | 11896117 | 0 | 11776620 | 0 | -3.9 | 2026-11-23 |  |
-| `encoding/base32` | str | warm | x64 | 8192 | 64 | 2246111197 | 0 | 2222815672 | 0 | 554.7 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | base | 1024 | 1 | 2937026 | 0 | 2937026 | 0 | 623.9 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | base | 256 | 1 | 755734 | 0 | 755734 | 0 | 616.6 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | base | 32 | 1 | 119497 | 0 | 119497 | 0 | 617.8 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | base | 8192 | 1 | 23295525 | 0 | 23295525 | 0 | 632.0 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | chunked32 | 1024 | 32 | 8167319 | 0 | 5230293 | 0 | 9.0 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | chunked32 | 256 | 8 | 2178661 | 0 | 1422927 | 0 | 7.4 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | chunked32 | 32 | 1 | 431938 | 0 | 312441 | 0 | 2.3 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | chunked32 | 8192 | 256 | 64061178 | 0 | 40765653 | 0 | 3.2 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | once | 1024 | 1 | 6997499 | 0 | 4060473 | 0 | 8.4 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | once | 256 | 1 | 1913514 | 0 | 1157780 | 0 | 3.9 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | once | 32 | 1 | 428411 | 0 | 308914 | 0 | 1.4 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | once | 8192 | 1 | 54445049 | 0 | 31149524 | 0 | 7.1 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | x64 | 1024 | 64 | 253269033 | 0 | 250332007 | 0 | 64.1 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | x64 | 256 | 64 | 65315767 | 0 | 64560033 | 0 | 16.9 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | x64 | 32 | 64 | 10352484 | 0 | 10232987 | 0 | 18.5 | 2026-11-23 |  |
-| `encoding/base64` | str | warm | x64 | 8192 | 64 | 2007326796 | 0 | 1984031271 | 0 | 471.6 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | base | 1024 | 1 | 2936946 | 0 | 2936946 | 0 | 599.5 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | base | 256 | 1 | 755654 | 0 | 755654 | 0 | 595.7 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | base | 32 | 1 | 119417 | 0 | 119417 | 0 | 615.9 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | base | 8192 | 1 | 23295445 | 0 | 23295445 | 0 | 605.2 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | chunked32 | 1024 | 32 | 7059361 | 0 | 4122415 | 0 | 12.2 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | chunked32 | 256 | 8 | 1883295 | 0 | 1127641 | 0 | 16.9 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | chunked32 | 32 | 1 | 373578 | 0 | 254161 | 0 | -12.7 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | chunked32 | 8192 | 256 | 55369028 | 0 | 32073583 | 0 | 0.9 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | once | 1024 | 1 | 6437222 | 0 | 3500276 | 0 | 3.5 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | once | 256 | 1 | 1740097 | 0 | 984443 | 0 | -1.2 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | once | 32 | 1 | 370051 | 0 | 250634 | 0 | -33.4 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | once | 8192 | 1 | 50275593 | 0 | 26980148 | 0 | 15.9 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | x64 | 1024 | 64 | 218954931 | 0 | 216017985 | 0 | 44.8 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | x64 | 256 | 64 | 55760705 | 0 | 55005051 | 0 | 7.8 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | x64 | 32 | 64 | 8161070 | 0 | 8041653 | 0 | -11.6 | 2026-11-23 |  |
-| `encoding/hex` | str | warm | x64 | 8192 | 64 | 1742025238 | 0 | 1718729793 | 0 | 350.0 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | base | 1024 | 1 | 2936946 | 0 | 2936946 | 0 | 12.1 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | base | 256 | 1 | 755654 | 0 | 755654 | 0 | 11.8 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | base | 32 | 1 | 119417 | 0 | 119417 | 0 | 12.3 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | base | 8192 | 1 | 23295445 | 0 | 23295445 | 0 | 17.8 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | chunked32 | 1024 | 32 | 5925753 | 0 | 2988807 | 0 | 0.9 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | chunked32 | 256 | 8 | 1525559 | 0 | 769905 | 0 | 0.1 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | chunked32 | 32 | 1 | 242138 | 0 | 122721 | 0 | -0.1 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | chunked32 | 8192 | 256 | 46993948 | 0 | 23698503 | 0 | 5.8 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | once | 1024 | 1 | 5183496 | 0 | 2246550 | 0 | 0.9 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | once | 256 | 1 | 1355222 | 0 | 599568 | 0 | 0.6 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | once | 32 | 1 | 238611 | 0 | 119194 | 0 | -1.1 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | once | 8192 | 1 | 40927525 | 0 | 17632080 | 0 | 3.6 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | x64 | 1024 | 64 | 144960523 | 0 | 142023577 | 0 | 30.4 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | x64 | 256 | 64 | 37372761 | 0 | 36617107 | 0 | 7.9 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | x64 | 32 | 64 | 5992966 | 0 | 5873549 | 0 | 0.2 | 2026-11-23 |  |
-| `hash/adler32` | str | warm | x64 | 8192 | 64 | 1149992942 | 0 | 1126697497 | 0 | 242.9 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | base | 1024 | 1 | 2937368 | 0 | 2937368 | 0 | 170.6 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | base | 256 | 1 | 756076 | 0 | 756076 | 0 | 167.8 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | base | 32 | 1 | 119839 | 0 | 119839 | 0 | 170.2 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | base | 8192 | 1 | 23295867 | 0 | 23295867 | 0 | 173.3 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | chunked32 | 1024 | 32 | 44015649 | 0 | 41078281 | 0 | 12.3 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | chunked32 | 256 | 8 | 11171644 | 0 | 10415568 | 0 | 9.3 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | chunked32 | 32 | 1 | 1590130 | 0 | 1470291 | 0 | -2.8 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | chunked32 | 8192 | 256 | 350588455 | 0 | 327292588 | 0 | 85.2 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | once | 1024 | 1 | 43926115 | 0 | 40988747 | 0 | 11.6 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | once | 256 | 1 | 11113097 | 0 | 10357021 | 0 | 9.4 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | once | 32 | 1 | 1586603 | 0 | 1466764 | 0 | 4.4 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | once | 8192 | 1 | 360360203 | 0 | 337064336 | 0 | 104.4 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | x64 | 1024 | 64 | 2614258640 | 0 | 2611321272 | 0 | 701.1 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | x64 | 256 | 64 | 651647262 | 0 | 650891186 | 0 | 169.8 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | x64 | 32 | 64 | 82034955 | 0 | 81915116 | 0 | 20.4 | 2026-11-23 |  |
-| `strconv (hand-rolled hex)` | str | warm | x64 | 8192 | 64 | 21583454835 | 0 | 21560158968 | 0 | 6808.0 | 2026-11-23 |  |
+| `crypto/keccak256` | str | warm | base | 1024 | 1 | 2937094 | 0 | 2937094 | 0 | 1.7 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | base | 256 | 1 | 755802 | 0 | 755802 | 0 | 1.1 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | base | 32 | 1 | 119565 | 0 | 119565 | 0 | 1.0 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | base | 8192 | 1 | 23295593 | 0 | 23295593 | 0 | 7.6 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | chunked32 | 1024 | 32 | 3321198 | 0 | 384104 | 0 | 0.4 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | chunked32 | 256 | 8 | 859148 | 0 | 103346 | 0 | 0.3 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | chunked32 | 32 | 1 | 141019 | 0 | 21454 | 0 | 0.3 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | chunked32 | 8192 | 256 | 26300049 | 0 | 3004456 | 0 | 1.0 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | once | 1024 | 1 | 2977948 | 0 | 40854 | 0 | 0.2 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | once | 256 | 1 | 778909 | 0 | 23107 | 0 | 0.5 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | once | 32 | 1 | 137492 | 0 | 17927 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | once | 8192 | 1 | 23502025 | 0 | 206432 | 0 | 0.2 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | x64 | 1024 | 64 | 5088320 | 0 | 2151226 | 0 | 0.8 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | x64 | 256 | 64 | 1771598 | 0 | 1015796 | 0 | 0.5 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | x64 | 32 | 64 | 804219 | 0 | 684654 | 0 | 0.4 | 2026-11-30 |  |
+| `crypto/keccak256` | str | warm | x64 | 8192 | 64 | 36043811 | 0 | 12748218 | 0 | 1.5 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | base | 1024 | 1 | 2937031 | 0 | 2937031 | 0 | 1.7 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | base | 256 | 1 | 755739 | 0 | 755739 | 0 | 1.2 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | base | 32 | 1 | 119502 | 0 | 119502 | 0 | 1.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | base | 8192 | 1 | 23295530 | 0 | 23295530 | 0 | 7.2 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | chunked32 | 1024 | 32 | 3175126 | 0 | 238095 | 0 | 0.4 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | chunked32 | 256 | 8 | 822468 | 0 | 66729 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | chunked32 | 32 | 1 | 136245 | 0 | 16743 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | chunked32 | 8192 | 256 | 25132985 | 0 | 1837455 | 0 | 1.0 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | once | 1024 | 1 | 2958887 | 0 | 21856 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | once | 256 | 1 | 770909 | 0 | 15170 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | once | 32 | 1 | 132718 | 0 | 13216 | 0 | 0.1 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | once | 8192 | 1 | 23379728 | 0 | 84198 | 0 | 0.4 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | x64 | 1024 | 64 | 3882024 | 0 | 944993 | 0 | 0.4 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | x64 | 256 | 64 | 1273206 | 0 | 517467 | 0 | 0.3 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | x64 | 32 | 64 | 512291 | 0 | 392789 | 0 | 0.2 | 2026-11-30 |  |
+| `crypto/sha256` | str | warm | x64 | 8192 | 64 | 28230411 | 0 | 4934881 | 0 | 0.6 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | base | 1024 | 1 | 2937026 | 0 | 2937026 | 0 | 623.0 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | base | 256 | 1 | 755734 | 0 | 755734 | 0 | 641.0 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | base | 32 | 1 | 119497 | 0 | 119497 | 0 | 635.5 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | base | 8192 | 1 | 23295525 | 0 | 23295525 | 0 | 640.5 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | chunked32 | 1024 | 32 | 8946184 | 0 | 6009158 | 0 | 14.0 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | chunked32 | 256 | 8 | 2383950 | 0 | 1628216 | 0 | -11.1 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | chunked32 | 32 | 1 | 469934 | 0 | 350437 | 0 | 7.4 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | chunked32 | 8192 | 256 | 70193419 | 0 | 46897894 | 0 | 44.1 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | once | 1024 | 1 | 7477274 | 0 | 4540248 | 0 | 5.7 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | once | 256 | 1 | 2054356 | 0 | 1298622 | 0 | 7.3 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | once | 32 | 1 | 466407 | 0 | 346910 | 0 | -5.1 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | once | 8192 | 1 | 58189932 | 0 | 34894407 | 0 | 13.7 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | x64 | 1024 | 64 | 283086522 | 0 | 280149496 | 0 | 76.8 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | x64 | 256 | 64 | 73441544 | 0 | 72685810 | 0 | 20.4 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | x64 | 32 | 64 | 11896117 | 0 | 11776620 | 0 | 1.2 | 2026-11-30 |  |
+| `encoding/base32` | str | warm | x64 | 8192 | 64 | 2246111197 | 0 | 2222815672 | 0 | 550.1 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | base | 1024 | 1 | 2937026 | 0 | 2937026 | 0 | 645.3 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | base | 256 | 1 | 755734 | 0 | 755734 | 0 | 657.4 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | base | 32 | 1 | 119497 | 0 | 119497 | 0 | 641.2 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | base | 8192 | 1 | 23295525 | 0 | 23295525 | 0 | 641.2 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | chunked32 | 1024 | 32 | 8167319 | 0 | 5230293 | 0 | 16.3 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | chunked32 | 256 | 8 | 2178661 | 0 | 1422927 | 0 | -20.4 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | chunked32 | 32 | 1 | 431938 | 0 | 312441 | 0 | 10.9 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | chunked32 | 8192 | 256 | 64061178 | 0 | 40765653 | 0 | 15.8 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | once | 1024 | 1 | 6997499 | 0 | 4060473 | 0 | 3.9 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | once | 256 | 1 | 1913514 | 0 | 1157780 | 0 | -12.9 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | once | 32 | 1 | 428411 | 0 | 308914 | 0 | -14.9 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | once | 8192 | 1 | 54445049 | 0 | 31149524 | 0 | 14.2 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | x64 | 1024 | 64 | 253269033 | 0 | 250332007 | 0 | 79.2 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | x64 | 256 | 64 | 65315767 | 0 | 64560033 | 0 | 20.2 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | x64 | 32 | 64 | 10352484 | 0 | 10232987 | 0 | 28.0 | 2026-11-30 |  |
+| `encoding/base64` | str | warm | x64 | 8192 | 64 | 2007326796 | 0 | 1984031271 | 0 | 478.9 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | base | 1024 | 1 | 2936946 | 0 | 2936946 | 0 | 623.3 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | base | 256 | 1 | 755654 | 0 | 755654 | 0 | 604.5 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | base | 32 | 1 | 119417 | 0 | 119417 | 0 | 611.2 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | base | 8192 | 1 | 23295445 | 0 | 23295445 | 0 | 620.3 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | chunked32 | 1024 | 32 | 7059361 | 0 | 4122415 | 0 | -1.3 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | chunked32 | 256 | 8 | 1883295 | 0 | 1127641 | 0 | -2.2 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | chunked32 | 32 | 1 | 373578 | 0 | 254161 | 0 | 5.5 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | chunked32 | 8192 | 256 | 55369028 | 0 | 32073583 | 0 | 12.0 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | once | 1024 | 1 | 6437222 | 0 | 3500276 | 0 | -12.4 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | once | 256 | 1 | 1740097 | 0 | 984443 | 0 | 12.1 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | once | 32 | 1 | 370051 | 0 | 250634 | 0 | 10.4 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | once | 8192 | 1 | 50275593 | 0 | 26980148 | 0 | 12.9 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | x64 | 1024 | 64 | 218954931 | 0 | 216017985 | 0 | 40.8 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | x64 | 256 | 64 | 55760705 | 0 | 55005051 | 0 | 17.9 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | x64 | 32 | 64 | 8161070 | 0 | 8041653 | 0 | 3.0 | 2026-11-30 |  |
+| `encoding/hex` | str | warm | x64 | 8192 | 64 | 1742025238 | 0 | 1718729793 | 0 | 351.9 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | base | 1024 | 1 | 2936946 | 0 | 2936946 | 0 | 12.9 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | base | 256 | 1 | 755654 | 0 | 755654 | 0 | 12.1 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | base | 32 | 1 | 119417 | 0 | 119417 | 0 | 12.5 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | base | 8192 | 1 | 23295445 | 0 | 23295445 | 0 | 19.6 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | chunked32 | 1024 | 32 | 5925753 | 0 | 2988807 | 0 | -0.0 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | chunked32 | 256 | 8 | 1525559 | 0 | 769905 | 0 | -0.5 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | chunked32 | 32 | 1 | 242138 | 0 | 122721 | 0 | -0.5 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | chunked32 | 8192 | 256 | 46993948 | 0 | 23698503 | 0 | 3.9 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | once | 1024 | 1 | 5183496 | 0 | 2246550 | 0 | -0.6 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | once | 256 | 1 | 1355222 | 0 | 599568 | 0 | 0.2 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | once | 32 | 1 | 238611 | 0 | 119194 | 0 | -0.1 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | once | 8192 | 1 | 40927525 | 0 | 17632080 | 0 | 2.6 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | x64 | 1024 | 64 | 144960523 | 0 | 142023577 | 0 | 29.6 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | x64 | 256 | 64 | 37372761 | 0 | 36617107 | 0 | 8.0 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | x64 | 32 | 64 | 5992966 | 0 | 5873549 | 0 | 0.5 | 2026-11-30 |  |
+| `hash/adler32` | str | warm | x64 | 8192 | 64 | 1149992942 | 0 | 1126697497 | 0 | 241.9 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | base | 1024 | 1 | 2937368 | 0 | 2937368 | 0 | 174.5 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | base | 256 | 1 | 756076 | 0 | 756076 | 0 | 179.7 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | base | 32 | 1 | 119839 | 0 | 119839 | 0 | 165.4 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | base | 8192 | 1 | 23295867 | 0 | 23295867 | 0 | 180.1 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | chunked32 | 1024 | 32 | 44015649 | 0 | 41078281 | 0 | 7.6 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | chunked32 | 256 | 8 | 11171644 | 0 | 10415568 | 0 | 2.0 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | chunked32 | 32 | 1 | 1590130 | 0 | 1470291 | 0 | 5.1 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | chunked32 | 8192 | 256 | 350588455 | 0 | 327292588 | 0 | 88.2 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | once | 1024 | 1 | 43926115 | 0 | 40988747 | 0 | 12.7 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | once | 256 | 1 | 11113097 | 0 | 10357021 | 0 | -5.1 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | once | 32 | 1 | 1586603 | 0 | 1466764 | 0 | 6.4 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | once | 8192 | 1 | 360360203 | 0 | 337064336 | 0 | 117.0 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | x64 | 1024 | 64 | 2614258640 | 0 | 2611321272 | 0 | 713.8 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | x64 | 256 | 64 | 651647262 | 0 | 650891186 | 0 | 176.5 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | x64 | 32 | 64 | 82034955 | 0 | 81915116 | 0 | 25.6 | 2026-11-30 |  |
+| `strconv (hand-rolled hex)` | str | warm | x64 | 8192 | 64 | 21583454835 | 0 | 21560158968 | 0 | 6943.2 | 2026-11-30 |  |
 
 </details>
 
