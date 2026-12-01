@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-01T19:32:23Z",
+  "status_checked_at": "2026-12-01T19:47:10Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -1450,6 +1450,32 @@
           "uploaded": false
         },
         "sapphire": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/releases/v0",
+      "dir": "p/moul/releases",
+      "kind": "p",
+      "name": "releases",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/pausable/v0",
+        "gno.land/p/nt/bptree/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
           "uploaded": false
         },
         "staging": {
@@ -5236,7 +5262,8 @@
       "version": "v1",
       "description": "",
       "deps": [
-        "gno.land/p/moul/kit/ui/v0"
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/r/moul/releases/v0"
       ],
       "draft": false,
       "published": {
@@ -5773,6 +5800,34 @@
           "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/reactions/v0"
         },
         "pearl": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/releases/v0",
+      "dir": "r/moul/releases",
+      "kind": "r",
+      "name": "releases",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/pausable/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/moul/releases/v0",
+        "gno.land/p/nt/bptree/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
           "uploaded": false
         },
         "staging": {

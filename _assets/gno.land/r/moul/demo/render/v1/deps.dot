@@ -3,4 +3,5 @@ digraph deps {
   node [shape=box, fontname="sans-serif"];
   "gno.land/r/moul/demo/render/v1" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/demo/render/v1" -> "gno.land/p/moul/kit/ui/v0";
+  "gno.land/r/moul/demo/render/v1" -> "gno.land/r/moul/releases/v0";
 }

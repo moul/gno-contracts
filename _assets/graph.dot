@@ -37,6 +37,7 @@ digraph gnocontracts {
   "gno.land/p/moul/printfdebugging/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/p/moul/reactions/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/p/moul/realmpath/v0" [style=filled, fillcolor="#cfe2ff"];
+  "gno.land/p/moul/releases/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/p/moul/svg/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/p/moul/template/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/p/moul/toolbox/v0" [style=filled, fillcolor="#cfe2ff"];
@@ -183,6 +184,7 @@ digraph gnocontracts {
   "gno.land/r/moul/pilot/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/present/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/reactions/v0" [style=filled, fillcolor="#cfe2ff"];
+  "gno.land/r/moul/releases/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/sapin/v0" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/toolbox" [style=filled, fillcolor="#cfe2ff"];
   "gno.land/r/moul/toolbox/usernames" [style=filled, fillcolor="#cfe2ff"];
@@ -449,6 +451,10 @@ digraph gnocontracts {
   "gno.land/p/moul/reactions/v0" -> "gno.land/p/moul/kit/ui/v0";
   "gno.land/p/moul/reactions/v0" -> "gno.land/p/moul/md/v0";
   "gno.land/p/moul/reactions/v0" -> "gno.land/p/nt/avl/v0";
+  "gno.land/p/moul/releases/v0" -> "gno.land/p/moul/kit/ui/v0";
+  "gno.land/p/moul/releases/v0" -> "gno.land/p/moul/md/v0";
+  "gno.land/p/moul/releases/v0" -> "gno.land/p/moul/pausable/v0";
+  "gno.land/p/moul/releases/v0" -> "gno.land/p/nt/bptree/v0";
   "gno.land/p/moul/svg/v0" -> "gno.land/p/nt/bptree/v0";
   "gno.land/p/moul/svg/v0" -> "gno.land/p/nt/ufmt/v0";
   "gno.land/p/moul/template/v0" -> "gno.land/p/moul/md/v0";
@@ -561,6 +567,7 @@ digraph gnocontracts {
   "gno.land/r/moul/demo/importdemo/v0" -> "gno.land/p/nt/ufmt/v0";
   "gno.land/r/moul/demo/millipede/v0" -> "gno.land/p/nt/ufmt/v0";
   "gno.land/r/moul/demo/render/v1" -> "gno.land/p/moul/kit/ui/v0";
+  "gno.land/r/moul/demo/render/v1" -> "gno.land/r/moul/releases/v0";
   "gno.land/r/moul/demo/vault/v0" -> "gno.land/p/nt/grc20/v0";
   "gno.land/r/moul/demo/wikicoin/v0" -> "gno.land/p/nt/avl/v0";
   "gno.land/r/moul/demo/wikicoin/v0" -> "gno.land/p/nt/ufmt/v0";
@@ -607,6 +614,12 @@ digraph gnocontracts {
   "gno.land/r/moul/present/v0" -> "gno.land/p/nt/ufmt/v0";
   "gno.land/r/moul/reactions/v0" -> "gno.land/p/moul/kit/ui/v0";
   "gno.land/r/moul/reactions/v0" -> "gno.land/p/moul/reactions/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/moul/kit/ui/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/moul/md/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/moul/pausable/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/moul/realmpath/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/moul/releases/v0";
+  "gno.land/r/moul/releases/v0" -> "gno.land/p/nt/bptree/v0";
   "gno.land/r/moul/toolbox" -> "gno.land/p/moul/md/v0";
   "gno.land/r/moul/toolbox" -> "gno.land/p/moul/realmpath/v0";
   "gno.land/r/moul/toolbox" -> "gno.land/p/moul/toolbox/v0";

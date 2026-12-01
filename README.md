@@ -210,6 +210,7 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/printfdebugging/v0`](p/moul/printfdebugging) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/printfdebugging/v0) | [✅](https://gno.land/p/moul/printfdebugging/v0) | — | — | 1 |
 | [`p/moul/reactions/v0`](p/moul/reactions) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/reactions/v0) | [✅](https://gno.land/p/moul/reactions/v0) | — | — | 3 |
 | [`p/moul/realmpath/v0`](p/moul/realmpath) 📦 | [🗄️](https://onyx.testnets.gno.land/p/moul/realmpath/v0) | [🗄️](https://gno.land/p/moul/realmpath/v0) | — | [src](https://github.com/gnolang/gno/tree/master/examples/gno.land/p/moul/realmpath/v0) ≈ | — |
+| [`p/moul/releases/v0`](p/moul/releases) 📦 | — | — | — | — | 4 |
 | [`p/moul/safe/v0`](https://github.com/moul/gno-contracts/tree/d867ce001a6934a82c5e602c06e925829cf1bcbb/p/moul/safe) 📦 🧊 | — | [✅](https://gno.land/p/moul/safe/v0) | — | — | — |
 | [`p/moul/svg/v0`](p/moul/svg) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/svg/v0) | [✅](https://gno.land/p/moul/svg/v0) | — | — | 2 |
 | [`p/moul/template/v0`](https://github.com/moul/gno-contracts/tree/d867ce001a6934a82c5e602c06e925829cf1bcbb/p/moul/template) 📦 🧊 | — | [✅](https://gno.land/p/moul/template/v0) | — | — | 3 |
@@ -334,7 +335,7 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/demo/microposts/v0`](r/moul/demo/microposts) 🏛️ | — | [✅](https://gno.land/r/moul/demo/microposts/v0) | — | — | — |
 | [`r/moul/demo/millipede/v0`](r/moul/demo/millipede) 🏛️ | — | [✅](https://gno.land/r/moul/demo/millipede/v0) | — | — | 1 |
 | [`r/moul/demo/render/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/demo/render) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/demo/render/v0) | — | — | — |
-| [`r/moul/demo/render/v1`](r/moul/demo/render) 🏛️ | — | — | — | — | 1 |
+| [`r/moul/demo/render/v1`](r/moul/demo/render) 🏛️ | — | — | — | — | 2 |
 | [`r/moul/demo/vault/v0`](r/moul/demo/vault) 🏛️ | — | [✅](https://gno.land/r/moul/demo/vault/v0) | — | — | 1 |
 | [`r/moul/demo/wikicoin/v0`](r/moul/demo/wikicoin) 🏛️ | — | [✅](https://gno.land/r/moul/demo/wikicoin/v0) | — | — | 2 |
 | [`r/moul/faucet/v0`](https://github.com/moul/gno-contracts/tree/a04bb0d9caf27fb01fe37c64629ce8c8ae4a77cf/r/moul/faucet) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/faucet/v0) | — | — | 2 |
@@ -351,6 +352,7 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/pilot/v0`](r/moul/pilot) 🏛️ | — | [✅](https://gno.land/r/moul/pilot/v0) | — | — | 1 |
 | [`r/moul/present/v0`](r/moul/present) 🏛️ | — | [✅](https://gno.land/r/moul/present/v0) | — | — | 9 |
 | [`r/moul/reactions/v0`](r/moul/reactions) 🏛️ | — | [✅](https://gno.land/r/moul/reactions/v0) | — | — | 2 |
+| [`r/moul/releases/v0`](r/moul/releases) 🏛️ | — | — | — | — | 6 |
 | [`r/moul/sapin/v0`](r/moul/sapin) 🏛️ | — | [✅](https://gno.land/r/moul/sapin/v0) | — | — | — |
 | [`r/moul/toolbox`](r/moul/toolbox) 🏛️ | — | — | — | — | 3 |
 | [`r/moul/toolbox/usernames`](r/moul/toolbox/usernames) 🏛️ | — | — | — | — | 5 |
@@ -589,7 +591,7 @@ _📦 pkg · 🏛️ realm · 🚧 draft · 🧊 superseded (no directory; pinne
 
 _Monorepo `src` vs our copy: 🟰 identical · ≈ identical `.gno` (meta differs) · 〜 identical `.gno` except tests · ✂️ `.gno` drifted._
 
-_On-chain status last checked: 2026-12-01T19:32:23Z (✅ = published from this repo, 🗄️ = the monorepo's copy at the same path, ⏳ = sent and queued behind the chain's code-submission policy, not yet live)._
+_On-chain status last checked: 2026-12-01T19:47:10Z (✅ = published from this repo, 🗄️ = the monorepo's copy at the same path, ⏳ = sent and queued behind the chain's code-submission policy, not yet live)._
 
 <!-- END CONTRACTS TABLE -->
 
