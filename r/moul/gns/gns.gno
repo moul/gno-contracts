@@ -1636,15 +1636,15 @@ func Resolve(name string, query RecordQuery, mode ResolveMode) ResolveResult {
 	if err != nil {
 		return ResolveResult{Requested: name}
 	}
-	cur := canonical
+	curr := canonical
 	for {
-		n := resolvableName(cur)
+		n := resolvableName(curr)
 		if n != nil {
 			if val, ok := lookupRecord(n, query); ok {
 				return ResolveResult{
 					Found:      true,
 					Requested:  canonical,
-					SourceName: cur,
+					SourceName: curr,
 					Value:      val,
 					Revision:   n.Revision,
 					ExpiresAt:  n.ExpiresAt,
@@ -1654,11 +1654,11 @@ func Resolve(name string, query RecordQuery, mode ResolveMode) ResolveResult {
 		if mode == Exact {
 			break
 		}
-		_, parent := splitLabel(cur)
+		_, parent := splitLabel(curr)
 		if parent == "" {
 			break
 		}
-		cur = parent
+		curr = parent
 	}
 	return ResolveResult{Requested: canonical}
 }
