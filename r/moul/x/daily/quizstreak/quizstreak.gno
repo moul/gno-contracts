@@ -82,8 +82,8 @@ func getPlayer(addr string) *playerState {
 // nextIndex advances a solved player to a fresh-feeling next question: the
 // step grows with the streak so a long run doesn't loop through the bank in
 // a visibly fixed order.
-func nextIndex(curr, streak, n int) int {
-	return (curr + 1 + streak) % n
+func nextIndex(cur, streak, n int) int {
+	return (cur + 1 + streak) % n
 }
 
 // Answer submits a choice (0..3) for the caller's current question.

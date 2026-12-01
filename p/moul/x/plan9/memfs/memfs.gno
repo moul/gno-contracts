@@ -193,16 +193,16 @@ func (n *node) Write(off int64, data string, now int64) (int64, error) {
 	if n.perm&ninep.DMAPPEND != 0 {
 		off = int64(len(n.data))
 	}
-	curr := n.data
-	if off > int64(len(curr)) {
-		curr += strings.Repeat("\x00", int(off)-len(curr))
+	cur := n.data
+	if off > int64(len(cur)) {
+		cur += strings.Repeat("\x00", int(off)-len(cur))
 	}
 	end := off + int64(len(data))
 	tail := ""
-	if end < int64(len(curr)) {
-		tail = curr[end:]
+	if end < int64(len(cur)) {
+		tail = cur[end:]
 	}
-	n.data = curr[:off] + data + tail
+	n.data = cur[:off] + data + tail
 	n.touch(now)
 	return int64(len(data)), nil
 }
@@ -236,23 +236,23 @@ func (n *node) touch(now int64) {
 // MkdirAll creates p and every missing parent, and returns the leaf. An
 // existing directory is not an error; an existing plain file on the path is.
 func (fs *FS) MkdirAll(p string, now int64) (ninep.File, error) {
-	curr := fs.root
+	cur := fs.root
 	for _, e := range ninep.Elems(p) {
-		v := curr.children.Get(e)
+		v := cur.children.Get(e)
 		if v == nil {
-			f, err := curr.Create(e, ninep.DirPerm, now)
+			f, err := cur.Create(e, ninep.DirPerm, now)
 			if err != nil {
 				return nil, err
 			}
-			curr = f.(*node)
+			cur = f.(*node)
 			continue
 		}
-		curr = v.(*node)
-		if !curr.perm.IsDir() {
+		cur = v.(*node)
+		if !cur.perm.IsDir() {
 			return nil, ninep.ErrNotDir
 		}
 	}
-	return curr, nil
+	return cur, nil
 }
 
 // WriteFile creates or replaces the file at p, creating parent directories as

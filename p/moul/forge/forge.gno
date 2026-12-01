@@ -273,8 +273,8 @@ func (r *Repo) SetMember(actor address, target address, role Role) error {
 	if role == RoleOwner && !r.Can(actor, RoleOwner) {
 		return ErrUnauthorized
 	}
-	curr := r.RoleOf(target)
-	if curr == RoleOwner && role != RoleOwner {
+	cur := r.RoleOf(target)
+	if cur == RoleOwner && role != RoleOwner {
 		if !r.Can(actor, RoleOwner) {
 			return ErrUnauthorized // an admin cannot demote an owner
 		}

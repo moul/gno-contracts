@@ -60,15 +60,15 @@ func (g *Graph) DependOn(node, dep string) {
 		// the node was still named, so it stays in the graph as a leaf.
 		return
 	}
-	curr := g.deps[node]
-	i := sort.SearchStrings(curr, dep)
-	if i < len(curr) && curr[i] == dep {
+	cur := g.deps[node]
+	i := sort.SearchStrings(cur, dep)
+	if i < len(cur) && cur[i] == dep {
 		return // already recorded
 	}
-	curr = append(curr, "")
-	copy(curr[i+1:], curr[i:])
-	curr[i] = dep
-	g.deps[node] = curr
+	cur = append(cur, "")
+	copy(cur[i+1:], cur[i:])
+	cur[i] = dep
+	g.deps[node] = cur
 }
 
 // addNode inserts node into the sorted node list if absent.

@@ -181,8 +181,8 @@ func (n *Ns) resolve(p string) ([]member, error) {
 	if root == nil {
 		return nil, ErrNoRoot
 	}
-	curr := expand(root.members, nil)
-	if len(curr) == 0 {
+	cur := expand(root.members, nil)
+	if len(cur) == 0 {
 		return nil, ErrNoRoot
 	}
 	elems := ninep.Elems(ninep.Clean(p))
@@ -195,7 +195,7 @@ func (n *Ns) resolve(p string) ([]member, error) {
 		// of the members' subdirectories: in Plan 9 a union is top level
 		// only, and a walk returns one channel.
 		walked := []member{}
-		for _, m := range curr {
+		for _, m := range cur {
 			f, err := m.file.Walk(e)
 			if err == nil {
 				walked = append(walked, member{file: f})
@@ -210,9 +210,9 @@ func (n *Ns) resolve(p string) ([]member, error) {
 		if len(next) == 0 {
 			return nil, ninep.ErrNotExist
 		}
-		curr = next
+		cur = next
 	}
-	return curr, nil
+	return cur, nil
 }
 
 // Resolve returns every union member visible at p, in search order.

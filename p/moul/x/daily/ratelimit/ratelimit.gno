@@ -125,14 +125,14 @@ func fmin(a, b float64) float64 {
 }
 
 // refill returns the token count at tick `now` given `tokens` observed at tick
-// `last`, replenishing at `r` tokens/tick up to capacity `capacity`. It never
-// decreases below the stored value and never exceeds `capacity`.
-func refill(tokens float64, last, now int64, r, capacity float64) float64 {
+// `last`, replenishing at `r` tokens/tick up to capacity `cap`. It never
+// decreases below the stored value and never exceeds `cap`.
+func refill(tokens float64, last, now int64, r, cap float64) float64 {
 	if now <= last {
-		return fmin(tokens, capacity)
+		return fmin(tokens, cap)
 	}
 	elapsed := float64(now - last)
-	return fmin(capacity, tokens+elapsed*r)
+	return fmin(cap, tokens+elapsed*r)
 }
 
 // tokensToInt floors a token count to a whole, non-negative token.

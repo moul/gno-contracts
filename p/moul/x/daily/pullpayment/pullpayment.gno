@@ -56,14 +56,14 @@ func (l *Ledger) Credit(payee string, amount int64) error {
 	if amount <= 0 {
 		return ErrBadAmount
 	}
-	curr, seen := l.owed[payee]
+	cur, seen := l.owed[payee]
 	if !seen && len(l.owed) >= MaxPayees {
 		return ErrFull
 	}
-	if curr > maxInt64-amount || l.total > maxInt64-amount {
+	if cur > maxInt64-amount || l.total > maxInt64-amount {
 		return ErrOverflow
 	}
-	l.owed[payee] = curr + amount
+	l.owed[payee] = cur + amount
 	l.total += amount
 	return nil
 }
