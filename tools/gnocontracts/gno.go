@@ -126,6 +126,9 @@ func contractDirs(root string, includeSuperseded bool) ([]string, error) {
 			continue
 		}
 		if c.Superseded {
+			if _, ok := supersededBrokenOnToolchain[c.PkgPath]; ok {
+				continue
+			}
 			old = append(old, c.srcDir())
 			continue
 		}
@@ -135,6 +138,23 @@ func contractDirs(root string, includeSuperseded bool) ([]string, error) {
 		return live, nil
 	}
 	return append(live, old...), nil
+}
+
+// supersededBrokenOnToolchain lists the superseded versions that no longer
+// build on the gno this repository targets, with why. lint and test skip them.
+//
+// A superseded version is a pinned copy of history, hash-checked by gnopm, so
+// its code cannot change: what it holds is what the chain holds. When gno
+// tightens a rule its source breaks, the in-tree successor is fixed (or bumped
+// when it is live), and the pinned predecessor goes here instead of failing CI
+// forever. Only superseded versions are read: an in-tree package listed here
+// is still linted and tested, so this can never hide a package anyone edits.
+// Each entry names the upstream change, so it can be dropped if gno relaxes it.
+var supersededBrokenOnToolchain = map[string]string{
+	// gnolang/gno#6208 (a6fa061): `cur` may only name a crossing function's
+	// first parameter. Both declare a local `cur`; their successors renamed it.
+	"gno.land/p/moul/forge/v0":           "gnolang/gno#6208: local named cur",
+	"gno.land/r/moul/x/daily/collatz/v0": "gnolang/gno#6208: local named cur",
 }
 
 // selectDirs filters by substring, so `make lint PKG=daily` and
