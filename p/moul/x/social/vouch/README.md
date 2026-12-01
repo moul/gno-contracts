@@ -55,7 +55,7 @@ Part of **[moul/gno-contracts](https://github.com/moul/gno-contracts)** — moul
 
 **Dependency graph:**
 
-![gno.land/p/moul/x/social/vouch/v0 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/p/moul/x/social/vouch/v0/deps.png)
+![gno.land/p/moul/x/social/vouch/v1 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/p/moul/x/social/vouch/v1/deps.png)
 
 > 🧪 **Highly experimental — potentially vibe-coded.** Not audited; may break, change, or be removed at any time. Do not use with anything of value. Full disclaimer: [DISCLAIMER](https://github.com/moul/gno-contracts/blob/main/DISCLAIMER.md).
 

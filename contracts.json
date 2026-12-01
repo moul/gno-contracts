@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-01T18:38:17Z",
+  "status_checked_at": "2026-12-01T19:18:25Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -627,18 +627,43 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/forge/v1"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/forge/v2",
+      "dir": "p/moul/forge",
+      "kind": "p",
+      "name": "forge",
+      "version": "v2",
+      "description": "",
+      "deps": [
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/forge/v1"
         },
         "staging": {
           "uploaded": false
@@ -2212,6 +2237,8 @@
       "description": "",
       "deps": [],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -2221,15 +2248,36 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsay/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/daily/cowsay/v1",
+      "dir": "p/moul/x/daily/cowsay",
+      "kind": "p",
+      "name": "x/daily/cowsay",
+      "version": "v1",
+      "description": "",
+      "deps": [],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsay/v0"
         },
         "staging": {
           "uploaded": false
@@ -2922,6 +2970,8 @@
       "description": "",
       "deps": [],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -2931,15 +2981,36 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpayment/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/daily/pullpayment/v1",
+      "dir": "p/moul/x/daily/pullpayment",
+      "kind": "p",
+      "name": "x/daily/pullpayment",
+      "version": "v1",
+      "description": "",
+      "deps": [],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpayment/v0"
         },
         "staging": {
           "uploaded": false
@@ -2957,6 +3028,8 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -2966,15 +3039,38 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimit/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/daily/ratelimit/v1",
+      "dir": "p/moul/x/daily/ratelimit",
+      "kind": "p",
+      "name": "x/daily/ratelimit",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimit/v0"
         },
         "staging": {
           "uploaded": false
@@ -3318,6 +3414,8 @@
       "description": "",
       "deps": [],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -3327,15 +3425,36 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposort/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/daily/toposort/v1",
+      "dir": "p/moul/x/daily/toposort",
+      "kind": "p",
+      "name": "x/daily/toposort",
+      "version": "v1",
+      "description": "",
+      "deps": [],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposort/v0"
         },
         "staging": {
           "uploaded": false
@@ -3688,21 +3807,47 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/memfs/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/plan9/memfs/v1",
+      "dir": "p/moul/x/plan9/memfs",
+      "kind": "p",
+      "name": "x/plan9/memfs",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/plan9/ninep/v0",
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/memfs/v0"
         },
         "staging": {
           "uploaded": false
@@ -3751,21 +3896,47 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/plan9/ns/v1",
+      "dir": "p/moul/x/plan9/ns",
+      "kind": "p",
+      "name": "x/plan9/ns",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/plan9/ninep/v0",
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v0"
         },
         "staging": {
           "uploaded": false
@@ -3785,21 +3956,48 @@
         "gno.land/p/moul/x/plan9/ns/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
         },
         "onyx": {
-          "uploaded": true,
-          "which": "ours",
-          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/rc/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/plan9/rc/v1",
+      "dir": "p/moul/x/plan9/rc",
+      "kind": "p",
+      "name": "x/plan9/rc",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/plan9/memfs/v1",
+        "gno.land/p/moul/x/plan9/ninep/v0",
+        "gno.land/p/moul/x/plan9/ns/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/rc/v0"
         },
         "staging": {
           "uploaded": false
@@ -3934,10 +4132,37 @@
         "gno.land/p/moul/xmath/v1"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/social/patron/v1",
+      "dir": "p/moul/x/social/patron",
+      "kind": "p",
+      "name": "x/social/patron",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/store/v0",
+        "gno.land/p/moul/x/daily/pullpayment/v1",
+        "gno.land/p/moul/xmath/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
         },
         "onyx": {
           "uploaded": true,
@@ -3992,10 +4217,39 @@
         "gno.land/p/moul/x/daily/pullpayment/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/x/social/vouch/v1",
+      "dir": "p/moul/x/social/vouch",
+      "kind": "p",
+      "name": "x/social/vouch",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/addrset/v1",
+        "gno.land/p/moul/kit/num/v0",
+        "gno.land/p/moul/kit/tally/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/x/daily/pullpayment/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
         },
         "onyx": {
           "uploaded": true,
@@ -5137,7 +5391,7 @@
       "version": "v0",
       "description": "",
       "deps": [
-        "gno.land/p/moul/forge/v1",
+        "gno.land/p/moul/forge/v2",
         "gno.land/p/moul/md/v0",
         "gno.land/p/moul/realmpath/v0",
         "gno.land/p/moul/txlink/v0",
@@ -5660,7 +5914,7 @@
         "gno.land/r/moul/x/daily/dice/v0",
         "gno.land/r/moul/x/daily/erc20/v0",
         "gno.land/r/moul/x/daily/lottery/v0",
-        "gno.land/r/moul/x/daily/ratelimitdemo/v0",
+        "gno.land/r/moul/x/daily/ratelimitdemo/v1",
         "gno.land/r/moul/x/daily/staking/v0",
         "gno.land/r/moul/x/daily/streak/v0",
         "gno.land/r/moul/x/daily/vestoken/v0",
@@ -6862,6 +7116,8 @@
         "gno.land/p/moul/x/daily/cowsay/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -6871,14 +7127,37 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false,
-          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsaydemo/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/daily/cowsaydemo/v1",
+      "dir": "r/moul/x/daily/cowsaydemo",
+      "kind": "r",
+      "name": "x/daily/cowsaydemo",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/daily/cowsay/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsaydemo/v0"
         },
         "staging": {
           "uploaded": false
@@ -9212,6 +9491,8 @@
         "gno.land/p/moul/x/daily/pullpayment/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -9221,14 +9502,37 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false,
-          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpaymentdemo/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/daily/pullpaymentdemo/v1",
+      "dir": "r/moul/x/daily/pullpaymentdemo",
+      "kind": "r",
+      "name": "x/daily/pullpaymentdemo",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/daily/pullpayment/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpaymentdemo/v0"
         },
         "staging": {
           "uploaded": false
@@ -9247,6 +9551,8 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -9256,14 +9562,38 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false,
-          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quizstreak/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/daily/quizstreak/v1",
+      "dir": "r/moul/x/daily/quizstreak",
+      "kind": "r",
+      "name": "x/daily/quizstreak",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quizstreak/v0"
         },
         "staging": {
           "uploaded": false
@@ -9381,6 +9711,8 @@
         "gno.land/p/moul/x/daily/ratelimit/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -9390,14 +9722,38 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false,
-          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimitdemo/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/daily/ratelimitdemo/v1",
+      "dir": "r/moul/x/daily/ratelimitdemo",
+      "kind": "r",
+      "name": "x/daily/ratelimitdemo",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/x/daily/ratelimit/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimitdemo/v0"
         },
         "staging": {
           "uploaded": false
@@ -10804,6 +11160,8 @@
         "gno.land/p/moul/x/daily/toposort/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "betanet": {
           "uploaded": false
@@ -10813,14 +11171,37 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false,
-          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposortdemo/v0"
+          "uploaded": false
         },
         "pearl": {
           "uploaded": false
         },
         "sapphire": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/daily/toposortdemo/v1",
+      "dir": "r/moul/x/daily/toposortdemo",
+      "kind": "r",
+      "name": "x/daily/toposortdemo",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/x/daily/toposort/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposortdemo/v0"
         },
         "staging": {
           "uploaded": false
@@ -11245,7 +11626,7 @@
       "description": "",
       "deps": [
         "gno.land/p/moul/kit/ui/v0",
-        "gno.land/p/moul/x/daily/pullpayment/v0",
+        "gno.land/p/moul/x/daily/pullpayment/v1",
         "gno.land/p/moul/x/games/clock/v0",
         "gno.land/p/moul/x/games/prorata/v0",
         "gno.land/p/nt/avl/v0"
@@ -11712,10 +12093,39 @@
         "gno.land/r/moul/x/plan9/ns/v1"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/plan9/dev/v2",
+      "dir": "r/moul/x/plan9/dev",
+      "kind": "r",
+      "name": "x/plan9/dev",
+      "version": "v2",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/x/plan9/ninep/v0",
+        "gno.land/p/moul/x/plan9/synfs/v0",
+        "gno.land/r/moul/x/plan9/ns/v2"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
         },
         "onyx": {
           "uploaded": false
@@ -11780,10 +12190,42 @@
         "gno.land/p/nt/avl/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/plan9/ns/v2",
+      "dir": "r/moul/x/plan9/ns",
+      "kind": "r",
+      "name": "x/plan9/ns",
+      "version": "v2",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/moul/x/plan9/memfs/v1",
+        "gno.land/p/moul/x/plan9/ninep/v0",
+        "gno.land/p/moul/x/plan9/ns/v1",
+        "gno.land/p/moul/x/plan9/rc/v1",
+        "gno.land/p/nt/avl/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
         },
         "onyx": {
           "uploaded": false,
@@ -11976,7 +12418,7 @@
         "gno.land/p/moul/realmpath/v0",
         "gno.land/p/moul/txlink/v0",
         "gno.land/p/moul/x/envelope/v0",
-        "gno.land/p/moul/x/social/patron/v0"
+        "gno.land/p/moul/x/social/patron/v1"
       ],
       "draft": false,
       "published": {
@@ -12040,10 +12482,40 @@
         "gno.land/p/moul/x/social/vouch/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b",
       "published": {
         "mainnet": {
           "uploaded": true,
           "which": "ours"
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/x/social/vouch/v1",
+      "dir": "r/moul/x/social/vouch",
+      "kind": "r",
+      "name": "x/social/vouch",
+      "version": "v1",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/num/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/moul/x/envelope/v0",
+        "gno.land/p/moul/x/social/vouch/v1"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
         },
         "onyx": {
           "uploaded": false,

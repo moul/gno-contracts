@@ -184,7 +184,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/errs/v0`](p/moul/errs) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/errs/v0) | [✅](https://gno.land/p/moul/errs/v0) | — | — | — |
 | [`p/moul/fifo/v0`](p/moul/fifo) 📦 | [🗄️](https://onyx.testnets.gno.land/p/moul/fifo/v0) | [🗄️](https://gno.land/p/moul/fifo/v0) | — | [src](https://github.com/gnolang/gno/tree/master/examples/gno.land/p/moul/fifo/v0) ≈ | — |
 | [`p/moul/forge/v0`](https://github.com/moul/gno-contracts/tree/da79dcac66e3f2712c39ed0f8265373a9faf2eff/p/moul/forge) 📦 🧊 | — | [✅](https://gno.land/p/moul/forge/v0) | — | — | 1 |
-| [`p/moul/forge/v1`](p/moul/forge) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/forge/v1) | [✅](https://gno.land/p/moul/forge/v1) | — | — | 1 |
+| [`p/moul/forge/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/forge) 📦 🧊 | — | [✅](https://gno.land/p/moul/forge/v1) | — | — | 1 |
+| [`p/moul/forge/v2`](p/moul/forge) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/forge/v2) | — | — | — | 1 |
 | [`p/moul/fp/v0`](p/moul/fp) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/fp/v0) | [✅](https://gno.land/p/moul/fp/v0) | — | — | — |
 | [`p/moul/gnopm/v0`](p/moul/gnopm) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/gnopm/v0) | [✅](https://gno.land/p/moul/gnopm/v0) | — | — | 1 |
 | [`p/moul/grants/v0`](p/moul/grants) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/grants/v0) | [✅](https://gno.land/p/moul/grants/v0) | — | — | 4 |
@@ -234,7 +235,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/x/daily/cliffvesting/v1`](p/moul/x/daily/cliffvesting) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/cliffvesting/v1) | [✅](https://gno.land/p/moul/x/daily/cliffvesting/v1) | — | — | — |
 | [`p/moul/x/daily/commitreveal/v0`](p/moul/x/daily/commitreveal) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/commitreveal/v0) | [✅](https://gno.land/p/moul/x/daily/commitreveal/v0) | — | — | — |
 | [`p/moul/x/daily/countminsketch/v0`](p/moul/x/daily/countminsketch) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/countminsketch/v0) | [✅](https://gno.land/p/moul/x/daily/countminsketch/v0) | — | — | — |
-| [`p/moul/x/daily/cowsay/v0`](p/moul/x/daily/cowsay) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/cowsay/v0) | [✅](https://gno.land/p/moul/x/daily/cowsay/v0) | — | — | — |
+| [`p/moul/x/daily/cowsay/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/daily/cowsay) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/daily/cowsay/v0) | — | — | — |
+| [`p/moul/x/daily/cowsay/v1`](p/moul/x/daily/cowsay) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/cowsay/v1) | — | — | — | — |
 | [`p/moul/x/daily/crc32/v0`](p/moul/x/daily/crc32) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/crc32/v0) | [✅](https://gno.land/p/moul/x/daily/crc32/v0) | — | — | — |
 | [`p/moul/x/daily/cron/v0`](p/moul/x/daily/cron) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/cron/v0) | — | — | — | — |
 | [`p/moul/x/daily/dijkstra/v0`](p/moul/x/daily/dijkstra) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/dijkstra/v0) | — | — | — | — |
@@ -258,8 +260,10 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/x/daily/myersdiff/v0`](p/moul/x/daily/myersdiff) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/myersdiff/v0) | — | — | — | — |
 | [`p/moul/x/daily/orderedmap/v0`](p/moul/x/daily/orderedmap) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/orderedmap/v0) | [✅](https://gno.land/p/moul/x/daily/orderedmap/v0) | — | — | — |
 | [`p/moul/x/daily/piglatin/v0`](p/moul/x/daily/piglatin) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/piglatin/v0) | [✅](https://gno.land/p/moul/x/daily/piglatin/v0) | — | — | — |
-| [`p/moul/x/daily/pullpayment/v0`](p/moul/x/daily/pullpayment) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/pullpayment/v0) | [✅](https://gno.land/p/moul/x/daily/pullpayment/v0) | — | — | — |
-| [`p/moul/x/daily/ratelimit/v0`](p/moul/x/daily/ratelimit) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/ratelimit/v0) | [✅](https://gno.land/p/moul/x/daily/ratelimit/v0) | — | — | 1 |
+| [`p/moul/x/daily/pullpayment/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/daily/pullpayment) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/daily/pullpayment/v0) | — | — | — |
+| [`p/moul/x/daily/pullpayment/v1`](p/moul/x/daily/pullpayment) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/pullpayment/v1) | — | — | — | — |
+| [`p/moul/x/daily/ratelimit/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/daily/ratelimit) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/daily/ratelimit/v0) | — | — | 1 |
+| [`p/moul/x/daily/ratelimit/v1`](p/moul/x/daily/ratelimit) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/ratelimit/v1) | — | — | — | 1 |
 | [`p/moul/x/daily/ringbuffer/v0`](p/moul/x/daily/ringbuffer) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/ringbuffer/v0) | [✅](https://gno.land/p/moul/x/daily/ringbuffer/v0) | — | — | — |
 | [`p/moul/x/daily/rle/v0`](p/moul/x/daily/rle) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/rle/v0) | [✅](https://gno.land/p/moul/x/daily/rle/v0) | — | — | — |
 | [`p/moul/x/daily/romannum/v0`](p/moul/x/daily/romannum) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/romannum/v0) | [✅](https://gno.land/p/moul/x/daily/romannum/v0) | — | — | — |
@@ -271,7 +275,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/x/daily/sieve/v0`](p/moul/x/daily/sieve) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/sieve/v0) | [✅](https://gno.land/p/moul/x/daily/sieve/v0) | — | — | — |
 | [`p/moul/x/daily/soundex/v0`](p/moul/x/daily/soundex) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/soundex/v0) | [✅](https://gno.land/p/moul/x/daily/soundex/v0) | — | — | — |
 | [`p/moul/x/daily/sparkline/v0`](p/moul/x/daily/sparkline) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/sparkline/v0) | [✅](https://gno.land/p/moul/x/daily/sparkline/v0) | — | — | — |
-| [`p/moul/x/daily/toposort/v0`](p/moul/x/daily/toposort) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/toposort/v0) | [✅](https://gno.land/p/moul/x/daily/toposort/v0) | — | — | — |
+| [`p/moul/x/daily/toposort/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/daily/toposort) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/daily/toposort/v0) | — | — | — |
+| [`p/moul/x/daily/toposort/v1`](p/moul/x/daily/toposort) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/toposort/v1) | — | — | — | — |
 | [`p/moul/x/daily/trie/v0`](p/moul/x/daily/trie) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/trie/v0) | [✅](https://gno.land/p/moul/x/daily/trie/v0) | — | — | — |
 | [`p/moul/x/daily/varint/v0`](p/moul/x/daily/varint) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/daily/varint/v0) | — | — | — | — |
 | [`p/moul/x/envelope/v0`](p/moul/x/envelope) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/envelope/v0) | [✅](https://gno.land/p/moul/x/envelope/v0) | — | — | 1 |
@@ -283,17 +288,22 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/x/merkle/v0`](p/moul/x/merkle) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/merkle/v0) | [✅](https://gno.land/p/moul/x/merkle/v0) | — | — | — |
 | [`p/moul/x/mmr/v0`](p/moul/x/mmr) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/mmr/v0) | [✅](https://gno.land/p/moul/x/mmr/v0) | — | — | 1 |
 | [`p/moul/x/pair/v0`](p/moul/x/pair) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/pair/v0) | [✅](https://gno.land/p/moul/x/pair/v0) | — | — | 3 |
-| [`p/moul/x/plan9/memfs/v0`](p/moul/x/plan9/memfs) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/memfs/v0) | [✅](https://gno.land/p/moul/x/plan9/memfs/v0) | — | — | 2 |
+| [`p/moul/x/plan9/memfs/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/plan9/memfs) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/plan9/memfs/v0) | — | — | 2 |
+| [`p/moul/x/plan9/memfs/v1`](p/moul/x/plan9/memfs) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/memfs/v1) | — | — | — | 2 |
 | [`p/moul/x/plan9/ninep/v0`](p/moul/x/plan9/ninep) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/ninep/v0) | [✅](https://gno.land/p/moul/x/plan9/ninep/v0) | — | — | — |
-| [`p/moul/x/plan9/ns/v0`](p/moul/x/plan9/ns) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/ns/v0) | [✅](https://gno.land/p/moul/x/plan9/ns/v0) | — | — | 2 |
-| [`p/moul/x/plan9/rc/v0`](p/moul/x/plan9/rc) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/rc/v0) | [✅](https://gno.land/p/moul/x/plan9/rc/v0) | — | — | 3 |
+| [`p/moul/x/plan9/ns/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/plan9/ns) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/plan9/ns/v0) | — | — | 2 |
+| [`p/moul/x/plan9/ns/v1`](p/moul/x/plan9/ns) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/ns/v1) | — | — | — | 2 |
+| [`p/moul/x/plan9/rc/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/plan9/rc) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/plan9/rc/v0) | — | — | 3 |
+| [`p/moul/x/plan9/rc/v1`](p/moul/x/plan9/rc) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/rc/v1) | — | — | — | 3 |
 | [`p/moul/x/plan9/synfs/v0`](p/moul/x/plan9/synfs) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/plan9/synfs/v0) | [✅](https://gno.land/p/moul/x/plan9/synfs/v0) | — | — | 2 |
 | [`p/moul/x/social/coin/v0`](p/moul/x/social/coin) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/coin/v0) | [✅](https://gno.land/p/moul/x/social/coin/v0) | — | — | 6 |
 | [`p/moul/x/social/crew/v0`](p/moul/x/social/crew) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/crew/v0) | [✅](https://gno.land/p/moul/x/social/crew/v0) | — | — | 2 |
 | [`p/moul/x/social/curated/v0`](p/moul/x/social/curated) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/curated/v0) | [✅](https://gno.land/p/moul/x/social/curated/v0) | — | — | — |
-| [`p/moul/x/social/patron/v0`](p/moul/x/social/patron) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/patron/v0) | [✅](https://gno.land/p/moul/x/social/patron/v0) | — | — | 3 |
+| [`p/moul/x/social/patron/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/social/patron) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/social/patron/v0) | — | — | 3 |
+| [`p/moul/x/social/patron/v1`](p/moul/x/social/patron) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/patron/v1) | — | — | — | 3 |
 | [`p/moul/x/social/threads/v0`](p/moul/x/social/threads) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/threads/v0) | [✅](https://gno.land/p/moul/x/social/threads/v0) | — | — | 3 |
-| [`p/moul/x/social/vouch/v0`](p/moul/x/social/vouch) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/vouch/v0) | [✅](https://gno.land/p/moul/x/social/vouch/v0) | — | — | 5 |
+| [`p/moul/x/social/vouch/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/p/moul/x/social/vouch) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/social/vouch/v0) | — | — | 5 |
+| [`p/moul/x/social/vouch/v1`](p/moul/x/social/vouch) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/social/vouch/v1) | — | — | — | 5 |
 | [`p/moul/x/storagecost/v0`](https://github.com/moul/gno-contracts/tree/96f8aef268ca00444bde83349a6d95c021cb71bf/p/moul/x/storagecost) 📦 🧊 | — | [✅](https://gno.land/p/moul/x/storagecost/v0) | — | — | 1 |
 | [`p/moul/x/storagecost/v1`](p/moul/x/storagecost) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/storagecost/v1) | [✅](https://gno.land/p/moul/x/storagecost/v1) | — | — | 2 |
 | [`p/moul/x/vm/bf/v0`](p/moul/x/vm/bf) 📦 | [✅](https://onyx.testnets.gno.land/p/moul/x/vm/bf/v0) | [✅](https://gno.land/p/moul/x/vm/bf/v0) | — | — | 2 |
@@ -382,7 +392,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/x/daily/connect4/v1`](r/moul/x/daily/connect4) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/connect4/v1) | — | — | 3 |
 | [`r/moul/x/daily/counter/v0`](r/moul/x/daily/counter) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/counter/v0) | — | — | — |
 | [`r/moul/x/daily/countminsketchdemo/v0`](r/moul/x/daily/countminsketchdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/countminsketchdemo/v0) | — | — | 1 |
-| [`r/moul/x/daily/cowsaydemo/v0`](r/moul/x/daily/cowsaydemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/cowsaydemo/v0) | — | — | 1 |
+| [`r/moul/x/daily/cowsaydemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/cowsaydemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/cowsaydemo/v0) | — | — | 1 |
+| [`r/moul/x/daily/cowsaydemo/v1`](r/moul/x/daily/cowsaydemo) 🏛️ | — | — | — | — | 1 |
 | [`r/moul/x/daily/crc32demo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/crc32demo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/crc32demo/v0) | — | — | 1 |
 | [`r/moul/x/daily/crc32demo/v1`](r/moul/x/daily/crc32demo) 🏛️ | — | — | — | — | 2 |
 | [`r/moul/x/daily/crondemo/v0`](r/moul/x/daily/crondemo) 🏛️ | — | — | — | — | 2 |
@@ -455,12 +466,15 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/x/daily/pixelcanvas/v0`](r/moul/x/daily/pixelcanvas) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/pixelcanvas/v0) | — | — | 1 |
 | [`r/moul/x/daily/polls/v0`](https://github.com/moul/gno-contracts/tree/64ba64c0f83f22fcbb7c2f5887d4d5731462237d/r/moul/x/daily/polls) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/polls/v0) | — | — | 1 |
 | [`r/moul/x/daily/polls/v1`](r/moul/x/daily/polls) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/polls/v1) | — | — | 2 |
-| [`r/moul/x/daily/pullpaymentdemo/v0`](r/moul/x/daily/pullpaymentdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/pullpaymentdemo/v0) | — | — | 1 |
-| [`r/moul/x/daily/quizstreak/v0`](r/moul/x/daily/quizstreak) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/quizstreak/v0) | — | — | 2 |
+| [`r/moul/x/daily/pullpaymentdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/pullpaymentdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/pullpaymentdemo/v0) | — | — | 1 |
+| [`r/moul/x/daily/pullpaymentdemo/v1`](r/moul/x/daily/pullpaymentdemo) 🏛️ | — | — | — | — | 1 |
+| [`r/moul/x/daily/quizstreak/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/quizstreak) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/quizstreak/v0) | — | — | 2 |
+| [`r/moul/x/daily/quizstreak/v1`](r/moul/x/daily/quizstreak) 🏛️ | — | — | — | — | 2 |
 | [`r/moul/x/daily/quotes/v0`](r/moul/x/daily/quotes) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/quotes/v0) | — | — | — |
 | [`r/moul/x/daily/qvote/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/qvote) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/qvote/v0) | — | — | 1 |
 | [`r/moul/x/daily/qvote/v1`](r/moul/x/daily/qvote) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/qvote/v1) | — | — | 2 |
-| [`r/moul/x/daily/ratelimitdemo/v0`](r/moul/x/daily/ratelimitdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ratelimitdemo/v0) | — | — | 2 |
+| [`r/moul/x/daily/ratelimitdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/ratelimitdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/ratelimitdemo/v0) | — | — | 2 |
+| [`r/moul/x/daily/ratelimitdemo/v1`](r/moul/x/daily/ratelimitdemo) 🏛️ | — | — | — | — | 2 |
 | [`r/moul/x/daily/reactions/v0`](r/moul/x/daily/reactions) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/reactions/v0) | — | — | 2 |
 | [`r/moul/x/daily/ringbufferdemo/v0`](r/moul/x/daily/ringbufferdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ringbufferdemo/v0) | — | — | 1 |
 | [`r/moul/x/daily/ringlog/v0`](r/moul/x/daily/ringlog) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ringlog/v0) | — | — | — |
@@ -503,7 +517,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/x/daily/tipjar/v1`](r/moul/x/daily/tipjar) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/tipjar/v1) | — | — | 2 |
 | [`r/moul/x/daily/todos/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/todos) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/todos/v0) | — | — | 1 |
 | [`r/moul/x/daily/todos/v1`](r/moul/x/daily/todos) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/todos/v1) | — | — | 2 |
-| [`r/moul/x/daily/toposortdemo/v0`](r/moul/x/daily/toposortdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/toposortdemo/v0) | — | — | 1 |
+| [`r/moul/x/daily/toposortdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/toposortdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/toposortdemo/v0) | — | — | 1 |
+| [`r/moul/x/daily/toposortdemo/v1`](r/moul/x/daily/toposortdemo) 🏛️ | — | — | — | — | 1 |
 | [`r/moul/x/daily/triedemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/triedemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/triedemo/v0) | — | — | 1 |
 | [`r/moul/x/daily/triedemo/v1`](r/moul/x/daily/triedemo) 🏛️ | — | — | — | — | 2 |
 | [`r/moul/x/daily/trivia/v0`](r/moul/x/daily/trivia) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/trivia/v0) | — | — | 1 |
@@ -531,9 +546,11 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/x/pairs/bbb/v0`](r/moul/x/pairs/bbb) 🏛️ | — | [✅](https://gno.land/r/moul/x/pairs/bbb/v0) | — | — | 2 |
 | [`r/moul/x/pilotdemo/v0`](r/moul/x/pilotdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/pilotdemo/v0) | — | — | 3 |
 | [`r/moul/x/plan9/dev/v0`](https://github.com/moul/gno-contracts/tree/998c902855ad5aea1ed9c8c71f0a0fee1985119f/r/moul/x/plan9/dev) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/dev/v0) | — | — | 3 |
-| [`r/moul/x/plan9/dev/v1`](r/moul/x/plan9/dev) 🏛️ | — | [✅](https://gno.land/r/moul/x/plan9/dev/v1) | — | — | 5 |
+| [`r/moul/x/plan9/dev/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/plan9/dev) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/dev/v1) | — | — | 5 |
+| [`r/moul/x/plan9/dev/v2`](r/moul/x/plan9/dev) 🏛️ | — | — | — | — | 5 |
 | [`r/moul/x/plan9/ns/v0`](https://github.com/moul/gno-contracts/tree/998c902855ad5aea1ed9c8c71f0a0fee1985119f/r/moul/x/plan9/ns) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/ns/v0) | — | — | 6 |
-| [`r/moul/x/plan9/ns/v1`](r/moul/x/plan9/ns) 🏛️ | — | [✅](https://gno.land/r/moul/x/plan9/ns/v1) | — | — | 8 |
+| [`r/moul/x/plan9/ns/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/plan9/ns) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/ns/v1) | — | — | 8 |
+| [`r/moul/x/plan9/ns/v2`](r/moul/x/plan9/ns) 🏛️ | — | — | — | — | 8 |
 | [`r/moul/x/provable/v0`](r/moul/x/provable) 🏛️ | — | [✅](https://gno.land/r/moul/x/provable/v0) | — | — | 2 |
 | [`r/moul/x/reaper/v0`](https://github.com/moul/gno-contracts/tree/72317f0ab9702651dfd50da24b9cc1599399e6a1/r/moul/x/reaper) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/reaper/v0) | — | — | 6 |
 | [`r/moul/x/reaper/v1`](r/moul/x/reaper) 🏛️ | — | [✅](https://gno.land/r/moul/x/reaper/v1) | — | — | 5 |
@@ -541,7 +558,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/x/social/curated/v0`](r/moul/x/social/curated) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/curated/v0) | — | — | 7 |
 | [`r/moul/x/social/patron/v0`](r/moul/x/social/patron) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/patron/v0) | — | — | 8 |
 | [`r/moul/x/social/threads/v0`](r/moul/x/social/threads) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/threads/v0) | — | — | 7 |
-| [`r/moul/x/social/vouch/v0`](r/moul/x/social/vouch) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/vouch/v0) | — | — | 6 |
+| [`r/moul/x/social/vouch/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/social/vouch) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/social/vouch/v0) | — | — | 6 |
+| [`r/moul/x/social/vouch/v1`](r/moul/x/social/vouch) 🏛️ | — | — | — | — | 6 |
 | [`r/moul/x/upgrade/adminreg/facade/v0`](r/moul/x/upgrade/adminreg/facade) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/facade/v0) | — | — | 3 |
 | [`r/moul/x/upgrade/adminreg/impl/v0`](r/moul/x/upgrade/adminreg/impl/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/impl/v0) | — | — | 1 |
 | [`r/moul/x/upgrade/adminreg/impl/v1`](r/moul/x/upgrade/adminreg/impl/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/impl/v1) | — | — | 1 |
@@ -571,7 +589,7 @@ _📦 pkg · 🏛️ realm · 🚧 draft · 🧊 superseded (no directory; pinne
 
 _Monorepo `src` vs our copy: 🟰 identical · ≈ identical `.gno` (meta differs) · 〜 identical `.gno` except tests · ✂️ `.gno` drifted._
 
-_On-chain status last checked: 2026-12-01T18:38:17Z (✅ = published from this repo, 🗄️ = the monorepo's copy at the same path, ⏳ = sent and queued behind the chain's code-submission policy, not yet live)._
+_On-chain status last checked: 2026-12-01T19:18:25Z (✅ = published from this repo, 🗄️ = the monorepo's copy at the same path, ⏳ = sent and queued behind the chain's code-submission policy, not yet live)._
 
 <!-- END CONTRACTS TABLE -->
 
