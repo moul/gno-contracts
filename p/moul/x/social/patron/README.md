@@ -1,4 +1,4 @@
-# `gno.land/p/moul/x/social/patron/v0`
+# `gno.land/p/moul/x/social/patron/v1`
 
 **The engine behind recurring support for a builder**: a plan somebody
 subscribes to, period after period, paid in ugnot. `NewRegistry`, `Open`,

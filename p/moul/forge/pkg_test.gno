@@ -14,7 +14,7 @@ func TestValidPkgPath(t *testing.T) {
 		want bool
 	}{
 		{"a realm", "gno.land/r/moul/home", true},
-		{"a pure package", "gno.land/p/moul/forge/v1", true},
+		{"a pure package", "gno.land/p/moul/forge/v2", true},
 		{"deep", "gno.land/r/moul/x/daily/asciiart/v0", true},
 		{"an address namespace", "gno.land/r/g1abc/thing", true},
 		{"underscores and dashes", "gno.land/r/ns/a-b_c", true},
@@ -59,7 +59,7 @@ func TestPublishManyPackages(t *testing.T) {
 
 	paths := []string{
 		"gno.land/r/moul/home",
-		"gno.land/p/moul/forge/v1",
+		"gno.land/p/moul/forge/v2",
 		"gno.land/r/moul/blog",
 	}
 	for _, path := range paths {
@@ -75,7 +75,7 @@ func TestPublishManyPackages(t *testing.T) {
 	})
 	// Path order, which is what the tree gives and what a file list wants.
 	urequire.Equal(t, 3, len(seen))
-	uassert.Equal(t, "gno.land/p/moul/forge/v1", seen[0])
+	uassert.Equal(t, "gno.land/p/moul/forge/v2", seen[0])
 	uassert.Equal(t, "gno.land/r/moul/blog", seen[1])
 	uassert.Equal(t, "gno.land/r/moul/home", seen[2])
 }

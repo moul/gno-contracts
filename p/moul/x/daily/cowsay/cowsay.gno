@@ -86,28 +86,28 @@ func wrap(text string, width int) []string {
 	}
 
 	var lines []string
-	cur := ""
+	curr := ""
 	for _, w := range words {
 		// hard-split a single word that is too long
 		for len(w) > width {
-			if cur != "" {
-				lines = append(lines, cur)
-				cur = ""
+			if curr != "" {
+				lines = append(lines, curr)
+				curr = ""
 			}
 			lines = append(lines, w[:width])
 			w = w[width:]
 		}
-		if cur == "" {
-			cur = w
-		} else if len(cur)+1+len(w) <= width {
-			cur = cur + " " + w
+		if curr == "" {
+			curr = w
+		} else if len(curr)+1+len(w) <= width {
+			curr = curr + " " + w
 		} else {
-			lines = append(lines, cur)
-			cur = w
+			lines = append(lines, curr)
+			curr = w
 		}
 	}
-	if cur != "" {
-		lines = append(lines, cur)
+	if curr != "" {
+		lines = append(lines, curr)
 	}
 	return lines
 }

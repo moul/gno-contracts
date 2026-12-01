@@ -16,7 +16,7 @@ var (
 	dave  = testutils.TestAddress("dave")
 )
 
-const realmPath = "gno.land/r/moul/x/social/vouch/v0"
+const realmPath = "gno.land/r/moul/x/social/vouch/v1"
 
 func TestValidReason(t *testing.T) {
 	tests := []struct {
@@ -238,6 +238,6 @@ func TestBadge(t *testing.T) {
 }
 
 func TestURLsStripTheChainDomain(t *testing.T) {
-	uassert.Equal(t, "/r/moul/x/social/vouch/v0", RealmURL(realmPath))
+	uassert.Equal(t, "/r/moul/x/social/vouch/v1", RealmURL(realmPath))
 	uassert.Equal(t, "/r/a/b:addr/"+alice.String(), AddrURL("gno.land/r/a/b", alice))
 }

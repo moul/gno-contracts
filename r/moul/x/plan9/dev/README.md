@@ -1,4 +1,4 @@
-# `gno.land/r/moul/x/plan9/dev/v1`
+# `gno.land/r/moul/x/plan9/dev/v2`
 
 **The chain as a Plan 9 device tree.** Everything a realm normally reaches
 through an import of `chain/runtime` is published here as a file instead, so it

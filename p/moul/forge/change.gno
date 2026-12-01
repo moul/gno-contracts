@@ -266,18 +266,18 @@ func (r *Repo) MergeChange(actor address, height, id int64, expectedTargetOID, m
 	if r.CountApprovals(c) < r.RequiredApprovals {
 		return nil, ErrNotEnoughApproval
 	}
-	cur := r.Ref(c.TargetRef)
+	curr := r.Ref(c.TargetRef)
 	switch {
-	case cur == nil && expectedTargetOID != "":
+	case curr == nil && expectedTargetOID != "":
 		return nil, ErrRefNotFound
-	case cur != nil && cur.OID != expectedTargetOID:
+	case curr != nil && curr.OID != expectedTargetOID:
 		return nil, ErrStaleRef
-	case cur != nil && cur.OID == mergedOID:
+	case curr != nil && curr.OID == mergedOID:
 		return nil, ErrSameOID
 	}
 	old := ""
-	if cur != nil {
-		old = cur.OID
+	if curr != nil {
+		old = curr.OID
 	}
 	r.refs.Set(c.TargetRef, &Ref{Name: c.TargetRef, OID: mergedOID, UpdatedAt: height, UpdatedBy: actor})
 	e := r.appendLog(actor, height, c.TargetRef, old, mergedOID, KindMerge, c.ID, note)

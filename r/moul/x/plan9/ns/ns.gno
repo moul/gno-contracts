@@ -10,7 +10,7 @@
 // name means what YOU bound it to. Composing two realms that were never
 // written to work together stops being a redeploy and becomes a transaction:
 //
-//	gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v1 -func Exec \
+//	gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v2 -func Exec \
 //	  -args 'bind -ac /srv/dev /dev; echo hello > /tmp/greeting'
 //
 // SECURITY. Mounted trees are READ-ONLY by construction: ninep.File has no
@@ -42,10 +42,10 @@ import (
 
 	"gno.land/p/moul/realmpath/v0"
 
-	memfs "gno.land/p/moul/x/plan9/memfs/v0"
+	memfs "gno.land/p/moul/x/plan9/memfs/v1"
 	ninep "gno.land/p/moul/x/plan9/ninep/v0"
-	nspkg "gno.land/p/moul/x/plan9/ns/v0"
-	rc "gno.land/p/moul/x/plan9/rc/v0"
+	nspkg "gno.land/p/moul/x/plan9/ns/v1"
+	rc "gno.land/p/moul/x/plan9/rc/v1"
 )
 
 // DemoKey names the namespace gnoweb browses when no ?u= is given. It is a
@@ -420,7 +420,7 @@ func renderHome(key string) string {
 
 	b.WriteString("## Your own namespace\n\n")
 	b.WriteString("```\n")
-	b.WriteString("gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v1 \\\n")
+	b.WriteString("gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v2 \\\n")
 	b.WriteString("  -func Exec -args 'bind -ac /srv/dev /dev; echo hi > /tmp/f'\n")
 	b.WriteString("```\n\n")
 	b.WriteString("Then browse it with `?u=<your address>`. `Reset` throws it away.\n\n")

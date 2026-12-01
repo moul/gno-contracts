@@ -2,7 +2,7 @@
 // log, issues, change requests and reviews, browsable through gnoweb and
 // writable only through signed transactions.
 //
-// It is the realm half of gno.land/p/moul/forge/v1, which holds the whole
+// It is the realm half of gno.land/p/moul/forge/v2, which holds the whole
 // domain model; this file is wiring. Every exported mutation is a crossing
 // function that resolves the caller, forwards to the library, aborts on error
 // (the only way to revert state in gno) and emits an event for indexers.
@@ -23,7 +23,7 @@ import (
 	"errors"
 	"strings"
 
-	fg "gno.land/p/moul/forge/v1"
+	fg "gno.land/p/moul/forge/v2"
 	"gno.land/r/sys/users"
 )
 

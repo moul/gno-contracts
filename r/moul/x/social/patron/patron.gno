@@ -55,7 +55,7 @@ import (
 
 	"gno.land/p/moul/kit/store/v0"
 	"gno.land/p/moul/x/envelope/v0"
-	pt "gno.land/p/moul/x/social/patron/v0"
+	pt "gno.land/p/moul/x/social/patron/v1"
 )
 
 // realmPath is this realm's own path, the one its gnomod.toml module line

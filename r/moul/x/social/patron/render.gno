@@ -12,7 +12,7 @@ import (
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/realmpath/v0"
 	"gno.land/p/moul/txlink/v0"
-	pt "gno.land/p/moul/x/social/patron/v0"
+	pt "gno.land/p/moul/x/social/patron/v1"
 )
 
 // pageSize is how many plans the index lists at once.

@@ -109,23 +109,23 @@ func (r *Repo) SetRef(actor address, height int64, name, expectedOID, newOID, no
 	if !ValidLine(note, MaxNoteLen) {
 		return nil, ErrInvalidText
 	}
-	cur := r.Ref(name)
+	curr := r.Ref(name)
 	switch {
-	case cur == nil && expectedOID != "":
+	case curr == nil && expectedOID != "":
 		return nil, ErrRefNotFound
-	case cur != nil && expectedOID == "":
+	case curr != nil && expectedOID == "":
 		return nil, ErrRefExists
-	case cur != nil && cur.OID != expectedOID:
+	case curr != nil && curr.OID != expectedOID:
 		return nil, ErrStaleRef
-	case cur != nil && cur.OID == newOID:
+	case curr != nil && curr.OID == newOID:
 		return nil, ErrSameOID
 	}
 	kind := KindUpdate
 	old := ""
-	if cur == nil {
+	if curr == nil {
 		kind = KindCreate
 	} else {
-		old = cur.OID
+		old = curr.OID
 	}
 	r.refs.Set(name, &Ref{Name: name, OID: newOID, UpdatedAt: height, UpdatedBy: actor})
 	return r.appendLog(actor, height, name, old, newOID, kind, 0, note), nil
@@ -151,11 +151,11 @@ func (r *Repo) ForceSetRef(actor address, height int64, name, newOID, note strin
 		return nil, ErrInvalidText
 	}
 	old := ""
-	if cur := r.Ref(name); cur != nil {
-		if cur.OID == newOID {
+	if curr := r.Ref(name); curr != nil {
+		if curr.OID == newOID {
 			return nil, ErrSameOID
 		}
-		old = cur.OID
+		old = curr.OID
 	}
 	r.refs.Set(name, &Ref{Name: name, OID: newOID, UpdatedAt: height, UpdatedBy: actor})
 	return r.appendLog(actor, height, name, old, newOID, KindForce, 0, note), nil
@@ -178,18 +178,18 @@ func (r *Repo) DeleteRef(actor address, height int64, name, expectedOID, note st
 	if !ValidLine(note, MaxNoteLen) {
 		return nil, ErrInvalidText
 	}
-	cur := r.Ref(name)
-	if cur == nil {
+	curr := r.Ref(name)
+	if curr == nil {
 		return nil, ErrRefNotFound
 	}
-	if cur.OID != expectedOID {
+	if curr.OID != expectedOID {
 		return nil, ErrStaleRef
 	}
 	if name == r.DefaultRef {
 		return nil, ErrUnauthorized // the default branch is not deletable
 	}
 	r.refs.Remove(name)
-	return r.appendLog(actor, height, name, cur.OID, "", KindDelete, 0, note), nil
+	return r.appendLog(actor, height, name, curr.OID, "", KindDelete, 0, note), nil
 }
 
 // Ref returns the current state of a ref, or nil.

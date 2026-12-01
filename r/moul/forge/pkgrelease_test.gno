@@ -26,9 +26,9 @@ func TestPackageLookupFromAPathAlone(cur realm, t *testing.T) {
 	// One repo publishes many paths, which is the normal case: gno-contracts
 	// publishes 193.
 	testing.SetRealm(testing.NewUserRealm(alice))
-	PublishPackage(cross(cur), demoID, "gno.land/p/moul/forge/v1", "", "", "")
+	PublishPackage(cross(cur), demoID, "gno.land/p/moul/forge/v2", "", "", "")
 	uassert.Equal(t, 2, PackageCount())
-	uassert.Equal(t, demoID, PackageRepo("gno.land/p/moul/forge/v1"))
+	uassert.Equal(t, demoID, PackageRepo("gno.land/p/moul/forge/v2"))
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	UnpublishPackage(cross(cur), demoID, "gno.land/r/moul/home")

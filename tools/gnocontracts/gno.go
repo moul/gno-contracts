@@ -155,6 +155,18 @@ var supersededBrokenOnToolchain = map[string]string{
 	// first parameter. Both declare a local `cur`; their successors renamed it.
 	"gno.land/p/moul/forge/v0":           "gnolang/gno#6208: local named cur",
 	"gno.land/r/moul/x/daily/collatz/v0": "gnolang/gno#6208: local named cur",
+
+	// The same rule, on versions that are live on gnoland-1 and public, so the
+	// fix could only land as a bump: each was bumped and is pinned here as it
+	// is on chain.
+	"gno.land/p/moul/forge/v1":               "gnolang/gno#6208: local named cur, fixed in v2",
+	"gno.land/p/moul/x/daily/cowsay/v0":      "gnolang/gno#6208: local named cur, fixed in v1",
+	"gno.land/p/moul/x/daily/pullpayment/v0": "gnolang/gno#6208: local named cur, fixed in v1",
+	"gno.land/p/moul/x/daily/ratelimit/v0":   "gnolang/gno#6208: parameter shadowing builtin cap, fixed in v1",
+	"gno.land/p/moul/x/daily/toposort/v0":    "gnolang/gno#6208: local named cur, fixed in v1",
+	"gno.land/p/moul/x/plan9/memfs/v0":       "gnolang/gno#6208: local named cur, fixed in v1",
+	"gno.land/p/moul/x/plan9/ns/v0":          "gnolang/gno#6208: local named cur, fixed in v1",
+	"gno.land/r/moul/x/daily/quizstreak/v0":  "gnolang/gno#6208: parameter named cur, fixed in v1",
 }
 
 // selectDirs filters by substring, so `make lint PKG=daily` and

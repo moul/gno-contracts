@@ -3,7 +3,7 @@ package ns
 import (
 	"testing"
 
-	memfs "gno.land/p/moul/x/plan9/memfs/v0"
+	memfs "gno.land/p/moul/x/plan9/memfs/v1"
 	ninep "gno.land/p/moul/x/plan9/ninep/v0"
 )
 

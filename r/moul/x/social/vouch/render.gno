@@ -7,7 +7,7 @@ import (
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/realmpath/v0"
-	vo "gno.land/p/moul/x/social/vouch/v0"
+	vo "gno.land/p/moul/x/social/vouch/v1"
 )
 
 // IndexEdges is how many vouch edges one address's page lists in each

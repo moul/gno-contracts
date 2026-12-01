@@ -1,4 +1,4 @@
-# `gno.land/r/moul/x/plan9/ns/v1`
+# `gno.land/r/moul/x/plan9/ns/v2`
 
 **A Plan 9 namespace server for gno.land.** Every account gets a private,
 persistent namespace: its own RAM root plus a mount table it alone controls.
@@ -6,7 +6,7 @@ Realms publish file trees into `/srv`, accounts `bind` those trees wherever they
 like, and a read-only `rc` shell renders the whole thing in gnoweb.
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v1 \
+gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v2 \
   -func Exec -args 'bind -ac /srv/dev /dev; echo hello > /tmp/greeting'
 ```
 
