@@ -187,6 +187,10 @@ module = "gno.land/p/moul/realmpath/v0"
 source = { dir = "p/moul/realmpath" }
 
 [[module]]
+module = "gno.land/p/moul/releases/v0"
+source = { dir = "p/moul/releases" }
+
+[[module]]
 module = "gno.land/p/moul/safe/v0"
 source = { commit = "d867ce001a6934a82c5e602c06e925829cf1bcbb", dir = "p/moul/safe" }
 hash = "h1:VFa3WU84/aG04X4WMdao2ZG7mvOCebYR8e6oiozIeyM="
@@ -771,6 +775,10 @@ source = { dir = "r/moul/present" }
 [[module]]
 module = "gno.land/r/moul/reactions/v0"
 source = { dir = "r/moul/reactions" }
+
+[[module]]
+module = "gno.land/r/moul/releases/v0"
+source = { dir = "r/moul/releases" }
 
 [[module]]
 module = "gno.land/r/moul/sapin/v0"
