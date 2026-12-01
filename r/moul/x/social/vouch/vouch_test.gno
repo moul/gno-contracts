@@ -7,7 +7,7 @@ import (
 	"chain"
 	"chain/banker"
 
-	vo "gno.land/p/moul/x/social/vouch/v0"
+	vo "gno.land/p/moul/x/social/vouch/v1"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 )
@@ -241,7 +241,7 @@ func TestBadge(cur realm, t *testing.T) {
 	got := Badge(alice)
 	uassert.True(t, strings.Contains(got, "1 voucher]"), got)
 	uassert.True(t, strings.Contains(got, "2 GNOT bonded"), got)
-	uassert.True(t, strings.Contains(got, "/r/moul/x/social/vouch/v0:addr/"+alice.String()), got)
+	uassert.True(t, strings.Contains(got, "/r/moul/x/social/vouch/v1:addr/"+alice.String()), got)
 }
 
 // TestRender uses uassert rather than an Example because every view contains

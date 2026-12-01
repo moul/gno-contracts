@@ -5,7 +5,7 @@
 directories.
 
 ```go
-import ns "gno.land/p/moul/x/plan9/ns/v0"
+import ns "gno.land/p/moul/x/plan9/ns/v1"
 
 n := ns.New(fs.Root())
 n.Bind("/usr/glenda/bin", "/bin", ns.MAFTER|ns.MCREATE)

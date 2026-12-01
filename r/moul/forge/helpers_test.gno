@@ -3,7 +3,7 @@ package forge
 import (
 	"strings"
 
-	fg "gno.land/p/moul/forge/v1"
+	fg "gno.land/p/moul/forge/v2"
 	"gno.land/p/nt/testutils/v0"
 )
 

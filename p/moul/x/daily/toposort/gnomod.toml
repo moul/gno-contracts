@@ -1,4 +1,4 @@
-module = "gno.land/p/moul/x/daily/toposort/v0"
+module = "gno.land/p/moul/x/daily/toposort/v1"
 gno = "0.9"
 
 [[deployment]]

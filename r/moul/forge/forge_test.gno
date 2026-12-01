@@ -3,7 +3,7 @@ package forge
 import (
 	"testing"
 
-	fg "gno.land/p/moul/forge/v1"
+	fg "gno.land/p/moul/forge/v2"
 	"gno.land/p/nt/uassert/v0"
 )
 

@@ -74,7 +74,7 @@ import (
 	"strings"
 
 	"gno.land/p/moul/kit/store/v0"
-	"gno.land/p/moul/x/daily/pullpayment/v0"
+	"gno.land/p/moul/x/daily/pullpayment/v1"
 	"gno.land/p/moul/xmath/v1"
 )
 

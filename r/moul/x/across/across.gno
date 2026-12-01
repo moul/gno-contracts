@@ -59,7 +59,7 @@ import (
 	"gno.land/r/moul/x/daily/dice/v0"
 	"gno.land/r/moul/x/daily/erc20/v0"
 	"gno.land/r/moul/x/daily/lottery/v0"
-	"gno.land/r/moul/x/daily/ratelimitdemo/v0"
+	"gno.land/r/moul/x/daily/ratelimitdemo/v1"
 	"gno.land/r/moul/x/daily/staking/v0"
 	"gno.land/r/moul/x/daily/streak/v0"
 	"gno.land/r/moul/x/daily/vestoken/v0"

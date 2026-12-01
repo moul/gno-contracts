@@ -9,7 +9,7 @@ import (
 	"chain/banker"
 	"chain/runtime"
 
-	pt "gno.land/p/moul/x/social/patron/v0"
+	pt "gno.land/p/moul/x/social/patron/v1"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 	"gno.land/p/nt/urequire/v0"

@@ -40,7 +40,7 @@ func ExampleRender() {
 	// ## Your own namespace
 	//
 	// ```
-	// gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v1 \
+	// gnokey maketx call -pkgpath gno.land/r/moul/x/plan9/ns/v2 \
 	//   -func Exec -args 'bind -ac /srv/dev /dev; echo hi > /tmp/f'
 	// ```
 	//

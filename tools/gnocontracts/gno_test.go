@@ -64,6 +64,26 @@ func TestContractDirsOrdersTreeBeforeAssembly(t *testing.T) {
 	}
 }
 
+// A superseded version the current gno refuses is skipped, and listing a path
+// that is in the working tree skips nothing: the list can only ever excuse
+// history, never code someone can still edit.
+func TestContractDirsSkipsSupersededBrokenOnToolchain(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "gnowork.toml", "")
+	writeFile(t, root, "gnomod.lock", "lock = 1\n\n[[module]]\nmodule = \"gno.land/p/moul/forge/v0\"\nsource = { commit = \"deadbeef\", dir = \"p/moul/forge\" }\nhash = \"h1:0000000000000000000000000000000000000000000=\"\n")
+	mkpkg(t, root, "p/moul/forge", "gno.land/p/moul/forge/v1", "")
+	mkpkg(t, root, ".gnopm/gno.land/p/moul/forge/v0", "gno.land/p/moul/forge/v0", "")
+	mkpkg(t, root, "r/moul/x/daily/collatz", "gno.land/r/moul/x/daily/collatz/v0", "")
+
+	got, err := contractDirs(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"p/moul/forge", "r/moul/x/daily/collatz"}) {
+		t.Fatalf("contractDirs = %v, want the in-tree packages only", got)
+	}
+}
+
 func TestSelectDirs(t *testing.T) {
 	dirs := []string{"p/moul/x/daily/b58", "r/moul/x/daily/b58demo", "r/moul/home"}
 	for _, tc := range []struct {

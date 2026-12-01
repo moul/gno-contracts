@@ -1,11 +1,11 @@
-# `gno.land/p/moul/x/plan9/rc/v0`
+# `gno.land/p/moul/x/plan9/rc/v1`
 
 **A small shell over a Plan 9 [namespace](../../ns/v0)**: `ls`, `cat`, `stat`,
 `ns`, `bind`, `mount`, `unmount`, `mkdir`, `rm`, `echo`, `cd`, `pwd`, `walk`,
 `help`.
 
 ```go
-import rc "gno.land/p/moul/x/plan9/rc/v0"
+import rc "gno.land/p/moul/x/plan9/rc/v1"
 
 sh, fs := rc.NewMemShell("g1...", rc.ReadWrite, runtime.ChainHeight)
 out, err := sh.Run("bind -ac /srv/dev /dev; echo hello > /tmp/greeting; ls -l /")

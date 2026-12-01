@@ -4,7 +4,7 @@
 implementation of [`ninep.File`](../../ninep/v0) and `ninep.Mutable`.
 
 ```go
-import memfs "gno.land/p/moul/x/plan9/memfs/v0"
+import memfs "gno.land/p/moul/x/plan9/memfs/v1"
 
 fs := memfs.New("g1...", runtime.ChainHeight())
 fs.MkdirAll("/usr/glenda/bin", height)

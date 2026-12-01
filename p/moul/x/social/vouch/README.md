@@ -1,4 +1,4 @@
-# `gno.land/p/moul/x/social/vouch/v0`
+# `gno.land/p/moul/x/social/vouch/v1`
 
 **The engine behind a web of trust**: `NewGraph`, `Record`, `Revoke`,
 `Withdraw`, `ScoreOf`, `IsTrusted`, `VouchedBy`, `VouchesOf`, `Mutual`,

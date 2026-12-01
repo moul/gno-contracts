@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/moul/x/daily/pullpayment/v0"
+	"gno.land/p/moul/x/daily/pullpayment/v1"
 )
 
 // Render renders the demo for gnoweb.
