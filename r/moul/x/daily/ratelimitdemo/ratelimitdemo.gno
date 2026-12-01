@@ -15,7 +15,7 @@ import (
 	"chain/runtime/unsafe"
 
 	"gno.land/p/moul/md/v0"
-	"gno.land/p/moul/x/daily/ratelimit/v0"
+	"gno.land/p/moul/x/daily/ratelimit/v1"
 )
 
 // limiter starts at 0.5 tokens/block (one every two blocks), capacity 5.

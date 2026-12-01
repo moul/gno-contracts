@@ -30,8 +30,8 @@ func TestTableIsSortedByLengthThenSymbol(t *testing.T) {
 	uassert.NoError(t, err)
 	uassert.True(t, len(codes) > 20, "expected one code per distinct byte")
 	for i := 1; i < len(codes); i++ {
-		prev, cur := codes[i-1], codes[i]
-		ok := prev.Len < cur.Len || (prev.Len == cur.Len && prev.Symbol < cur.Symbol)
+		prev, curr := codes[i-1], codes[i]
+		ok := prev.Len < curr.Len || (prev.Len == curr.Len && prev.Symbol < curr.Symbol)
 		uassert.True(t, ok, "table out of order")
 	}
 }

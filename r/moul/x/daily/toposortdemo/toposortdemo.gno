@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/moul/x/daily/toposort/v0"
+	"gno.land/p/moul/x/daily/toposort/v1"
 )
 
 // buildGraph is a small, realistic dependency graph: a realm on top of a couple

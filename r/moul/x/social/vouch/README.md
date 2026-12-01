@@ -1,4 +1,4 @@
-# `gno.land/r/moul/x/social/vouch/v0`
+# `gno.land/r/moul/x/social/vouch/v1`
 
 **A web of trust other realms gate on.** One address vouches for another, in
 writing, optionally with GNOT locked behind it. Any realm can then ask whether
@@ -6,7 +6,7 @@ an address is vouched for by at least N distinct people and refuse to serve it
 if it is not.
 
 ```go
-import "gno.land/r/moul/x/social/vouch/v0"
+import "gno.land/r/moul/x/social/vouch/v1"
 
 func Claim(cur realm) {
 	if !vouch.IsTrusted(cur.Previous().Address(), 2) {

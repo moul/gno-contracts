@@ -81,6 +81,11 @@ hash = "h1:SCPlKt+Tkb2hKNxUEVOop1jvCIjKrBX+Vj1/tFwAW9g="
 
 [[module]]
 module = "gno.land/p/moul/forge/v1"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/forge" }
+hash = "h1:eF6YTNMoHzMfhMVD69mALxx4tOeC9j9t896At3SFdCI="
+
+[[module]]
+module = "gno.land/p/moul/forge/v2"
 source = { dir = "p/moul/forge" }
 
 [[module]]
@@ -292,6 +297,11 @@ source = { dir = "p/moul/x/daily/countminsketch" }
 
 [[module]]
 module = "gno.land/p/moul/x/daily/cowsay/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/daily/cowsay" }
+hash = "h1:PZE9OCrQxPYvVenTYqYvoq5v7xx46J2u1huQVMpRyYs="
+
+[[module]]
+module = "gno.land/p/moul/x/daily/cowsay/v1"
 source = { dir = "p/moul/x/daily/cowsay" }
 
 [[module]]
@@ -389,10 +399,20 @@ source = { dir = "p/moul/x/daily/piglatin" }
 
 [[module]]
 module = "gno.land/p/moul/x/daily/pullpayment/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/daily/pullpayment" }
+hash = "h1:fgISqpql0mlyBjZ/EHgIfTuBvekduKTnv0ONS1gHRkY="
+
+[[module]]
+module = "gno.land/p/moul/x/daily/pullpayment/v1"
 source = { dir = "p/moul/x/daily/pullpayment" }
 
 [[module]]
 module = "gno.land/p/moul/x/daily/ratelimit/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/daily/ratelimit" }
+hash = "h1:RBKvwctm0k7Xc8jzZjqDEeHaAOTfLz+xLGs/vOC/knk="
+
+[[module]]
+module = "gno.land/p/moul/x/daily/ratelimit/v1"
 source = { dir = "p/moul/x/daily/ratelimit" }
 
 [[module]]
@@ -441,6 +461,11 @@ source = { dir = "p/moul/x/daily/sparkline" }
 
 [[module]]
 module = "gno.land/p/moul/x/daily/toposort/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/daily/toposort" }
+hash = "h1:PEKVu28b1YY62QQLM8otoVFcPNo+cTo3Xi8gGGmK9yM="
+
+[[module]]
+module = "gno.land/p/moul/x/daily/toposort/v1"
 source = { dir = "p/moul/x/daily/toposort" }
 
 [[module]]
@@ -489,6 +514,11 @@ source = { dir = "p/moul/x/pair" }
 
 [[module]]
 module = "gno.land/p/moul/x/plan9/memfs/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/plan9/memfs" }
+hash = "h1:1L8YqQHYmLDPy8k+Isx8DbjQtV5KFhybkX0NLjnwm1s="
+
+[[module]]
+module = "gno.land/p/moul/x/plan9/memfs/v1"
 source = { dir = "p/moul/x/plan9/memfs" }
 
 [[module]]
@@ -497,10 +527,20 @@ source = { dir = "p/moul/x/plan9/ninep" }
 
 [[module]]
 module = "gno.land/p/moul/x/plan9/ns/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/plan9/ns" }
+hash = "h1:R0TipP+Pgq0mT8sxA0kk/oXwu7Ong00Abq6zFJS6/PA="
+
+[[module]]
+module = "gno.land/p/moul/x/plan9/ns/v1"
 source = { dir = "p/moul/x/plan9/ns" }
 
 [[module]]
 module = "gno.land/p/moul/x/plan9/rc/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/plan9/rc" }
+hash = "h1:Ph2xronn0OyNT6xowpupGKghG+nRLxZyAuBK3RE3hNg="
+
+[[module]]
+module = "gno.land/p/moul/x/plan9/rc/v1"
 source = { dir = "p/moul/x/plan9/rc" }
 
 [[module]]
@@ -521,6 +561,11 @@ source = { dir = "p/moul/x/social/curated" }
 
 [[module]]
 module = "gno.land/p/moul/x/social/patron/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/social/patron" }
+hash = "h1:12OTSUqd+WeMq1To89l+UR1KVshQp4eM+ZzSCc5YtR4="
+
+[[module]]
+module = "gno.land/p/moul/x/social/patron/v1"
 source = { dir = "p/moul/x/social/patron" }
 
 [[module]]
@@ -529,6 +574,11 @@ source = { dir = "p/moul/x/social/threads" }
 
 [[module]]
 module = "gno.land/p/moul/x/social/vouch/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/social/vouch" }
+hash = "h1:ZLkiSwf053ikYZ3luJt+4f9ZvwJJL2e2KTLNpHBeMmc="
+
+[[module]]
+module = "gno.land/p/moul/x/social/vouch/v1"
 source = { dir = "p/moul/x/social/vouch" }
 
 [[module]]
@@ -906,6 +956,11 @@ source = { dir = "r/moul/x/daily/countminsketchdemo" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/cowsaydemo/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/daily/cowsaydemo" }
+hash = "h1:ZLsviA/5bjVvqa/7ZtI9VunYf8xUErvgKBXhEPPG8wE="
+
+[[module]]
+module = "gno.land/r/moul/x/daily/cowsaydemo/v1"
 source = { dir = "r/moul/x/daily/cowsaydemo" }
 
 [[module]]
@@ -1218,10 +1273,20 @@ source = { dir = "r/moul/x/daily/polls" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/pullpaymentdemo/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/daily/pullpaymentdemo" }
+hash = "h1:mtElSgWdMpCAoCvEmwqOxZdp1hwc2EOo1aRTfDQkthM="
+
+[[module]]
+module = "gno.land/r/moul/x/daily/pullpaymentdemo/v1"
 source = { dir = "r/moul/x/daily/pullpaymentdemo" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/quizstreak/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/daily/quizstreak" }
+hash = "h1:I544rFr1DAO4626Ir8JZLWzROtCx4KL1lp09nt7O0Ws="
+
+[[module]]
+module = "gno.land/r/moul/x/daily/quizstreak/v1"
 source = { dir = "r/moul/x/daily/quizstreak" }
 
 [[module]]
@@ -1239,6 +1304,11 @@ source = { dir = "r/moul/x/daily/qvote" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/ratelimitdemo/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/daily/ratelimitdemo" }
+hash = "h1:Xv4Au/gktBFV9h9A7vkmE9ImPXNxxhZw3HYZumzZaZE="
+
+[[module]]
+module = "gno.land/r/moul/x/daily/ratelimitdemo/v1"
 source = { dir = "r/moul/x/daily/ratelimitdemo" }
 
 [[module]]
@@ -1425,6 +1495,11 @@ source = { dir = "r/moul/x/daily/todos" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/toposortdemo/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/daily/toposortdemo" }
+hash = "h1:GV1l4BYnmrRDM8ElZIT42rE44K8ErPQkLIif4CITL8Y="
+
+[[module]]
+module = "gno.land/r/moul/x/daily/toposortdemo/v1"
 source = { dir = "r/moul/x/daily/toposortdemo" }
 
 [[module]]
@@ -1541,6 +1616,11 @@ hash = "h1:CJW8TDnbHMzQhrR0wBRmKGg11bHa4y0zaLNvf7PRa4U="
 
 [[module]]
 module = "gno.land/r/moul/x/plan9/dev/v1"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/plan9/dev" }
+hash = "h1:zfKYdCQyxHOiwkx1ttpFP0m561BVlli836exhtBDkKI="
+
+[[module]]
+module = "gno.land/r/moul/x/plan9/dev/v2"
 source = { dir = "r/moul/x/plan9/dev" }
 
 [[module]]
@@ -1550,6 +1630,11 @@ hash = "h1:seCw/wazz87aXHdxxFfNTEv11YEdw/dahRSuAwX3I/U="
 
 [[module]]
 module = "gno.land/r/moul/x/plan9/ns/v1"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/plan9/ns" }
+hash = "h1:IYC2Y80xMlyRwB6ZtoqbPrN3Cx4XIzujlQzZVVJFAgw="
+
+[[module]]
+module = "gno.land/r/moul/x/plan9/ns/v2"
 source = { dir = "r/moul/x/plan9/ns" }
 
 [[module]]
@@ -1583,6 +1668,11 @@ source = { dir = "r/moul/x/social/threads" }
 
 [[module]]
 module = "gno.land/r/moul/x/social/vouch/v0"
+source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "r/moul/x/social/vouch" }
+hash = "h1:ZgSKQ1dY73o1L3uz5KQoCf0xmFoKo5cMSn5UwnxKC4s="
+
+[[module]]
+module = "gno.land/r/moul/x/social/vouch/v1"
 source = { dir = "r/moul/x/social/vouch" }
 
 [[module]]

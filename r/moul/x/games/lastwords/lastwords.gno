@@ -42,7 +42,7 @@ import (
 	"chain/runtime"
 	"chain/runtime/unsafe"
 
-	"gno.land/p/moul/x/daily/pullpayment/v0"
+	"gno.land/p/moul/x/daily/pullpayment/v1"
 	"gno.land/p/moul/x/games/clock/v0"
 	"gno.land/p/moul/x/games/prorata/v0"
 	"gno.land/p/nt/avl/v0"

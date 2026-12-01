@@ -1298,17 +1298,17 @@ func LockPolicy(cur realm, name string, restrictions ControlPolicy) {
 
 // mergeRestrictive returns a policy where each boolean can only go from
 // permissive (true) to restrictive (false); Permanent can only be turned on.
-func mergeRestrictive(cur, req ControlPolicy) ControlPolicy {
-	andRestrict := func(cur, req bool) bool { return cur && req }
+func mergeRestrictive(curr, req ControlPolicy) ControlPolicy {
+	andRestrict := func(curr, req bool) bool { return curr && req }
 	return ControlPolicy{
-		OwnerCanTransfer:       andRestrict(cur.OwnerCanTransfer, req.OwnerCanTransfer),
-		OwnerCanCreateSubnames: andRestrict(cur.OwnerCanCreateSubnames, req.OwnerCanCreateSubnames),
-		RecordsMutable:         andRestrict(cur.RecordsMutable, req.RecordsMutable),
-		ParentCanReclaim:       andRestrict(cur.ParentCanReclaim, req.ParentCanReclaim),
-		ParentCanTransfer:      andRestrict(cur.ParentCanTransfer, req.ParentCanTransfer),
-		ParentCanDelete:        andRestrict(cur.ParentCanDelete, req.ParentCanDelete),
-		ParentCanChangePolicy:  andRestrict(cur.ParentCanChangePolicy, req.ParentCanChangePolicy),
-		Permanent:              cur.Permanent || req.Permanent,
+		OwnerCanTransfer:       andRestrict(curr.OwnerCanTransfer, req.OwnerCanTransfer),
+		OwnerCanCreateSubnames: andRestrict(curr.OwnerCanCreateSubnames, req.OwnerCanCreateSubnames),
+		RecordsMutable:         andRestrict(curr.RecordsMutable, req.RecordsMutable),
+		ParentCanReclaim:       andRestrict(curr.ParentCanReclaim, req.ParentCanReclaim),
+		ParentCanTransfer:      andRestrict(curr.ParentCanTransfer, req.ParentCanTransfer),
+		ParentCanDelete:        andRestrict(curr.ParentCanDelete, req.ParentCanDelete),
+		ParentCanChangePolicy:  andRestrict(curr.ParentCanChangePolicy, req.ParentCanChangePolicy),
+		Permanent:              curr.Permanent || req.Permanent,
 	}
 }
 
@@ -1636,15 +1636,15 @@ func Resolve(name string, query RecordQuery, mode ResolveMode) ResolveResult {
 	if err != nil {
 		return ResolveResult{Requested: name}
 	}
-	cur := canonical
+	curr := canonical
 	for {
-		n := resolvableName(cur)
+		n := resolvableName(curr)
 		if n != nil {
 			if val, ok := lookupRecord(n, query); ok {
 				return ResolveResult{
 					Found:      true,
 					Requested:  canonical,
-					SourceName: cur,
+					SourceName: curr,
 					Value:      val,
 					Revision:   n.Revision,
 					ExpiresAt:  n.ExpiresAt,
@@ -1654,11 +1654,11 @@ func Resolve(name string, query RecordQuery, mode ResolveMode) ResolveResult {
 		if mode == Exact {
 			break
 		}
-		_, parent := splitLabel(cur)
+		_, parent := splitLabel(curr)
 		if parent == "" {
 			break
 		}
-		cur = parent
+		curr = parent
 	}
 	return ResolveResult{Requested: canonical}
 }

@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	memfs "gno.land/p/moul/x/plan9/memfs/v0"
+	memfs "gno.land/p/moul/x/plan9/memfs/v1"
 	ninep "gno.land/p/moul/x/plan9/ninep/v0"
-	ns "gno.land/p/moul/x/plan9/ns/v0"
+	ns "gno.land/p/moul/x/plan9/ns/v1"
 	synfs "gno.land/p/moul/x/plan9/synfs/v0"
 )
 

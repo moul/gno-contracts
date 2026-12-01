@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	fg "gno.land/p/moul/forge/v1"
+	fg "gno.land/p/moul/forge/v2"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/realmpath/v0"
 	"gno.land/p/moul/txlink/v0"

@@ -68,7 +68,7 @@ import (
 	"gno.land/p/moul/kit/num/v0"
 	"gno.land/p/moul/kit/tally/v0"
 	"gno.land/p/moul/md/v0"
-	"gno.land/p/moul/x/daily/pullpayment/v0"
+	"gno.land/p/moul/x/daily/pullpayment/v1"
 )
 
 // MaxReasonLen is the longest reason accepted, in bytes. Long enough to say

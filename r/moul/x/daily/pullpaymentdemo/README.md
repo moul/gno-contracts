@@ -1,4 +1,4 @@
-# `gno.land/r/moul/x/daily/pullpaymentdemo/v0`
+# `gno.land/r/moul/x/daily/pullpaymentdemo/v1`
 
 **Live demo of [`p/moul/x/daily/pullpayment`](https://github.com/moul/gno-contracts/tree/main/p/moul/x/daily/pullpayment).**
 
@@ -7,7 +7,7 @@ library's logic — `Render` just exercises the package and shows the result.
 Because it is stateless, the rendered page is identical on every call and on
 every node.
 
-Render it at [`/r/moul/x/daily/pullpaymentdemo/v0`](https://gno.land/r/moul/x/daily/pullpaymentdemo/v0).
+Render it at [`/r/moul/x/daily/pullpaymentdemo/v0`](https://gno.land/r/moul/x/daily/pullpaymentdemo/v1).
 
 The library README explains the design and the trade-offs; this realm is the
 worked example.

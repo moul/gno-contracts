@@ -1,4 +1,4 @@
-module = "gno.land/p/moul/forge/v1"
+module = "gno.land/p/moul/forge/v2"
 gno = "0.9"
 
 [[deployment]]

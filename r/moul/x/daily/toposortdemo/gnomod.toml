@@ -1,5 +1,6 @@
-module = "gno.land/r/moul/x/daily/toposortdemo/v0"
+module = "gno.land/r/moul/x/daily/toposortdemo/v1"
 gno = "0.9"
+private = true
 
 [[deployment]]
   chain = "onyx-1"

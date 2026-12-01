@@ -1,4 +1,4 @@
-module = "gno.land/p/moul/x/plan9/ns/v0"
+module = "gno.land/p/moul/x/plan9/ns/v1"
 gno = "0.9"
 
 [[deployment]]

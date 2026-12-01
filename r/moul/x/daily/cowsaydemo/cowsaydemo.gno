@@ -10,7 +10,7 @@ import (
 	"chain/markdown"
 	"strings"
 
-	"gno.land/p/moul/x/daily/cowsay/v0"
+	"gno.land/p/moul/x/daily/cowsay/v1"
 )
 
 // Render displays the cow for gnoweb.

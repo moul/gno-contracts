@@ -3,7 +3,7 @@
 //
 // The one call that matters is a plain read:
 //
-//	import "gno.land/r/moul/x/social/vouch/v0"
+//	import "gno.land/r/moul/x/social/vouch/v1"
 //
 //	func Claim(cur realm) {
 //		if !vouch.IsTrusted(cur.Previous().Address(), 2) {
@@ -48,14 +48,14 @@ import (
 	"strconv"
 
 	"gno.land/p/moul/x/envelope/v0"
-	vo "gno.land/p/moul/x/social/vouch/v0"
+	vo "gno.land/p/moul/x/social/vouch/v1"
 )
 
 // realmPath is this realm's own path, the one its gnomod.toml module line
 // declares. It is written out rather than read from the frame, because every
 // read this realm exports is borrowed and would report whichever realm called
 // it, building every link against somebody else's page.
-const realmPath = "gno.land/r/moul/x/social/vouch/v0"
+const realmPath = "gno.land/r/moul/x/social/vouch/v1"
 
 // denom is the only coin a bond can be posted in.
 const denom = "ugnot"
