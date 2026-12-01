@@ -122,6 +122,7 @@ section if you need the reasoning.
 | have a set of members, transferable to a DAO later | [`p/moul/authz`](./p/moul/authz) | [5.2](#52-one-owner-or-a-set-of-them) |
 | let only realms under my path call me | [`p/moul/nestedpkg`](./p/moul/nestedpkg) | [5.3](#53-authority-by-package-path) |
 | stop the realm in an emergency | [`p/moul/pausable`](./p/moul/pausable) | [5.4](#54-a-pause-switch) |
+| know whether this version is still the latest, and pause when it is not | [`r/moul/releases`](./r/moul/releases) over [`p/moul/releases`](./p/moul/releases) | [5.4](#how-does-an-old-version-know-it-is-old) |
 | add powers to a live realm without redeploying it | [`p/moul/pilot`](./p/moul/pilot) | [5.6](#56-powers-installed-after-the-fact-pilot) |
 | run a grant program | [`p/moul/grants`](./p/moul/grants) | [5.5](#55-collective-decisions) |
 
@@ -1056,6 +1057,36 @@ st.AssertWritable()             // aborts when paused
 `Strictest(a, b)` is the combinator, for a realm that respects both its own switch and a
 global one. `MustParse` failing closed is the design decision worth copying: an
 unparseable pause setting means paused.
+
+#### How does an old version know it is old
+
+It cannot, on its own: a public path is frozen, so v1 can never learn that v2
+shipped. It has to ASK, and the place it asks is
+[`r/moul/releases`](./r/moul/releases), a registry of which version of each
+project is the latest and what the others may still do
+([`p/moul/releases`](./p/moul/releases) is the library under it). Three lines:
+
+```gno
+var self = unsafe.CurrentRealm().PkgPath() // once, at init: the only moment it is surely you
+
+func Render(path string) string { return reg.Banner("myproject", self) + body(path) }
+func Post(cur realm, s string)  { reg.AssertWritable("myproject", self); ... }
+```
+
+The project owner then moves the version along, and the version follows with
+no code change: `Deprecate(v, reason, sunset)` keeps it running with a banner
+until block `sunset` and read-only from that block, with no transaction at the
+sunset itself; `Yank` and a `vulnerable` status pause it. The mapping is
+`releases.Policy`, a pure function of status and height into a `pausable.State`.
+
+Two things to get right. **Compute `self` at init**, never in the getter call:
+a borrowed read sees its caller as the current realm (5.1), which is also why
+the registry computes its own stage URL in `init`. **Name the project in your
+code**, because every lookup is scoped by it: a path is only judged by the
+project that lists it, so a stranger listing your path as yanked in a project
+of their own changes nothing for you. And the limit: a version already on
+chain cannot gain the import, so it is listed and labelled, and only the stage
+page and newer versions say it is old. Wire this in before the first deploy.
 
 ### 5.5 Collective decisions
 
