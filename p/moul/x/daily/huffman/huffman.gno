@@ -271,18 +271,18 @@ func (e *Encoded) Decode() (string, error) {
 
 	var (
 		out    strings.Builder
-		cur    uint32
+		curr    uint32
 		curLen int
 	)
 	for i := 0; i < e.NBits; i++ {
-		cur = cur<<1 | uint32((e.Data[i/8]>>uint(7-i%8))&1)
+		curr = curr<<1 | uint32((e.Data[i/8]>>uint(7-i%8))&1)
 		curLen++
 		if curLen > maxCodeLen {
 			return "", ErrCorrupt
 		}
-		if n := count[curLen]; n > 0 && cur >= first[curLen] && cur-first[curLen] < uint32(n) {
-			out.WriteByte(e.Codes[firstIdx[curLen]+int(cur-first[curLen])].Symbol)
-			cur, curLen = 0, 0
+		if n := count[curLen]; n > 0 && curr >= first[curLen] && curr-first[curLen] < uint32(n) {
+			out.WriteByte(e.Codes[firstIdx[curLen]+int(curr-first[curLen])].Symbol)
+			curr, curLen = 0, 0
 		}
 	}
 	if curLen != 0 {

@@ -48,21 +48,21 @@ const maxOdd = (1<<63 - 1 - 1) / 3
 // never mutates state.
 func stopping(n int64) (steps int, peak int64, ok bool) {
 	peak = n
-	cur := n
-	for cur != 1 {
+	curr := n
+	for curr != 1 {
 		if steps >= maxIters {
 			break
 		}
-		if cur%2 == 0 {
-			cur = cur / 2
+		if curr%2 == 0 {
+			curr = curr / 2
 		} else {
-			if cur > maxOdd {
+			if curr > maxOdd {
 				return steps, peak, false
 			}
-			cur = 3*cur + 1
+			curr = 3*curr + 1
 		}
-		if cur > peak {
-			peak = cur
+		if curr > peak {
+			peak = curr
 		}
 		steps++
 	}
@@ -177,30 +177,30 @@ func renderSequence(p string) string {
 	sb.WriteString("# Hailstone sequence for " + strconv.FormatInt(n, 10) + "\n\n")
 
 	seq := make([]int64, 0, 64)
-	cur := n
+	curr := n
 	var peak int64 = n
 	truncated := false
 	overflow := false
 	for {
-		seq = append(seq, cur)
-		if cur == 1 {
+		seq = append(seq, curr)
+		if curr == 1 {
 			break
 		}
 		if len(seq) >= maxSeqLen {
 			truncated = true
 			break
 		}
-		if cur%2 == 0 {
-			cur = cur / 2
+		if curr%2 == 0 {
+			curr = curr / 2
 		} else {
-			if cur > maxOdd {
+			if curr > maxOdd {
 				overflow = true
 				break
 			}
-			cur = 3*cur + 1
+			curr = 3*curr + 1
 		}
-		if cur > peak {
-			peak = cur
+		if curr > peak {
+			peak = curr
 		}
 	}
 

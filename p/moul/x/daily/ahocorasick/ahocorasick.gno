@@ -100,19 +100,19 @@ func New(patterns []string) *Matcher {
 
 	m := &Matcher{patterns: accepted, nodes: []node{{fail: 0}}}
 	for i, p := range accepted {
-		cur := 0
+		curr := 0
 		for j := 0; j < len(p); j++ {
-			next, ok := m.child(cur, p[j])
+			next, ok := m.child(curr, p[j])
 			if !ok {
 				m.nodes = append(m.nodes, node{fail: 0})
 				next = len(m.nodes) - 1
-				m.addEdge(cur, p[j], next)
+				m.addEdge(curr, p[j], next)
 			}
-			cur = next
+			curr = next
 		}
 		// Same depth, so same length: ordering by slot keeps a duplicated
 		// pattern reporting in the caller's order.
-		m.nodes[cur].out = append(m.nodes[cur].out, i)
+		m.nodes[curr].out = append(m.nodes[curr].out, i)
 	}
 	m.link()
 	return m
@@ -198,15 +198,15 @@ func (m *Matcher) addEdge(n int, label byte, next int) {
 // step advances the automaton one byte, following failure links until the byte
 // is consumed or the root refuses it. This is the whole scan: the text index
 // only ever moves forward.
-func (m *Matcher) step(cur int, c byte) int {
+func (m *Matcher) step(curr int, c byte) int {
 	for {
-		if w, ok := m.child(cur, c); ok {
+		if w, ok := m.child(curr, c); ok {
 			return w
 		}
-		if cur == 0 {
+		if curr == 0 {
 			return 0
 		}
-		cur = m.nodes[cur].fail
+		curr = m.nodes[curr].fail
 	}
 }
 
@@ -220,10 +220,10 @@ func (m *Matcher) FindAll(text string) []Match {
 		return nil
 	}
 	var out []Match
-	cur := 0
+	curr := 0
 	for i := 0; i < len(text); i++ {
-		cur = m.step(cur, text[i])
-		for _, slot := range m.nodes[cur].out {
+		curr = m.step(curr, text[i])
+		for _, slot := range m.nodes[curr].out {
 			p := m.patterns[slot]
 			out = append(out, Match{Start: i + 1 - len(p), End: i + 1, Index: slot, Pattern: p})
 		}
@@ -238,10 +238,10 @@ func (m *Matcher) FindFirst(text string) (Match, bool) {
 	if m == nil {
 		return Match{}, false
 	}
-	cur := 0
+	curr := 0
 	for i := 0; i < len(text); i++ {
-		cur = m.step(cur, text[i])
-		if out := m.nodes[cur].out; len(out) > 0 {
+		curr = m.step(curr, text[i])
+		if out := m.nodes[curr].out; len(out) > 0 {
 			p := m.patterns[out[0]]
 			return Match{Start: i + 1 - len(p), End: i + 1, Index: out[0], Pattern: p}, true
 		}
