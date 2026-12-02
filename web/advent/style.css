@@ -139,3 +139,29 @@ dialog::backdrop { background: #090f0cce; backdrop-filter: blur(4px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }
+
+[hidden] { display: none !important; }
+.preview-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--edge); margin-top: 1.65rem; }
+.preview-tabs a { padding: .65rem .85rem; color: var(--muted); border-bottom: 2px solid transparent; }
+.preview-tabs a[aria-current="page"] { color: var(--gold); border-bottom-color: var(--gold); }
+.preview-tabs:not([hidden]) ~ .calendar-section { margin-top: 1.55rem; }
+.player-calendar { margin-bottom: 1rem; padding: 1rem; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; }
+.player-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem; }
+.player-summary h3 { font: 400 1.9rem/1.1 var(--display); margin: 0 0 .25rem; }
+.player-summary p { color: var(--muted); margin: 0; }
+#player-address { border-color: var(--edge); }
+.door-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
+.door-filters button { min-height: 36px; border-radius: 5px; background: transparent; padding: .3rem .6rem; color: var(--muted); font-size: .9rem; }
+.door-filters button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.door-filters span { font-variant-numeric: tabular-nums; margin-left: .2rem; }
+.door-state { color: var(--gold); font-size: .82rem; line-height: 1.15; font-weight: 600; }
+.door.solved .door-state { color: #b7d7bb; }
+.geek-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); gap: .6rem; margin: 0; }
+.geek-stats div { padding: .8rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); }
+.geek-stats dt { color: var(--muted); }
+.geek-stats dd { font: 400 2.45rem/1.1 var(--display); margin: 0; }
+.geek-table { overflow-x: auto; margin: .8rem 0 0; }
+.geek-table table { width: 100%; min-width: 39rem; border-collapse: collapse; }
+.geek-table th, .geek-table td { border-bottom: 1px solid var(--edge); padding: .5rem .65rem; text-align: left; }
+.geek-table th a { text-decoration: underline; text-underline-offset: .2em; }
+#geek-progress:empty { display: none; }

@@ -2,6 +2,7 @@ import { Client, NETWORKS, parseEval } from "../lib/gno.js";
 import * as identity from "../lib/identity.js";
 import * as wallet from "../lib/wallet.js";
 import { sealGuess } from "./seal.js";
+import { setupDataGeeks } from "./data-geeks.js";
 
 const canonical = "gno.land/r/moul/advent/v1";
 const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
@@ -33,6 +34,10 @@ const rows = (raw) => raw.trimEnd().split("\n").filter(Boolean).map((line) => li
 
 let calendar = new Map();
 let progress = "";
+let walletAddress = identity.get()?.address || "";
+let progressFailed = false;
+let calendarReady = false;
+let doorFilter = "all";
 let selected = 0;
 let loading = true;
 let sending = false;
@@ -45,6 +50,12 @@ let refreshId = 0;
 let manualStatus = "";
 
 $("realm-link").href = realmURL;
+if (net === "onyx") {
+  const explorer = $("gnoscope-link");
+  explorer.href = `https://gnoscope.com/realm${realm.slice("gno.land".length)}?network=${net}`;
+  explorer.hidden = false;
+}
+const dataGeeks = net === "moul-dev" ? setupDataGeeks(() => calendarReady ? calendar : null, read) : null;
 if (net !== "onyx") {
   for (const mark of document.querySelectorAll(".wordmark")) mark.href = "?net=" + net;
 }
@@ -53,6 +64,13 @@ $("faucet").href = net === "local" ? "https://onyx.testnets.gno.land/faucet" : c
 $("faucet").textContent = net === "moul-dev" ? "Dev faucet" : "Onyx faucet";
 $("guess-faucet").href = $("faucet").href;
 $("connect").addEventListener("click", () => identity.open());
+$("player-address").addEventListener("click", () => identity.open({ needsAddress: true }));
+$("door-filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  doorFilter = button.dataset.filter;
+  drawCalendar();
+});
 $("close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
   const openingDoor = selected;
@@ -93,8 +111,58 @@ async function readProgress(player) {
   return result;
 }
 
+const doorStates = ["Ready to play", "Awaiting review", "Try again", "Solved"];
+const doorGroups = ["play", "pending", "play", "solved"];
+
+function openDoor(day) {
+  history.replaceState(null, "", `#door-${day}`);
+  showDoor(day);
+}
+
+function drawPlayer() {
+  const id = identity.get();
+  const personal = $("player-calendar");
+  personal.hidden = !id;
+  $("calendar-title").textContent = id?.address ? "Your Advent Calendar" : "The Advent Calendar";
+  if (!id) return;
+
+  const canShowProgress = Boolean(progress && calendarReady && id.address);
+  const filters = $("door-filters");
+  const next = $("player-next");
+  filters.hidden = !canShowProgress;
+  next.hidden = true;
+  next.onclick = null;
+  $("player-address").hidden = Boolean(id.address);
+
+  let message = "Reading your progress…";
+  if (!id.address) message = "Add your signing address to see your progress.";
+  else if (!canShowProgress && (progressFailed || !loading)) message = "Your progress is temporarily unavailable.";
+  if (canShowProgress) {
+    const groups = { play: [], pending: [], solved: [] };
+    for (const day of [...calendar.keys()].sort((a, b) => a - b)) groups[doorGroups[status(day)]].push(day);
+    for (const button of filters.querySelectorAll("button")) {
+      const group = button.dataset.filter;
+      button.setAttribute("aria-pressed", String(group === doorFilter));
+      if (group !== "all") button.querySelector("span").textContent = groups[group].length;
+    }
+    message = groups.solved.length === calendar.size && calendar.size
+      ? "You’ve solved every open door." : `${groups.solved.length} of ${calendar.size} open doors solved.`;
+    if (progressFailed) message += " Showing your last synced progress.";
+    const day = groups.play[0] ?? groups.pending[0];
+    if (day !== undefined) {
+      next.textContent = `${["Play", "View seal for", "Retry"][status(day)]} Door ${prettyDay(day)}`;
+      next.onclick = () => openDoor(day);
+      next.hidden = false;
+    }
+  }
+  const summary = $("player-progress");
+  if (summary.textContent !== message) summary.textContent = message;
+}
+
 function drawCalendar() {
-  const key = JSON.stringify([loading, [...calendar.values()].map(({ day, solves, title }) => [day, solves, title]), progress]);
+  drawPlayer();
+  const filter = progress ? doorFilter : "all";
+  const key = JSON.stringify([loading, filter, [...calendar.values()].map(({ day, solves, title }) => [day, solves, title]), progress]);
   if (gridKey === key) return;
   gridKey = key;
   const grid = $("doors");
@@ -104,6 +172,7 @@ function drawCalendar() {
   for (let day = 1; day <= 24; day++) {
     const d = calendar.get(day);
     const state = status(day);
+    if (filter !== "all" && (!d || doorGroups[state] !== filter)) continue;
     const button = node("button", `door ${d ? "open" : "locked"}`);
     button.type = "button";
     button.disabled = !d;
@@ -115,16 +184,22 @@ function drawCalendar() {
     ornament.setAttribute("aria-hidden", "true");
     const summary = d ? solves(d.solves) : loading ? "Checking…" : "Locked";
     button.append(ornament, node("span", "number", prettyDay(day)), node("span", "door-stat", summary));
+    const personal = d && progress ? doorStates[state] : "";
+    if (personal) button.append(node("span", "door-state", personal));
     button.setAttribute("aria-label", d
-      ? `Door ${day}, ${d.title}, ${summary}${state === 1 ? ", guess awaiting review" : state === 3 ? ", solved by you" : ""}`
+      ? `Door ${day}, ${d.title}, ${summary}${personal ? ", " + personal.toLowerCase() : ""}`
       : `Door ${day}, ${summary}`);
-    button.addEventListener("click", () => {
-      history.replaceState(null, "", `#door-${day}`);
-      showDoor(day);
-    });
+    button.addEventListener("click", () => openDoor(day));
     fragment.append(button);
   }
   grid.replaceChildren(fragment);
+  const empty = $("door-empty");
+  empty.hidden = grid.childElementCount > 0;
+  if (!empty.hidden) empty.textContent = {
+    play: "You’ve played every open door.",
+    pending: "You have no seals awaiting review.",
+    solved: "You haven’t solved a door yet.",
+  }[filter];
   grid.setAttribute("aria-busy", String(loading));
   if (focused && !dialog.open) grid.querySelector(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
 }
@@ -155,6 +230,7 @@ async function refresh() {
   if (tick !== refreshId) return;
   loading = false;
   if (doors.status === "fulfilled") {
+    calendarReady = true;
     calendar = new Map(rows(doors.value).map(([id, submitted, reviewed, count, reviewFrom, publicKey, title, clue]) => {
       const day = Number(id);
       return [day, { day, submitted: Number(submitted), reviewed: Number(reviewed), solves: Number(count), reviewFrom: Number(reviewFrom), publicKey, title: decode(title), clue: decode(clue) }];
@@ -167,11 +243,13 @@ async function refresh() {
   }
   if (leaders.status === "fulfilled") drawLeaders(leaders.value);
   else $("leaders").replaceChildren(node("p", "", "The scoreboard is out of reach."));
+  progressFailed = myProgress.status === "rejected";
   if (myProgress.status === "fulfilled") {
     if (selected && progress[selected - 1] !== myProgress.value[selected - 1]) manualStatus = "";
     progress = myProgress.value;
   }
   drawCalendar();
+  dataGeeks?.refresh();
   if (selected) {
     activityKey = "";
     drawDoor();
@@ -319,7 +397,13 @@ form.addEventListener("submit", async (event) => {
 identity.onChange((id) => {
   $("connect").textContent = id ? identity.label(id) : "Connect wallet";
   if (identity.dryRun()) $("connect").textContent += " · dry run";
-  progress = "";
+  const address = id?.address || "";
+  if (address !== walletAddress) {
+    walletAddress = address;
+    progress = "";
+    progressFailed = false;
+    doorFilter = "all";
+  }
   manualStatus = "";
   drawCalendar();
   if (selected) drawDoor();

@@ -45,7 +45,7 @@ func renderCalendar() string {
 	out.WriteString("# ✷ Gnoël\n\n")
 	out.WriteString("**The North Pole, one realm over.**\n\n")
 	out.WriteString("![A snowbound Gnome outpost](" + app + "outpost.webp)\n\n")
-	out.WriteString("The Gno-mes hid 24 riddles in the VM. Open a door, follow the clues, and send a sealed guess. Every opened door stays playable.\n\n")
+	out.WriteString("The Gnomes hid 24 riddles in the VM. Open a door, follow the clues, and send a sealed guess. Every opened door stays playable.\n\n")
 	out.WriteString("[Play Gnoël](" + play + ") · [Get test GNOT](" + faucet + ") · [🏆 Leaderboard](" + route("scores") + ")\n\n")
 	out.WriteString("## Advent calendar\n\n")
 	table := ui.NewTable("First door", "Second door", "Third door", "Fourth door", "Fifth door", "Sixth door")

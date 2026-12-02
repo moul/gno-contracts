@@ -14,7 +14,7 @@ func init() {
 	if runtime.ChainID() != "onyx-1" || time.Now().Unix() >= cutoff {
 		return
 	}
-	openDoor(1, "There’s Gno Place Like Home", `The Gno-mes moved their workshop onto Gno.land. It has an address but no mailbox. You can visit it in a browser, and a transaction can change what’s inside. Close the tab and the workshop remembers exactly where you left things.
+	openDoor(1, "There’s Gno Place Like Home", `The Gnomes moved their workshop onto Gno.land. It has an address but no mailbox. You can visit it in a browser, and a transaction can change what’s inside. Close the tab and the workshop remembers exactly where you left things.
 
 Its address starts with gno.land/r/. What kind of place is it?
 

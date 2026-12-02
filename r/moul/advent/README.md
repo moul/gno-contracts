@@ -1,6 +1,6 @@
 # Gnoël
 
-Twenty-four riddles, sealed guesses, and one very small VM. Gnoël is an Advent calendar for Gno-mes: the organizer opens each door with a transaction, and every opened door stays playable. GnoWeb serves the calendar, a page for each riddle, its public seals, and the Nice List. The [rich app](https://moul.github.io/gno-contracts/advent/) adds the wallet flow, personal progress, and a live calendar.
+Twenty-four riddles, sealed guesses, and one very small VM. Gnoël is an Advent calendar for Gnomes: the organizer opens each door with a transaction, and every opened door stays playable. GnoWeb serves the calendar, a page for each riddle, its public seals, and the Nice List. The [rich app](https://moul.github.io/gno-contracts/advent/) adds the wallet flow, personal progress, and a live calendar.
 
 [GnoWeb on Onyx](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1) · [GnoWeb beta](https://gno-staging.moul.p2p.team/r/moul/advent/v1) · [Rich app beta](https://moul.github.io/gno-contracts/advent/?net=moul-dev)
 
