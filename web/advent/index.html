@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="./style.css">
+  <script type="module" src="../lib/analytics.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -37,6 +38,11 @@
       </div>
     </section>
 
+    <nav id="preview-tabs" class="preview-tabs" aria-label="Preview views" hidden>
+      <a href="#calendar" id="calendar-tab" aria-current="page">Calendar</a>
+      <a href="#data-geeks" id="geeks-tab">Data Geeks</a>
+    </nav>
+
     <section id="calendar" class="calendar-section" aria-labelledby="calendar-title">
       <div class="section-head">
         <div>
@@ -44,13 +50,53 @@
           <h2 id="calendar-title">The Advent Calendar</h2>
           <p>Pick an open door. Previous riddles stay playable.</p>
         </div>
-        <div class="counters" aria-label="Calendar statistics">
+        <div class="counters" aria-label="Community statistics">
           <div><strong id="open-count">—</strong><span>Doors open</span></div>
-          <div><strong id="solve-count">—</strong><span>Confirmed solves</span></div>
+          <div><strong id="solve-count">—</strong><span>Community solves</span></div>
         </div>
       </div>
       <p class="chain-status" id="chain-status" role="status">Reading the realm…</p>
+      <section id="player-calendar" class="player-calendar" aria-labelledby="player-title" hidden>
+        <div class="player-summary">
+          <div>
+            <h3 id="player-title">Your progress</h3>
+            <p id="player-progress" role="status"></p>
+          </div>
+          <button type="button" class="button gold" id="player-next" hidden></button>
+          <button type="button" class="button" id="player-address" hidden>Add signing address</button>
+        </div>
+        <div id="door-filters" class="door-filters" aria-label="Filter doors" role="group" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">All doors</button>
+          <button type="button" data-filter="play" aria-pressed="false">To play <span></span></button>
+          <button type="button" data-filter="pending" aria-pressed="false">Awaiting review <span></span></button>
+          <button type="button" data-filter="solved" aria-pressed="false">Solved <span></span></button>
+        </div>
+      </section>
       <div class="door-grid" id="doors" aria-label="December doors" aria-busy="true"></div>
+      <p id="door-empty" class="muted" role="status" hidden></p>
+    </section>
+
+    <section id="data-geeks" class="calendar-section" aria-labelledby="geeks-title" hidden>
+      <div class="section-head">
+        <div>
+          <h2 id="geeks-title">Data Geeks</h2>
+          <p>GnoDev activity, from the public ledger.</p>
+        </div>
+      </div>
+      <dl class="geek-stats" id="geek-stats">
+        <div><dt>Participants</dt><dd id="geek-players">—</dd></div>
+        <div><dt>Guesses</dt><dd id="geek-guesses">—</dd></div>
+        <div><dt>Correct</dt><dd id="geek-correct">—</dd></div>
+        <div><dt>Incorrect</dt><dd id="geek-incorrect">—</dd></div>
+        <div><dt>Awaiting review</dt><dd id="geek-pending">—</dd></div>
+      </dl>
+      <p id="geek-progress" class="muted" role="status"></p>
+      <div class="geek-table" tabindex="0" role="region" aria-label="Door statistics">
+        <table>
+          <thead><tr><th scope="col">Door</th><th scope="col">Guesses</th><th scope="col">Correct</th><th scope="col">Incorrect</th><th scope="col">Pending</th></tr></thead>
+          <tbody id="geek-doors"></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="leaderboard" class="leaderboard" aria-labelledby="board-title">
@@ -68,6 +114,7 @@
     <nav aria-label="Network and project">
       <span id="network">Onyx testnet</span>
       <a id="realm-link" target="_blank" rel="noopener">GnoWeb</a>
+      <a id="gnoscope-link" target="_blank" rel="noopener" hidden>GnoScope</a>
       <a id="faucet" href="https://onyx.testnets.gno.land/faucet" target="_blank" rel="noopener">Onyx faucet</a>
       <a href="../">moul's gno contracts</a>
     </nav>
