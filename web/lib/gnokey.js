@@ -21,7 +21,7 @@ export function command({ net, cfg, pkgPath, func, args, send, key, gasWanted, g
     ...(send ? [`-send ${send}`] : []),
     gasWanted ? `-gas-wanted ${gasWanted} -gas-fee ${gasFee}ugnot` : "-gas-wanted <measure it: enter your address above> -gas-fee <same>",
     `-broadcast -chainid ${cfg.chainId} -remote ${cfg.rpc}`,
-    key || "mykey",
+    sh(key || "mykey"),
   ];
   return `# ${net}\n` + lines.join(" \\\n  ");
 }
@@ -60,13 +60,13 @@ export function open({ net, cfg, pkgPath, func, args = [], send = "", address = 
     f.key.value = key;
     let gas = {};
 
-    const draw = () => { $("[data-cmd]").textContent = command({ net, cfg, pkgPath, func, args, send, key: f.key.value.trim(), ...gas }); };
+    const draw = () => { $("[data-cmd]").textContent = command({ net, cfg, pkgPath, func, args, send, key: f.key.value.trim() || f.addr.value.trim(), ...gas }); };
     const measure = async () => {
       const addr = f.addr.value.trim();
       gas = {};
       draw();
       if (!/^g1[02-9ac-hj-np-z]{38}$/.test(addr)) { $("[data-sim]").textContent = addr ? "not a g1 address" : ""; return; }
-      if (!identity.get()) identity.set("manual", addr);
+      if (!identity.get()?.address) identity.set("manual", addr);
       if (send) { $("[data-sim]").textContent = "this call sends coins, which this page cannot simulate: size the gas yourself"; return; }
       $("[data-sim]").textContent = "simulating…";
       try {

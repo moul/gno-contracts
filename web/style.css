@@ -80,7 +80,7 @@ dialog.modal { max-width: min(46rem, 94vw); width: 100%; border: 1px solid var(-
 dialog.modal::backdrop { background: rgb(0 0 0 / .45); }
 dialog.modal h3 { margin-top: 0; }
 dialog.modal pre { background: var(--code); padding: .8rem; border-radius: 6px; overflow-x: auto; white-space: pre; }
-dialog.modal input[name="addr"] { flex: 1; font-family: ui-monospace, Menlo, monospace; }
+dialog.modal input[name="addr"], dialog.modal input[name="identity"] { flex: 1; font-family: ui-monospace, Menlo, monospace; }
 button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 dialog.modal h4 { margin: 1rem 0 .2rem; }
 dialog.modal .current { padding: .5rem .7rem; background: var(--code); border-radius: 6px; overflow-wrap: anywhere; }

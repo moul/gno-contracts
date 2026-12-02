@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"fmt"
 	"strings"
 	"testing"
@@ -20,7 +21,7 @@ func TestGuessReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	valid := publicAttempt{1, player, sum, sealed}
+	valid := publicAttempt{id: 1, player: player, commitment: sum, sealedSalt: sealed, status: 1}
 	wrongAddress := valid
 	wrongAddress.player = "g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv"
 	wrongCiphertext := valid
@@ -43,6 +44,32 @@ func TestGuessReview(t *testing.T) {
 				t.Fatalf("got %t, want %t", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestReviewCarriedSeal(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := options{chain: "onyx-1", realm: defaultRealm}
+	legacy := current
+	legacy.realm = strings.TrimSuffix(current.realm, "/v1") + "/v0"
+	player := "g1manfred47kzduec920z88wfr64ylksmdcedlf5"
+	sum, sealed, err := seal(legacy, 1, player, "answer", &key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := fmt.Sprintf("1\t%s\t%s\t%s\t1\t%s\n", player, sum, sealed, legacy.realm)
+	batch, err := parseAttempts(line)
+	if err != nil || len(batch) != 1 {
+		t.Fatalf("invalid carried attempt: %v", err)
+	}
+	if !matches(current, 1, batch[0], []string{"answer"}, key) {
+		t.Fatal("review must check a carried seal against its original realm")
+	}
+	if got, want := snapshot(batch), fmt.Sprintf("%x", sha256.Sum256([]byte(line))); got != want {
+		t.Fatalf("snapshot = %s, want %s", got, want)
 	}
 }
 

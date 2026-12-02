@@ -35,8 +35,8 @@ export async function call(net, pkgPath, func, args = [], send = "", { slot, onS
   checkAddress();
 
   if (identity.dryRun()) {
-    if (!id) id = await identity.open();
-    if (!id) throw new Error("connect an address to dry run as");
+    if (!id?.address) id = await identity.open({ needsAddress: true });
+    if (!id?.address) throw new Error("connect an address to dry run as");
     if (send) throw new Error("a dry run cannot carry coins yet");
     const sim = await new Client(net).simulate(id.address, pkgPath, func, args);
     simview.render(slot, { func, args, caller: id.address, net, sim });

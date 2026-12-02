@@ -630,6 +630,11 @@ source = { dir = "p/moul/zones" }
 
 [[module]]
 module = "gno.land/r/moul/advent/v0"
+source = { commit = "02a3d6ed89523a6cfe9e47cd7fb9f3e3c4f2fc8a", dir = "r/moul/advent" }
+hash = "h1:XxEpfiMcAudfLasSeGWaUO9KMdiDRPvXCOPos6FD6Kk="
+
+[[module]]
+module = "gno.land/r/moul/advent/v1"
 source = { dir = "r/moul/advent" }
 
 [[module]]
