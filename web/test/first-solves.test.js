@@ -55,12 +55,12 @@ test("incomplete transaction history cannot award a first-solve bonus", async t 
 test("the index cursor continues within the same block", async t => {
   const prior = Array.from({ length: 100 }, (_, i) => call(2, i, "Submit", "amy", 1, "stale"));
   const request = t.mock.method(globalThis, "fetch", async (_, init) => {
-    const { where } = JSON.parse(init.body).variables;
+    const { where, limit } = JSON.parse(init.body).variables;
     if (where.block_height.gt === 0) return answer(prior);
-    if (where.block_height.gt === 2) return answer([]);
+    if (where.block_height.gt === 2) return answer(null);
     assert.deepEqual(where.block_height, { eq: 2 });
-    assert.deepEqual(where.index, { gt: 99 });
-    return answer([call(2, 100, "ReplaceGuess", "amy", 1, "latest")]);
+    assert.ok(limit > prior.length);
+    return answer([...prior, call(2, 100, "ReplaceGuess", "amy", 1, "latest")]);
   });
   const read = async () => row(1, "amy", "latest");
   assert.deepEqual(await firstSolveScores([{ day: 1, reviewed: 1, solves: 1 }], read, realm, indexer),

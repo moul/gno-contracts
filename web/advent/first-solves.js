@@ -1,4 +1,5 @@
 const indexPage = 100;
+const blockLimit = 1000;
 const sealKey = (realm, day, address, commitment, ciphertext) =>
   [realm, day, address, commitment, ciphertext].join("\t");
 
@@ -28,7 +29,7 @@ function comparePosition(a, b) {
   return a.block_height - b.block_height || a.index - b.index;
 }
 
-async function transactionPage(indexer, where) {
+async function transactionPage(indexer, where, limit = indexPage) {
   const response = await fetch(indexer, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -40,13 +41,14 @@ async function transactionPage(indexer, where) {
           messages { value { ... on MsgCall { caller pkg_path func args } } }
         }
       }`,
-      variables: { where, limit: indexPage },
+      variables: { where, limit },
     }),
   });
   if (!response.ok) throw new Error("The Onyx transaction index is out of reach");
   const { data, errors } = await response.json();
-  if (errors?.length || !Array.isArray(data?.getTransactions)) throw new Error("Incomplete Onyx transaction history");
-  return data.getTransactions;
+  const txs = data?.getTransactions;
+  if (errors?.length || (txs !== null && !Array.isArray(txs))) throw new Error("Incomplete Onyx transaction history");
+  return txs || [];
 }
 
 async function indexedPositions(indexer, seals) {
@@ -57,8 +59,8 @@ async function indexedPositions(indexer, seals) {
     // filter vacuously, flooding the result with unrelated transactions.
     const messages = { typeUrl: { eq: "exec" }, value: { MsgCall: { pkg_path: { eq: realm } } } };
     let previous;
-    const load = async range => {
-      const txs = await transactionPage(indexer, { success: { eq: true }, messages, ...range });
+    const filter = { success: { eq: true }, messages };
+    const record = txs => {
       for (const tx of txs) {
         if (!Number.isSafeInteger(tx.block_height) || !Number.isSafeInteger(tx.index) ||
             (previous && comparePosition(tx, previous) <= 0)) throw new Error("Unexpected transaction order");
@@ -71,16 +73,20 @@ async function indexedPositions(indexer, seals) {
           if (seals.has(key)) locations.set(key, { block_height: tx.block_height, index: tx.index, message });
         }
       }
-      return txs.length;
     };
 
-    let size = await load({ block_height: { gt: 0 } });
-    while (size === indexPage) {
+    let height = 0;
+    for (;;) {
+      const page = await transactionPage(indexer, { ...filter, block_height: { gt: height } });
+      record(page);
+      if (page.length < indexPage) break;
       // Finish the last block before advancing the height cursor.
-      do {
-        size = await load({ block_height: { eq: previous.block_height }, index: { gt: previous.index } });
-      } while (size === indexPage);
-      size = await load({ block_height: { gt: previous.block_height } });
+      height = previous.block_height;
+      const boundary = await transactionPage(indexer, { ...filter, block_height: { eq: height } }, blockLimit);
+      if (boundary.length >= blockLimit || !boundary.some(tx => comparePosition(tx, previous) === 0)) {
+        throw new Error("Incomplete transaction history at the page boundary");
+      }
+      record(boundary.filter(tx => tx.index > previous.index));
     }
   }
   return locations;
