@@ -67,7 +67,7 @@ func cmdStatus(root string, args []string) error {
 			// Where this package actually is on THIS chain. Empty means the
 			// ordinary case and the canonical path is the right question.
 			probePath := c.PkgPath
-			if dp := deployedPath(root, c.Dir, net.ChainID, c.PkgPath); dp != "" {
+			if dp := deployedPath(root, c.srcDir(), net.ChainID, c.PkgPath); dp != "" {
 				probePath = dp
 				moved++
 			}

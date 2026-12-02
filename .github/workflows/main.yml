@@ -1,6 +1,6 @@
 name: main
 
-# The single writer of everything generated on `main`.
+# The single writer of the generated catalog and documentation.
 #
 # This used to be two workflows, `regen` and `publish-status`, both triggered by
 # every push to main and both committing the same two files (contracts.json,
@@ -14,9 +14,9 @@ name: main
 #   per-package READMEs    repo link, disclaimer, embedded deps graph
 #   _assets/**            per-package and global dependency graphs
 #
-# Idempotent: a run that changes nothing commits nothing. Commits pushed here
-# use GITHUB_TOKEN, which by design does not re-trigger workflows, and carry
-# [skip ci] as well.
+# The metadata branch keeps the full snapshot, including the last check time.
+# Main only receives changes to the catalog and documentation themselves.
+# GITHUB_TOKEN pushes do not re-trigger workflows.
 on:
   push:
     branches: [main]
@@ -51,11 +51,8 @@ jobs:
       - name: Install graphviz
         run: sudo apt-get update -qq && sudo apt-get install -y -qq graphviz
 
-      # Regenerate on the LATEST main each attempt, then push. Never rebase:
-      # the generated files conflict with themselves, and a conflicted rebase
-      # fails the push silently. On a rejected push, reset to fresh main and
-      # regenerate — the output is a function of the tree and the chain, so
-      # replaying is always safe.
+      # On a rejected push, regenerate against fresh main to keep source and
+      # output in sync.
       - name: Regenerate and push
         run: |
           set -euo pipefail
@@ -64,6 +61,11 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git fetch --quiet origin main
             git reset --quiet --hard origin/main
+            metadata_parent=$(git rev-parse HEAD)
+            if git ls-remote --exit-code origin refs/heads/metadata >/dev/null; then
+              git fetch --quiet origin refs/heads/metadata
+              metadata_parent=$(git rev-parse FETCH_HEAD)
+            fi
 
             # Versions that no longer have a directory are pinned in
             # gnomod.lock; `gen` reads their deps out of the materialized copy.
@@ -74,11 +76,30 @@ jobs:
             # with what is actually on chain. A chain being unreachable must not
             # cost the catalog regeneration (and no longer rewrites every
             # package as unpublished — see tools/gnocontracts/status.go).
-            make status || echo "::warning::on-chain status refresh failed; catalog still regenerated"
+            if ! make status; then
+              echo "::warning::on-chain status refresh failed; catalog still regenerated"
+              previous_check=$(git show "$metadata_parent:contracts.json" | jq -r '.status_checked_at // empty')
+              if [ -n "$previous_check" ] && ! grep -q '^  "status_checked_at": ' contracts.json; then
+                sed -i '/^  "contracts": /i\  "status_checked_at": "'"$previous_check"'",' contracts.json
+              fi
+            fi
 
             git add -A
+            metadata_tree=$(git write-tree)
+            if [ "$metadata_tree" != "$(git rev-parse "$metadata_parent^{tree}")" ]; then
+              metadata_commit=$(git commit-tree "$metadata_tree" -p "$metadata_parent" -m "chore: refresh catalog metadata [skip ci]")
+              if ! git push -q origin "$metadata_commit:refs/heads/metadata"; then
+                echo "metadata push rejected; regenerating on attempt $attempt"
+                continue
+              fi
+            fi
+
+            # Keep the JSON formatting emitted by gnocontracts and drop only
+            # its top-level check timestamp from the version committed to main.
+            sed -i '/^  "status_checked_at": /d' contracts.json
+            git add contracts.json
             if git diff --cached --quiet; then
-              echo "nothing to regenerate"
+              echo "no catalog or documentation changes for main"
               exit 0
             fi
             git commit -q -m "chore: regenerate catalog, graphs and on-chain status [skip ci]"
