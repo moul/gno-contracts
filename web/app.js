@@ -41,7 +41,7 @@ netSelect.addEventListener("change", () => {
 // One Connect button: it opens the modal that picks Adena or a typed address,
 // and shows who the page acts for. Next to it, the dry-run switch.
 const drawHeader = (id = identity.get()) => {
-  connectBtn.textContent = id ? `${identity.label(id)} · ${id.mode === "adena" ? "Adena" : "by hand"}` : "Connect";
+  connectBtn.textContent = id ? `${identity.label(id)} · ${id.mode === "adena" ? "Adena" : "gnokey CLI"}` : "Connect";
   connectBtn.classList.toggle("on", Boolean(id));
   dryBtn.setAttribute("aria-pressed", String(identity.dryRun()));
   document.body.classList.toggle("dryrun", identity.dryRun());

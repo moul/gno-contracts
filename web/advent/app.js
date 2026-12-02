@@ -3,8 +3,8 @@ import * as identity from "../lib/identity.js";
 import * as wallet from "../lib/wallet.js";
 import { sealGuess } from "./seal.js";
 
-const canonical = "gno.land/r/moul/advent/v0";
-const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0";
+const canonical = "gno.land/r/moul/advent/v1";
+const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
 NETWORKS.onyx.contentType = "text/plain";
 NETWORKS["moul-dev"] = {
   chainId: "moulstaging-1",
@@ -162,8 +162,10 @@ async function refresh() {
     progress = myProgress.value;
   }
   drawCalendar();
-  if (selected) drawDoor();
-  else if (calendar.has(currentDoor())) showDoor(currentDoor());
+  if (selected) {
+    activityKey = "";
+    drawDoor();
+  } else if (calendar.has(currentDoor())) showDoor(currentDoor());
 }
 
 function showDoor(day) {
@@ -186,10 +188,11 @@ function drawDoor() {
   $("riddle-clue").textContent = d.clue;
   $("riddle-counts").textContent = `${solves(d.solves)} · ${d.submitted - d.reviewed} awaiting review`;
   const state = status(d.day);
-  form.hidden = state === 1 || state === 3;
+  form.hidden = state === 3;
+  $("guess-action").textContent = state === 1 ? "Replace sealed guess" : "Seal my guess";
   const firstReview = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(d.reviewFrom * 1000));
   $("guess-status").textContent = manualStatus || ({
-    1: "Your guess is sealed and awaiting the oracle.",
+    1: "Your guess is sealed. You can replace it before the oracle checks it.",
     2: "The last seal came back cold. You can try again.",
     3: "Solved. You’re on the Nice List.",
   }[state] || `First review from ${firstReview} Paris time.`);
@@ -232,21 +235,23 @@ form.addEventListener("submit", async (event) => {
   if (sending) return;
   const d = calendar.get(selected);
   if (!d) return;
+  const replacing = status(d.day) === 1;
   sending = true;
   $("submit-guess").disabled = true;
   try {
-    const id = identity.get() || await identity.open();
-    if (!id) return;
+    let id = identity.get() || await identity.open();
+    if (id?.mode === "manual" && !id.address) id = await identity.open({ needsAddress: true });
+    if (!id?.address) return;
     const args = await sealGuess({ chain: cfg.chainId, realm, day: d.day, address: id.address, answer: $("guess").value, publicKey: d.publicKey });
     if (!dialog.open || selected !== d.day) return;
     manualStatus = "Opening the signing prompt…";
     drawDoor();
-    const tx = await wallet.call(net, realm, "Submit", args, "", { slot: $("sim"), expectedAddress: id.address });
+    const tx = await wallet.call(net, realm, replacing ? "ReplaceGuess" : "Submit", args, "", { slot: $("sim"), expectedAddress: id.address });
     if (selected !== d.day) return;
     if (!tx.simulated) $("guess").value = "";
     manualStatus = tx.simulated ? wallet.describe(tx)
       : tx.manual ? "Check your transaction in gnokey. The seal appears here when the chain includes it."
-      : "Seal delivered. The oracle checks it in the next round.";
+      : replacing ? "The new seal replaces your previous guess." : "Seal delivered. The oracle checks it in the next round.";
     await refresh();
   } catch (error) {
     if (selected === d.day) manualStatus = error.message;

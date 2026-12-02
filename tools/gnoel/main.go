@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	defaultRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0"
+	defaultRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
 	defaultRPC   = "https://rpc.onyx.testnets.gno.land:443"
 	batchSize    = 16 // mirrors ReviewLimit in r/moul/advent/advent.gno.
 )
@@ -56,6 +56,8 @@ type solution struct {
 type publicAttempt struct {
 	id                             int
 	player, commitment, sealedSalt string
+	status                         int
+	origin                         string
 }
 
 func main() {
@@ -67,7 +69,7 @@ func main() {
 
 func dispatch(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: gnoel <keygen|publish|seal|review> -h")
+		return errors.New("usage: gnoel <keygen|publish|edit|seal|review> -h")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	var opts options
@@ -83,6 +85,7 @@ func dispatch(args []string) error {
 	public := fs.String("public", "", "public key path for publish")
 	title := fs.String("title", "", "door title")
 	clueFile := fs.String("clue", "", "UTF-8 clue text file")
+	replace := fs.Bool("replace", false, "replace your pending seal")
 	answerFile := fs.String("answer", "", "read guess from this file, or stdin with -")
 	player := fs.String("address", "", "guessing player's g1 address")
 	config := fs.String("solutions", "", "private JSON solution manifest for review")
@@ -117,6 +120,15 @@ func dispatch(args []string) error {
 		}
 		next := nextMidnight(time.Now().In(loc))
 		return opts.call("Publish", strconv.Itoa(*day), *title, string(clue), spki, strconv.FormatInt(next.Unix(), 10))
+	case "edit":
+		if *day < 1 || *day > 24 || *clueFile == "" {
+			return errors.New("edit requires -day and -clue")
+		}
+		clue, err := os.ReadFile(*clueFile)
+		if err != nil {
+			return err
+		}
+		return opts.call("UpdateClue", strconv.Itoa(*day), string(clue))
 	case "seal":
 		if *day < 1 || *day > 24 || !addressPattern.MatchString(*player) || *answerFile == "" {
 			return errors.New("seal requires -day, -address and -answer")
@@ -150,7 +162,11 @@ func dispatch(args []string) error {
 			if err != nil {
 				return err
 			}
-			return opts.call("Submit", strconv.Itoa(*day), sum, sealed)
+			method := "Submit"
+			if *replace {
+				method = "ReplaceGuess"
+			}
+			return opts.call(method, strconv.Itoa(*day), sum, sealed)
 		}
 		return errors.New("this door is still locked")
 	case "review":
@@ -262,6 +278,9 @@ func matches(opts options, day int, a publicAttempt, answers []string, key *rsa.
 	if err != nil || len(salt) != 32 {
 		return false
 	}
+	if a.origin != "" {
+		opts.realm = a.origin
+	}
 	for _, answer := range answers {
 		if commitment(opts, day, a.player, salt, answer) == a.commitment {
 			return true
@@ -339,7 +358,7 @@ func (opts options) reviewDoor(d door, dir string, correct solution) error {
 				verdicts.WriteByte('0')
 			}
 		}
-		if err := opts.call("Review", strconv.Itoa(d.day), strconv.Itoa(start), verdicts.String()); err != nil {
+		if err := opts.call("Review", strconv.Itoa(d.day), strconv.Itoa(start), verdicts.String(), snapshot(batch[:count])); err != nil {
 			return err
 		}
 		start += count
@@ -384,16 +403,26 @@ func parseAttempts(raw string) ([]publicAttempt, error) {
 			continue
 		}
 		f := strings.Split(line, "\t")
-		if len(f) != 5 {
+		if len(f) != 6 {
 			return nil, errors.New("invalid attempt row")
 		}
 		id, err := strconv.Atoi(f[0])
-		if err != nil || id < 1 || len(f[2]) != 64 || len(f[3]) != 512 {
+		status, statusErr := strconv.Atoi(f[4])
+		if err != nil || statusErr != nil || id < 1 || len(f[2]) != 64 || len(f[3]) != 512 || status != 1 {
 			return nil, errors.New("invalid sealed guess")
 		}
-		attempts = append(attempts, publicAttempt{id, f[1], f[2], f[3]})
+		attempts = append(attempts, publicAttempt{id, f[1], f[2], f[3], status, f[5]})
 	}
 	return attempts, nil
+}
+
+// snapshot mirrors challenge.rows in r/moul/advent/advent.gno.
+func snapshot(batch []publicAttempt) string {
+	h := sha256.New()
+	for _, a := range batch {
+		fmt.Fprintf(h, "%d\t%s\t%s\t%s\t%d\t%s\n", a.id, a.player, a.commitment, a.sealedSalt, a.status, a.origin)
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 var httpClient = &http.Client{Timeout: 15 * time.Second}
