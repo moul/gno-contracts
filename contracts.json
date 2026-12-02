@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-02T11:45:32Z",
+  "status_checked_at": "2026-12-02T11:49:37Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -635,7 +635,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/forge/v1"
         },
         "pearl": {
           "uploaded": false
@@ -2274,7 +2276,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsay/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3007,7 +3011,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpayment/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3065,7 +3071,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimit/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3451,7 +3459,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposort/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3841,7 +3851,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/memfs/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3930,7 +3942,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v0"
         },
         "pearl": {
           "uploaded": false
@@ -3990,7 +4004,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/rc/v0"
         },
         "pearl": {
           "uploaded": false
@@ -4166,7 +4182,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/patron/v0"
         },
         "staging": {
           "uploaded": false
@@ -4251,7 +4269,9 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": true,
+          "which": "ours",
+          "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0"
         },
         "staging": {
           "uploaded": false
@@ -4656,7 +4676,8 @@
           "uploaded": false
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0"
         },
         "staging": {
           "uploaded": false
@@ -7259,7 +7280,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsaydemo/v0"
         },
         "pearl": {
           "uploaded": false
@@ -9634,7 +9656,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpaymentdemo/v0"
         },
         "pearl": {
           "uploaded": false
@@ -9694,7 +9717,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quizstreak/v0"
         },
         "pearl": {
           "uploaded": false
@@ -9854,7 +9878,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimitdemo/v0"
         },
         "pearl": {
           "uploaded": false
@@ -11303,7 +11328,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposortdemo/v0"
         },
         "pearl": {
           "uploaded": false
@@ -12330,7 +12356,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v1"
         },
         "staging": {
           "uploaded": false
@@ -12622,7 +12649,8 @@
           "which": "ours"
         },
         "onyx": {
-          "uploaded": false
+          "uploaded": false,
+          "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0"
         },
         "staging": {
           "uploaded": false
