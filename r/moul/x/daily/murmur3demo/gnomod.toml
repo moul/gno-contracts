@@ -1,3 +1,10 @@
 module = "gno.land/r/moul/x/daily/murmur3demo/v0"
 gno = "0.9"
 private = true
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/murmur3demo/v0"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/murmur3demo/v0"
+  revision = "0964841037e19854073900595f0806ddc8776383"
+  at = "2026-12-02T08:17:06Z"
