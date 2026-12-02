@@ -4,7 +4,7 @@ private = true
 
 [[deployment]]
   chain = "onyx-1"
-  path = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
-  url = "https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
-  revision = "479a5e52eccdd04bb439ec845ca0244e1cc17a75"
-  at = "2026-12-02T10:24:44Z"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v1"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v1"
+  revision = "6bcaa95e8ce165175c9e81b3982106b274aa3400"
+  at = "2026-12-02T12:17:53Z"
