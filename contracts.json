@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-02T09:36:36Z",
+  "status_checked_at": "2026-12-02T10:07:43Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -4629,6 +4629,33 @@
           "uploaded": true,
           "which": "ours",
           "path": "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/zones/v0"
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/advent/v0",
+      "dir": "r/moul/advent",
+      "kind": "r",
+      "name": "advent",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/kit/tally/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/nt/bptree/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0"
         },
         "staging": {
           "uploaded": false
