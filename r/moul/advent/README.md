@@ -41,7 +41,7 @@ Run the oracle at the end of the day and rerun it on subsequent days to catch la
 go -C tools tool gnoel review -solutions /path/to/private/solutions.json -run
 ```
 
-For the GnoDev beta, add `-chain moulstaging-1 -rpc https://rpc.gno-staging.moul.p2p.team -realm gno.land/r/moul/advent/v0`. Use `-signer` for your gnokey name. A terminal-only player can use `gnoel seal -day N -address g1… -answer /path/to/guess.txt`.
+For the GnoDev beta, add `-chain moulstaging-1 -rpc https://rpc.gno-staging.moul.p2p.team -realm gno.land/r/moul/advent/v0`. On a paused GnoDev, a review becomes available once a new block carries a timestamp past the cutoff. Use `-signer` for your gnokey name. A terminal-only player can use `gnoel seal -day N -address g1… -answer /path/to/guess.txt`.
 
 ## What the public sees
 

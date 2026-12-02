@@ -44,7 +44,10 @@ export async function call(net, pkgPath, func, args = [], send = "", { slot, onS
   }
 
   if (id?.mode !== "adena" || !adena()) {
-    const tx = await gnokey.open({ net, cfg, pkgPath, func, args, send, address: id?.address || "", key: id?.key || "" });
+    const tx = await gnokey.open({
+      net, cfg, pkgPath, func, args, send, address: id?.address || "",
+      key: id?.key || "", addressLocked: Boolean(expectedAddress),
+    });
     onSubmit();
     return tx;
   }

@@ -157,7 +157,10 @@ async function refresh() {
   }
   if (leaders.status === "fulfilled") drawLeaders(leaders.value);
   else $("leaders").replaceChildren(node("p", "", "The scoreboard is out of reach."));
-  if (myProgress.status === "fulfilled") progress = myProgress.value;
+  if (myProgress.status === "fulfilled") {
+    if (selected && progress[selected - 1] !== myProgress.value[selected - 1]) manualStatus = "";
+    progress = myProgress.value;
+  }
   drawCalendar();
   if (selected) drawDoor();
   else if (calendar.has(currentDoor())) showDoor(currentDoor());
@@ -218,7 +221,8 @@ async function loadSeals(d) {
       return entry;
     }));
   } catch {
-    if (key === activityKey) list.replaceChildren(node("li", "", "The public ledger is out of reach."));
+    if (key !== activityKey) return;
+    list.replaceChildren(node("li", "", "The public ledger is out of reach."));
     activityKey = "";
   }
 }
