@@ -16,6 +16,7 @@ require moul.io/gnopm v0.19.0
 
 tool (
 	github.com/moul/gno-contracts/tools/gnoblog
+	github.com/moul/gno-contracts/tools/gnoel
 	github.com/moul/gno-contracts/tools/gnocontracts
 	github.com/moul/gno-contracts/tools/gnohome
 	moul.io/gnopm

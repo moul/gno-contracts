@@ -629,6 +629,10 @@ module = "gno.land/p/moul/zones/v0"
 source = { dir = "p/moul/zones" }
 
 [[module]]
+module = "gno.land/r/moul/advent/v0"
+source = { dir = "r/moul/advent" }
+
+[[module]]
 module = "gno.land/r/moul/agents/capwallet/v0"
 source = { dir = "r/moul/agents/capwallet" }
 

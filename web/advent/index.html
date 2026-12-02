@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c19">
+  <meta name="description" content="Twenty-four riddles, sealed guesses, and one very small VM. An on-chain advent calendar on Gno.land.">
+  <title>Gnoël · An Advent Calendar on Gno.land</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="./" aria-label="Gnoël home"><span class="star" aria-hidden="true">✷</span> Gnoël</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#calendar">Calendar</a>
+        <a href="#leaderboard">Leaderboard</a>
+      </nav>
+      <button class="connect" id="connect" type="button">Connect wallet</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="snow" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✧</span> A GNO.LAND ADVENT CALENDAR</p>
+        <h1 id="title">Gnoël<span>.</span></h1>
+        <p class="tagline">The North Pole, <em>one realm over.</em></p>
+        <p class="intro">Twenty-four riddles from the Gno-mes. One very small VM.</p>
+        <a href="#calendar" class="button gold">Explore the calendar <span aria-hidden="true">✷</span></a>
+      </div>
+    </section>
+
+    <section id="calendar" class="calendar-section" aria-labelledby="calendar-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01—24 DECEMBER</p>
+          <h2 id="calendar-title">The Advent Calendar</h2>
+          <p>Pick an open door. Previous riddles stay playable.</p>
+        </div>
+        <div class="counters" aria-label="Calendar statistics">
+          <div><strong id="open-count">—</strong><span>Doors open</span></div>
+          <div><strong id="solve-count">—</strong><span>Confirmed solves</span></div>
+        </div>
+      </div>
+      <p class="chain-status" id="chain-status" role="status">Reading the realm…</p>
+      <div class="door-grid" id="doors" aria-label="December doors" aria-busy="true"></div>
+    </section>
+
+    <section id="leaderboard" class="leaderboard" aria-labelledby="board-title">
+      <div>
+        <p class="eyebrow">THE LEADERBOARD</p>
+        <h2 id="board-title">The Nice List</h2>
+        <p>One point per solved riddle. The oracle checks the seals at the end of the day.</p>
+      </div>
+      <div id="leaders" class="leader-rows"><p>Reading the scoreboard…</p></div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <a class="wordmark" href="./"><span class="star" aria-hidden="true">✷</span> Gnoël</a>
+    <nav aria-label="Network and project">
+      <span id="network">Onyx testnet</span>
+      <a id="realm-link" target="_blank" rel="noopener">GnoWeb</a>
+      <a id="faucet" href="https://onyx.testnets.gno.land/faucet" target="_blank" rel="noopener">Onyx faucet</a>
+      <a id="switch-network" href="?net=moul-dev">GnoDev beta</a>
+      <a href="../">Gno Contracts</a>
+    </nav>
+  </footer>
+
+  <dialog class="door-dialog" id="door-dialog" aria-labelledby="riddle-title">
+    <div class="dialog-body">
+      <button type="button" class="close" id="close" aria-label="Close puzzle">×</button>
+      <p class="eyebrow" id="riddle-day"></p>
+      <h2 id="riddle-title"></h2>
+      <p id="riddle-clue"></p>
+      <p class="riddle-counts" id="riddle-counts"></p>
+      <form id="guess-form">
+        <label for="guess">Your guess</label>
+        <input id="guess" type="password" maxlength="1024" placeholder="Type your answer" autocomplete="off" spellcheck="false" required>
+        <p class="form-help">Case matters. Your guess is sealed on this device.</p>
+        <button class="button gold" type="submit" id="submit-guess">Seal my guess <span aria-hidden="true">✷</span></button>
+      </form>
+      <p role="status" id="guess-status"></p>
+      <div id="sim"></div>
+      <details id="public-activity">
+        <summary>Public seals</summary>
+        <ol id="seal-list"></ol>
+      </details>
+      <a id="door-realm" target="_blank" rel="noopener">View this door on GnoWeb</a>
+    </div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

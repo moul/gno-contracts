@@ -27,7 +27,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const h = (html) => Object.assign(document.createElement("div"), { innerHTML: html }).firstElementChild;
 const short = (p) => p.replace(/^gno\.land/, "");
 const LIVE = '<span class="live" title="A custom interactive app: try it">⚡ live app</span>';
-const CUSTOM = new Set(FEATURED.filter((a) => a.module).map((a) => a.path));
+const CUSTOM = new Set(FEATURED.filter((a) => a.module || a.href).map((a) => a.path));
 
 for (const name of Object.keys(NETWORKS)) netSelect.add(new Option(`${name} (${NETWORKS[name].chainId})`, name));
 netSelect.value = net;
@@ -80,10 +80,10 @@ async function viewHome() {
   const byPath = new Map((await loadCatalog()).map((c) => [c.pkgpath, c]));
   for (const app of FEATURED) {
     const c = byPath.get(app.path);
-    const off = c && !live(c);
+    const off = !app.href && c && !live(c);
     main.querySelector("#featured").append(h(`
-      <a class="card${app.module ? " app" : ""}${off ? " off" : ""}" href="#${short(app.path)}">
-        <div><strong>${esc(app.title)}</strong>${app.module ? ` ${LIVE}` : ""}</div>
+      <a class="card${app.module || app.href ? " app" : ""}${off ? " off" : ""}" href="${app.href || "#" + short(app.path)}">
+        <div><strong>${esc(app.title)}</strong>${app.module || app.href ? ` ${LIVE}` : ""}</div>
         <span class="muted">${esc(app.blurb || c?.description || "")}</span>
         <code>${esc(short(app.path))}</code>
         ${off ? `<span class="tag warn">not on ${net}</span>` : ""}

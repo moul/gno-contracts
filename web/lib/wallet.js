@@ -24,9 +24,15 @@ export function describe(tx) {
 // transaction is on its way (the wallet popup opens, or the visitor says they
 // pasted the gnokey command): that is when an app shows it optimistically.
 // It never fires for a dry run.
-export async function call(net, pkgPath, func, args = [], send = "", { slot, onSubmit = () => {} } = {}) {
+export async function call(net, pkgPath, func, args = [], send = "", { slot, onSubmit = () => {}, expectedAddress } = {}) {
   const cfg = NETWORKS[net];
   let id = identity.get();
+  const checkAddress = () => {
+    if (expectedAddress && id?.address !== expectedAddress) {
+      throw new Error("The signing address changed. Prepare the guess again.");
+    }
+  };
+  checkAddress();
 
   if (identity.dryRun()) {
     if (!id) id = await identity.open();
@@ -51,6 +57,7 @@ export async function call(net, pkgPath, func, args = [], send = "", { slot, onS
     id = { ...id, ...(await identity.connectAdena()) };
     if (id.chainId !== cfg.chainId) throw new Error(`the wallet is on ${id.chainId}, this page on ${cfg.chainId}`);
   }
+  checkAddress();
   onSubmit();
   const res = await adena().DoContract({
     messages: [{ type: "/vm.m_call", value: { caller: id.address, send, pkg_path: pkgPath, func, args } }],

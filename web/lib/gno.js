@@ -29,7 +29,7 @@ export class Client {
   async abci(path, data) {
     const res = await fetch(this.cfg.rpc, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": this.cfg.contentType || "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: b64encode(data) } }),
     });
     if (!res.ok) throw new QueryError(`${this.net}: HTTP ${res.status}`);
@@ -53,7 +53,7 @@ export class Client {
     const txb = new Uint8Array([...body, 0x1a, 0x00]); // field 3, one empty Signature
     const res = await fetch(this.cfg.rpc, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": this.cfg.contentType || "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: ".app/simulate", data: btoa(String.fromCharCode(...txb)) } }),
     });
     const r = (await res.json()).result?.response;
