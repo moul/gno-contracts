@@ -16,6 +16,7 @@ func reset() {
 	oracle = organizer
 	publisher = organizer
 	carryingOver = false
+	project = "advent"
 }
 
 func TestCalendarAndReviews(cur realm, t *testing.T) {
@@ -204,7 +205,7 @@ func ExampleRender_scores() {
 	reset()
 	print(Render("scores"))
 	// Output:
-	// [Gnoël calendar](/r/moul/advent/v1)
+	// [Gnoël calendar](/r/moul/advent/v2)
 	//
 	// ## 🏆 The Nice List
 	//

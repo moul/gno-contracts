@@ -15,6 +15,7 @@ import (
 	"gno.land/p/moul/kit/tally/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/nt/bptree/v0"
+	reg "gno.land/r/moul/releases/v0"
 )
 
 const (
@@ -49,6 +50,11 @@ type challenge struct {
 
 var (
 	self         = unsafe.CurrentRealm().PkgPath()
+	// project is this calendar's name in gno.land/r/moul/releases/v0, which
+	// every version asks whether it is still the latest and still writable.
+	// Nothing assigns it outside tests: the registry keeps a name for good,
+	// so each test that lists this version opens a project of its own.
+	project      = "advent"
 	days         [Days]*challenge
 	organizer    = organizerForChain()
 	publisher    = organizer
@@ -70,6 +76,8 @@ func Publisher() address {
 }
 
 // SetPublisher delegates publishing and clue corrections to another account.
+// Like SetOracle it ignores the release status: rotating a leaked key must
+// still work on a version that is yanked or vulnerable.
 func SetPublisher(cur realm, signer address) {
 	if caller(cur) != organizer {
 		panic("organizer only")
@@ -100,6 +108,7 @@ func SetOracle(cur realm, signer address) {
 // Publish opens a case. The RSA-2048 SPKI public key is pinned for
 // that case so that rotating the key for a new door leaves old doors playable.
 func Publish(cur realm, day int, title, clue, publicKey string, reviewFrom int64) {
+	reg.AssertWritable(project, self)
 	if caller(cur) != publisher {
 		panic("publisher only")
 	}
@@ -130,6 +139,7 @@ func openDoor(day int, title, clue, publicKey string, reviewFrom int64) {
 // UpdateClue corrects the text of an open door while keeping its review
 // schedule, oracle key and submissions intact.
 func UpdateClue(cur realm, day int, clue string) {
+	reg.AssertWritable(project, self)
 	if caller(cur) != publisher {
 		panic("publisher only")
 	}
@@ -146,6 +156,7 @@ func assertClue(clue string) {
 
 // Submit publicly records the commitment and its encrypted random salt.
 func Submit(cur realm, day int, commitment, sealedSalt string) int {
+	reg.AssertWritable(project, self)
 	player := caller(cur).String()
 	assertReady()
 	d := requireDoor(day)
@@ -158,6 +169,7 @@ func Submit(cur realm, day int, commitment, sealedSalt string) int {
 
 // ReplaceGuess reseals the caller's current guess while it awaits review.
 func ReplaceGuess(cur realm, day int, commitment, sealedSalt string) int {
+	reg.AssertWritable(project, self)
 	player := caller(cur).String()
 	assertReady()
 	d := requireDoor(day)
@@ -196,7 +208,12 @@ func assertReady() {
 
 // Review records one verdict per consecutive attempt, starting at the first
 // pending ID. A stale batch fails before it can apply verdicts to other guesses.
+//
+// It asks only that this version be readable, not writable: past a
+// deprecation sunset no new guess gets in, but the seals already sent are
+// still owed a verdict. A yanked or vulnerable version refuses it too.
 func Review(cur realm, day, start int, verdicts, snapshot string) {
+	reg.State(project, self).AssertReadable()
 	if caller(cur) != oracle {
 		panic("oracle only")
 	}
