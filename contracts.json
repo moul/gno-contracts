@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-02T10:34:14Z",
+  "status_checked_at": "2026-12-02T10:45:29Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -6003,6 +6003,28 @@
         },
         "pearl": {
           "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/wrapping/v0",
+      "dir": "r/moul/wrapping",
+      "kind": "r",
+      "name": "wrapping",
+      "version": "v0",
+      "description": "",
+      "deps": [],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false,
+          "path": "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/wrapping/v0"
         },
         "staging": {
           "uploaded": false
