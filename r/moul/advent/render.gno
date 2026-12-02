@@ -9,6 +9,7 @@ import (
 
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/realmpath/v0"
+	reg "gno.land/r/moul/releases/v0"
 )
 
 const app = "https://moul.github.io/gno-contracts/advent/"
@@ -20,7 +21,13 @@ func webLinks() (string, string) {
 	return app, "https://onyx.testnets.gno.land/faucet"
 }
 
+// Render prepends the release banner, "" while this version is the latest or
+// unlisted, so an old copy tells its readers where the game moved.
 func Render(path string) string {
+	return reg.Banner(project, self) + page(path)
+}
+
+func page(path string) string {
 	req := realmpath.Parse(path)
 	switch req.PathPart(0) {
 	case "":
@@ -46,7 +53,7 @@ func renderCalendar() string {
 	out.WriteString("**The North Pole, one realm over.**\n\n")
 	out.WriteString("![A snowbound Gnome outpost](" + app + "outpost.webp)\n\n")
 	out.WriteString("The Gnomes hid 24 riddles in the VM. Open a door, follow the clues, and send a sealed guess. Every opened door stays playable.\n\n")
-	out.WriteString("[Play Gnoël](" + play + ") · [Get test GNOT](" + faucet + ") · [🏆 Leaderboard](" + route("scores") + ")\n\n")
+	out.WriteString("[Play Gnoël](" + play + ") · [Get test GNOT](" + faucet + ") · [🏆 Leaderboard](" + route("scores") + ") · [Versions](" + reg.StageURL(project) + ")\n\n")
 	out.WriteString("## Advent calendar\n\n")
 	table := ui.NewTable("First door", "Second door", "Third door", "Fourth door", "Fifth door", "Sixth door")
 	open, attempts, solves := 0, 0, 0
