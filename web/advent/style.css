@@ -111,7 +111,7 @@ dialog::backdrop { background: #090f0cce; backdrop-filter: blur(4px); }
 #public-activity { border-top: 1px solid var(--edge); margin: 1.4rem 0 .7rem; padding-top: .75rem; }
 #public-activity summary { cursor: pointer; }
 #seal-list { padding-left: 0; list-style: none; overflow-wrap: anywhere; }
-#riddle-clue a, #seal-list a, #door-realm { text-decoration: underline; text-underline-offset: .18rem; }
+#riddle-clue a, #seal-list a, #door-realm, #guess-faucet { text-decoration: underline; text-underline-offset: .18rem; }
 #door-realm { font-size: .9rem; color: var(--muted); }
 .modal { z-index: 3; }
 .modal .row { flex-wrap: wrap; }

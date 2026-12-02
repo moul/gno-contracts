@@ -25,6 +25,7 @@ const dialog = $("door-dialog");
 const form = $("guess-form");
 const read = async (expr) => parseEval(await client.eval(realm, expr));
 const prettyDay = (day) => String(day).padStart(2, "0");
+const reviewTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris", hourCycle: "h23" });
 const solves = (count) => `${count} solve${count === 1 ? "" : "s"}`;
 const short = (value) => `${value.slice(0, 9)}…${value.slice(-4)}`;
 const decode = (value) => new TextDecoder().decode(Uint8Array.from(atob(value), (char) => char.charCodeAt(0)));
@@ -36,6 +37,8 @@ let selected = 0;
 let loading = true;
 let sending = false;
 let activityKey = "";
+let activityRequest = 0;
+let activitySnapshot = "";
 let gridKey = "";
 let displayedClue = "";
 let refreshId = 0;
@@ -48,6 +51,7 @@ if (net !== "onyx") {
 $("network").textContent = { onyx: "Onyx testnet", "moul-dev": "Moul’s GnoDev · beta", local: "Local GnoDev" }[net];
 $("faucet").href = net === "local" ? "https://onyx.testnets.gno.land/faucet" : cfg.web + "/faucet";
 $("faucet").textContent = net === "moul-dev" ? "Dev faucet" : "Onyx faucet";
+$("guess-faucet").href = $("faucet").href;
 $("connect").addEventListener("click", () => identity.open());
 $("close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
@@ -55,7 +59,7 @@ dialog.addEventListener("close", () => {
   selected = 0;
   $("guess").value = "";
   manualStatus = "";
-  activityKey = "";
+  clearActivity();
   if (location.hash === `#door-${openingDoor}`) history.replaceState(null, "", "#calendar");
   $("doors").querySelector(`[data-day="${openingDoor}"]`)?.focus({ preventScroll: true });
 });
@@ -80,6 +84,13 @@ function node(tag, className, value) {
 
 function status(day) {
   return Number(progress[day - 1] || 0);
+}
+
+async function readProgress(player) {
+  if (!player) return "";
+  const result = await read(`Progress(${JSON.stringify(player)})`);
+  if (!/^[0-3]{24}$/.test(result)) throw new Error("Could not read your current seal. Try again.");
+  return result;
 }
 
 function drawCalendar() {
@@ -139,7 +150,7 @@ async function refresh() {
   const tick = ++refreshId;
   const player = identity.get()?.address;
   const [doors, leaders, myProgress] = await Promise.allSettled([
-    read("Calendar()"), read("Leaders()"), player ? read(`Progress(${JSON.stringify(player)})`) : "",
+    read("Calendar()"), read("Leaders()"), readProgress(player),
   ]);
   if (tick !== refreshId) return;
   loading = false;
@@ -173,6 +184,7 @@ function showDoor(day) {
     $("guess").value = "";
     $("sim").replaceChildren();
     $("public-activity").open = false;
+    clearActivity();
   }
   selected = day;
   drawDoor();
@@ -205,12 +217,16 @@ function drawDoor() {
   const state = status(d.day);
   form.hidden = state === 3;
   $("guess-action").textContent = state === 1 ? "Replace sealed guess" : "Seal my guess";
-  const firstReview = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(d.reviewFrom * 1000));
-  $("guess-status").textContent = manualStatus || ({
-    1: "You can replace your sealed guess until review. Each replacement starts a fresh one-hour window.",
+  const firstReview = d.reviewFrom * 1000 > Date.now()
+    ? ` Earliest on-chain review: ${reviewTime.format(d.reviewFrom * 1000)} Paris time.`
+    : "";
+  const message = manualStatus || ({
+    1: "Your seal is awaiting review. Replacing it starts a fresh one-hour window." + firstReview,
     2: "The last seal came back cold. You can try again.",
     3: "Solved. You’re on the Nice List.",
-  }[state] || `First review from ${firstReview} Paris time.`);
+  }[state] || firstReview.trim());
+  const statusLine = $("guess-status");
+  if (statusLine.textContent !== message) statusLine.textContent = message;
   $("door-realm").href = `${realmURL}:door/${d.day}`;
   if ($("public-activity").open) loadSeals(d);
 }
@@ -219,16 +235,29 @@ $("public-activity").addEventListener("toggle", () => {
   if ($("public-activity").open && calendar.has(selected)) loadSeals(calendar.get(selected));
 });
 
+function clearActivity() {
+  activityRequest++;
+  activityKey = "";
+  activitySnapshot = "";
+  $("seal-list").replaceChildren();
+}
+
 async function loadSeals(d) {
   const key = `${d.day}:${d.submitted}:${d.reviewed}`;
   if (key === activityKey) return;
   activityKey = key;
+  const request = ++activityRequest;
   const list = $("seal-list");
-  list.replaceChildren(node("li", "", d.submitted ? "Reading the public ledger…" : "No guesses yet."));
-  if (!d.submitted) return;
+  if (!d.submitted) {
+    activitySnapshot = "";
+    list.replaceChildren(node("li", "", "No guesses yet."));
+    return;
+  }
+  if (!activitySnapshot) list.replaceChildren(node("li", "", "Reading the public ledger…"));
   try {
     const raw = await read(`Attempts(${d.day},${Math.max(1, d.submitted - 7)})`);
-    if (key !== activityKey) return;
+    if (request !== activityRequest || raw === activitySnapshot) return;
+    activitySnapshot = raw;
     list.replaceChildren(...rows(raw).reverse().map(([id, address, hash, , result]) => {
       const entry = node("li");
       const link = node("a", "", `#${id} · ${short(hash)}`);
@@ -239,8 +268,8 @@ async function loadSeals(d) {
       return entry;
     }));
   } catch {
-    if (key !== activityKey) return;
-    list.replaceChildren(node("li", "", "The public ledger is out of reach."));
+    if (request !== activityRequest) return;
+    if (!activitySnapshot) list.replaceChildren(node("li", "", "The public ledger is out of reach."));
     activityKey = "";
   }
 }
@@ -250,14 +279,24 @@ form.addEventListener("submit", async (event) => {
   if (sending) return;
   const d = calendar.get(selected);
   if (!d) return;
-  const replacing = status(d.day) === 1;
+  const answer = $("guess").value;
   sending = true;
   $("submit-guess").disabled = true;
   try {
     let id = identity.get() || await identity.open();
     if (id?.mode === "manual" && !id.address) id = await identity.open({ needsAddress: true });
     if (!id?.address) return;
-    const args = await sealGuess({ chain: cfg.chainId, realm, day: d.day, address: id.address, answer: $("guess").value, publicKey: d.publicKey });
+    // Connecting can clear the cached progress. Select the transaction using
+    // the signing address's current state, including guesses made on another device.
+    const current = await readProgress(id.address);
+    if (!dialog.open || selected !== d.day || identity.get()?.address !== id.address) return;
+    const state = Number(current[d.day - 1]);
+    if (state === 3) {
+      await refresh();
+      return;
+    }
+    const replacing = state === 1;
+    const args = await sealGuess({ chain: cfg.chainId, realm, day: d.day, address: id.address, answer, publicKey: d.publicKey });
     if (!dialog.open || selected !== d.day) return;
     manualStatus = "Opening the signing prompt…";
     drawDoor();
@@ -290,4 +329,9 @@ const initial = identity.get();
 if (initial) $("connect").textContent = identity.label(initial) + (identity.dryRun() ? " · dry run" : "");
 drawCalendar();
 refresh();
-setInterval(refresh, 15000);
+function refreshVisible() {
+  if (!document.hidden) refresh();
+}
+
+document.addEventListener("visibilitychange", refreshVisible);
+setInterval(refreshVisible, 15000);
