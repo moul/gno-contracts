@@ -100,7 +100,9 @@ dialog::backdrop { background: #090f0cce; backdrop-filter: blur(4px); }
 .door-dialog[open] { animation: arrive 220ms ease-out both; }
 .dialog-body { position: relative; padding: clamp(1.25rem, 5vw, 2.4rem); }
 .close { position: absolute; top: .7rem; right: .7rem; border: 0; background: transparent; color: var(--muted); font-size: 1.6rem; }
-#riddle-clue { white-space: pre-wrap; overflow-wrap: anywhere; }
+#riddle-clue { margin-block: 1em; white-space: pre-wrap; overflow-wrap: anywhere; }
+#riddle-clue pre { margin: .55rem 0; padding: .8rem 1rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--code); overflow-x: auto; overflow-wrap: normal; white-space: pre; }
+#riddle-clue pre:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #guess-form { display: grid; justify-items: start; gap: .45rem; margin: 1.4rem 0; }
 #guess-form[hidden] { display: none; }
 #guess-form label { font-weight: 600; }

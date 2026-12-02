@@ -43,6 +43,19 @@ function inline(s, link) {
 
 const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 
+export function readFence(lines, start) {
+  const opening = lines[start].match(/^ {0,3}(`{3,})[^`]*$/);
+  if (!opening) return null;
+  const length = opening[1].length;
+  let end = start + 1;
+  while (end < lines.length) {
+    const closing = lines[end].match(/^ {0,3}(`{3,})[ \t]*$/);
+    if (closing && closing[1].length >= length) break;
+    end++;
+  }
+  return { end, text: lines.slice(start + 1, end).join("\n") };
+}
+
 export function render(md, link) {
   const lines = md.replace(/\r/g, "").split("\n");
   const out = [];
@@ -51,13 +64,13 @@ export function render(md, link) {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const fence = readFence(lines, i);
     let m;
     if (/^\s*<\/?gno-[\w-]+[^>]*>\s*$/.test(line)) { flush(); continue; }
-    if ((m = line.match(/^```\s*(\S*)/))) {
+    if (fence) {
       flush();
-      const body = [];
-      while (++i < lines.length && !/^```/.test(lines[i])) body.push(lines[i]);
-      out.push(`<pre><code>${esc(body.join("\n"))}</code></pre>`);
+      out.push(`<pre><code>${esc(fence.text)}</code></pre>`);
+      i = fence.end;
     } else if ((m = line.match(/^(#{1,6})\s+(.*)/))) {
       flush();
       out.push(`<h${m[1].length}>${inline(m[2], link)}</h${m[1].length}>`);
