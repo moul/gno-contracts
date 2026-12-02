@@ -1,4 +1,5 @@
 import { Client, NETWORKS, parseEval } from "../lib/gno.js";
+import { readFence } from "../lib/md.js";
 import * as identity from "../lib/identity.js";
 import * as wallet from "../lib/wallet.js";
 import { sealGuess } from "./seal.js";
@@ -280,8 +281,19 @@ function drawDoor() {
     displayedClue = d.clue;
     const clue = $("riddle-clue");
     clue.replaceChildren();
-    for (const [i, line] of d.clue.split("\n").entries()) {
-      if (i) clue.append("\n");
+    const lines = d.clue.replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const fence = readFence(lines, i);
+      if (fence) {
+        const block = node("pre");
+        block.tabIndex = 0;
+        block.append(node("code", "", fence.text));
+        clue.append(block);
+        i = fence.end;
+        continue;
+      }
+      if (i && clue.lastChild?.nodeName !== "PRE") clue.append("\n");
+      const line = lines[i];
       if (/^https:\/\/[^\s]+$/.test(line) && URL.canParse(line)) {
         const link = node("a", "", line);
         link.href = line;
