@@ -1,2 +1,9 @@
 module = "gno.land/p/moul/x/daily/bellmanford/v0"
 gno = "0.9"
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bellmanford/v0"
+  url = "https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bellmanford/v0"
+  revision = "fe1b26fdd1b05327bbd5a2ceb2286bec00656fee"
+  at = "2026-12-02T16:17:06Z"
