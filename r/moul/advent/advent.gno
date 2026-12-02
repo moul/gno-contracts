@@ -58,7 +58,7 @@ var (
 )
 
 func organizerForChain() address {
-	if runtime.ChainID() == "onyx-1" {
+	if runtime.ChainID() == "onyx-1" || runtime.ChainID() == "moulstaging-1" {
 		return onyxAgent
 	}
 	return homeAdmin

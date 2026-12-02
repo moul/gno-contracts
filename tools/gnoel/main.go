@@ -23,7 +23,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	_ "time/tzdata"
 )
 
 const (
@@ -114,12 +113,8 @@ func dispatch(args []string) error {
 		if _, err := parsePublic(spki); err != nil {
 			return err
 		}
-		loc, err := time.LoadLocation("Europe/Paris")
-		if err != nil {
-			return err
-		}
-		next := nextMidnight(time.Now().In(loc))
-		return opts.call("Publish", strconv.Itoa(*day), *title, string(clue), spki, strconv.FormatInt(next.Unix(), 10))
+		firstReview := time.Now().Add(editWindow)
+		return opts.call("Publish", strconv.Itoa(*day), *title, string(clue), spki, strconv.FormatInt(firstReview.Unix(), 10))
 	case "edit":
 		if *day < 1 || *day > 24 || *clueFile == "" {
 			return errors.New("edit requires -day and -clue")
@@ -246,10 +241,6 @@ func readPrivate(path, public string) (*rsa.PrivateKey, error) {
 	return key, nil
 }
 
-func nextMidnight(now time.Time) time.Time {
-	return time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
-}
-
 func canonicalAnswer(s string) string { return strings.Trim(s, " \t\r\n") }
 
 // The commitment wire format mirrors web/advent/seal.js.
@@ -305,19 +296,41 @@ func (opts options) review(path string, only int) error {
 	if err != nil {
 		return err
 	}
+	state, err := loadObservations(path + ".observed.json")
+	if err != nil {
+		return err
+	}
 	var reviewErr error
 	for _, d := range days {
-		if only != 0 && only != d.day || d.submitted == d.reviewed || time.Now().Unix() < d.reviewFrom {
+		if only != 0 && only != d.day {
 			continue
 		}
-		if err := opts.reviewDoor(d, filepath.Dir(path), solutions[d.day]); err != nil {
+		if err := opts.reviewDoor(d, filepath.Dir(path), solutions[d.day], state); err != nil {
 			reviewErr = errors.Join(reviewErr, fmt.Errorf("door %d: %w", d.day, err))
 		}
 	}
 	return reviewErr
 }
 
-func (opts options) reviewDoor(d door, dir string, correct solution) error {
+func (opts options) reviewDoor(d door, dir string, correct solution, state *observations) error {
+	batch, err := opts.pending(d)
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	scope := fmt.Sprintf("%s/%s/%d/", opts.chain, opts.realm, d.day)
+	ready := state.observe(scope, d.reviewed, batch, now)
+	if err := state.save(); err != nil {
+		return err
+	}
+	if len(batch) == 0 {
+		return nil
+	}
+	if now.Unix() < d.reviewFrom || ready == 0 {
+		fmt.Fprintf(os.Stderr, "door %d: %d pending, waiting for the review window\n", d.day, len(batch))
+		return nil
+	}
+	batch = batch[:ready]
 	if correct.Key == "" || len(correct.Answers) == 0 {
 		return errors.New("missing private key or accepted answers")
 	}
@@ -334,36 +347,49 @@ func (opts options) reviewDoor(d door, dir string, correct solution) error {
 	if err != nil {
 		return err
 	}
-	for start := d.reviewed + 1; start <= d.submitted; {
-		raw, err := opts.eval(fmt.Sprintf("Attempts(%d,%d)", d.day, start))
-		if err != nil {
-			return err
-		}
-		batch, err := parseAttempts(raw)
-		if err != nil {
-			return err
-		}
-		count := min(batchSize, d.submitted-start+1)
-		if len(batch) < count {
-			return errors.New("incomplete attempt page")
-		}
+	for len(batch) > 0 {
+		size := min(batchSize, len(batch))
+		current := batch[:size]
 		var verdicts strings.Builder
-		for i, a := range batch[:count] {
-			if a.id != start+i {
-				return errors.New("unexpected attempt ID")
-			}
+		for _, a := range current {
 			if matches(opts, d.day, a, correct.Answers, key) {
 				verdicts.WriteByte('1')
 			} else {
 				verdicts.WriteByte('0')
 			}
 		}
-		if err := opts.call("Review", strconv.Itoa(d.day), strconv.Itoa(start), verdicts.String(), snapshot(batch[:count])); err != nil {
+		if err := opts.call("Review", strconv.Itoa(d.day), strconv.Itoa(current[0].id), verdicts.String(), snapshot(current)); err != nil {
 			return err
 		}
-		start += count
+		batch = batch[size:]
 	}
 	return nil
+}
+
+func (opts options) pending(d door) ([]publicAttempt, error) {
+	var pending []publicAttempt
+	for start := d.reviewed + 1; start <= d.submitted; {
+		raw, err := opts.eval(fmt.Sprintf("Attempts(%d,%d)", d.day, start))
+		if err != nil {
+			return nil, err
+		}
+		batch, err := parseAttempts(raw)
+		if err != nil {
+			return nil, err
+		}
+		count := min(len(batch), d.submitted-start+1)
+		if count == 0 {
+			return nil, errors.New("incomplete attempt page")
+		}
+		for i, a := range batch[:count] {
+			if a.id != start+i {
+				return nil, errors.New("unexpected attempt ID")
+			}
+		}
+		pending = append(pending, batch[:count]...)
+		start += count
+	}
+	return pending, nil
 }
 
 func (opts options) calendar() ([]door, error) {

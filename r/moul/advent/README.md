@@ -12,7 +12,7 @@ Each address can have one pending guess per door. A player can replace it before
 
 ## Open doors and review seals
 
-On Onyx, the dedicated organizer account is the testnet deployment account. On other chains, the organizer defaults to the home realm’s admin. The organizer can delegate door publishing and corrections through `SetPublisher` and delegate verdicts through `SetOracle`. Both roles initially belong to the organizer. The companion lives in [tools/gnoel](../../../tools/gnoel). It prints commands by default and invokes gnokey interactively with `-run`.
+On Onyx and Moul’s GnoDev, the dedicated organizer is the testnet deployment account. Other chains default to the home realm’s admin. The organizer can delegate door publishing and corrections through `SetPublisher` and delegate verdicts through `SetOracle`. Both roles initially belong to the organizer. The companion lives in [tools/gnoel](../../../tools/gnoel). It prints commands by default and invokes gnokey interactively with `-run`.
 
 Create a private key and its public companion outside the checkout:
 
@@ -20,7 +20,7 @@ Create a private key and its public companion outside the checkout:
 go -C tools tool gnoel keygen -key /path/to/private/gnoel.pem
 ```
 
-Open a door with one transaction. The tool schedules the first review at the next midnight in Europe/Paris. Use absolute paths because Go executes the tool from `tools/`.
+Open a door with one transaction. The tool schedules the first review one hour after the door opens. Use absolute paths because Go executes the tool from `tools/`.
 
 ```sh
 go -C tools tool gnoel publish -day 1 -title 'A Tiny Runtime' \
@@ -41,7 +41,7 @@ Keep a private solutions JSON file beside the PEM. Each entry contains the winni
 }
 ```
 
-Run the oracle at the end of the day and rerun it on subsequent days to catch late solves. Supply `-day N` to review only one door. Omit `-run` to inspect the proposed transactions.
+Run the oracle every 15 minutes. Its first observation of each seal starts a one-hour waiting period. A replacement restarts the hour. The oracle keeps its observation timestamps alongside the private solutions file and reviews consecutive eligible guesses in order. Supply `-day N` to review only one door. Omit `-run` to inspect the proposed transactions.
 
 ```sh
 go -C tools tool gnoel review -solutions /path/to/private/solutions.json -run
