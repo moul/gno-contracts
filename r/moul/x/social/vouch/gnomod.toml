@@ -24,7 +24,7 @@ gno = "0.9"
 
 [[deployment]]
   chain = "onyx-1"
-  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0"
-  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0"
-  revision = "4c02d6d9369d80732665898a5c4a95002c68bfd4"
-  at = "2026-11-05T11:23:01Z"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v1"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v1"
+  revision = "ac8cbeb81ed254905a18acf6937657d2c4b11e95"
+  at = "2026-12-02T00:18:24Z"
