@@ -316,278 +316,278 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/xmath/v0`](https://github.com/moul/gno-contracts/tree/3d9206ae5f4656e8c33bb775fd349fb656ff9c07/p/moul/xmath) 📦 🧊 | — | [✅](https://gno.land/p/moul/xmath/v0) | — |
 | [`p/moul/xmath/v1`](p/moul/xmath) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/xmath/v1) | [✅](https://gno.land/p/moul/xmath/v1) | — |
 | [`p/moul/zones/v0`](p/moul/zones) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/zones/v0) | [✅](https://gno.land/p/moul/zones/v0) | — |
-| [`r/moul/advent/v0`](https://github.com/moul/gno-contracts/tree/02a3d6ed89523a6cfe9e47cd7fb9f3e3c4f2fc8a/r/moul/advent) 🏛️ 🧊 | — | — | — |
-| [`r/moul/advent/v1`](r/moul/advent) 🏛️ | — | — | — |
-| [`r/moul/agents/capwallet/v0`](r/moul/agents/capwallet) 🏛️ | — | [✅](https://gno.land/r/moul/agents/capwallet/v0) | — |
-| [`r/moul/agents/gnomem/v0`](r/moul/agents/gnomem) 🏛️ | — | [✅](https://gno.land/r/moul/agents/gnomem/v0) | — |
-| [`r/moul/agents/jury/v0`](r/moul/agents/jury) 🏛️ | — | [✅](https://gno.land/r/moul/agents/jury/v0) | — |
-| [`r/moul/agents/maintainer/v0`](r/moul/agents/maintainer) 🏛️ | — | [✅](https://gno.land/r/moul/agents/maintainer/v0) | — |
-| [`r/moul/agents/passport/v0`](r/moul/agents/passport) 🏛️ | — | [✅](https://gno.land/r/moul/agents/passport/v0) | — |
-| [`r/moul/agents/receipt/v0`](r/moul/agents/receipt) 🏛️ | — | [✅](https://gno.land/r/moul/agents/receipt/v0) | — |
-| [`r/moul/agents/relay/v0`](r/moul/agents/relay) 🏛️ | — | [✅](https://gno.land/r/moul/agents/relay/v0) | — |
-| [`r/moul/blog`](r/moul/blog) 🏛️ | — | [✅](https://gno.land/r/moul/blog) | — |
+| [`r/moul/advent/v0`](https://github.com/moul/gno-contracts/tree/02a3d6ed89523a6cfe9e47cd7fb9f3e3c4f2fc8a/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0) | — | — |
+| [`r/moul/advent/v1`](r/moul/advent) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1) | — | — |
+| [`r/moul/agents/capwallet/v0`](r/moul/agents/capwallet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/capwallet/v0) | [✅](https://gno.land/r/moul/agents/capwallet/v0) | — |
+| [`r/moul/agents/gnomem/v0`](r/moul/agents/gnomem) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/gnomem/v0) | [✅](https://gno.land/r/moul/agents/gnomem/v0) | — |
+| [`r/moul/agents/jury/v0`](r/moul/agents/jury) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/jury/v0) | [✅](https://gno.land/r/moul/agents/jury/v0) | — |
+| [`r/moul/agents/maintainer/v0`](r/moul/agents/maintainer) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/maintainer/v0) | [✅](https://gno.land/r/moul/agents/maintainer/v0) | — |
+| [`r/moul/agents/passport/v0`](r/moul/agents/passport) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/passport/v0) | [✅](https://gno.land/r/moul/agents/passport/v0) | — |
+| [`r/moul/agents/receipt/v0`](r/moul/agents/receipt) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/receipt/v0) | [✅](https://gno.land/r/moul/agents/receipt/v0) | — |
+| [`r/moul/agents/relay/v0`](r/moul/agents/relay) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/relay/v0) | [✅](https://gno.land/r/moul/agents/relay/v0) | — |
+| [`r/moul/blog`](r/moul/blog) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/blog) | [✅](https://gno.land/r/moul/blog) | — |
 | [`r/moul/config/v0`](https://github.com/moul/gno-contracts/tree/bd1ff5de0053958282ac81f08ed8bfcb2081982c/r/moul/config) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/config/v0) | — |
-| [`r/moul/config/v1`](r/moul/config) 🏛️ | — | [✅](https://gno.land/r/moul/config/v1) | — |
-| [`r/moul/demo/args/v0`](r/moul/demo/args) 🏛️ | — | [✅](https://gno.land/r/moul/demo/args/v0) | — |
-| [`r/moul/demo/data/v0`](r/moul/demo/data) 🏛️ | — | [✅](https://gno.land/r/moul/demo/data/v0) | — |
-| [`r/moul/demo/gnoface/v0`](r/moul/demo/gnoface) 🏛️ | — | [✅](https://gno.land/r/moul/demo/gnoface/v0) | — |
-| [`r/moul/demo/grc20/v0`](r/moul/demo/grc20) 🏛️ | — | [✅](https://gno.land/r/moul/demo/grc20/v0) | — |
-| [`r/moul/demo/hello/v0`](r/moul/demo/hello) 🏛️ | — | [✅](https://gno.land/r/moul/demo/hello/v0) | — |
-| [`r/moul/demo/importdemo/v0`](r/moul/demo/importdemo) 🏛️ | — | [✅](https://gno.land/r/moul/demo/importdemo/v0) | — |
-| [`r/moul/demo/microposts/v0`](r/moul/demo/microposts) 🏛️ | — | [✅](https://gno.land/r/moul/demo/microposts/v0) | — |
-| [`r/moul/demo/millipede/v0`](r/moul/demo/millipede) 🏛️ | — | [✅](https://gno.land/r/moul/demo/millipede/v0) | — |
+| [`r/moul/config/v1`](r/moul/config) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/config/v1) | [✅](https://gno.land/r/moul/config/v1) | — |
+| [`r/moul/demo/args/v0`](r/moul/demo/args) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/args/v0) | [✅](https://gno.land/r/moul/demo/args/v0) | — |
+| [`r/moul/demo/data/v0`](r/moul/demo/data) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/data/v0) | [✅](https://gno.land/r/moul/demo/data/v0) | — |
+| [`r/moul/demo/gnoface/v0`](r/moul/demo/gnoface) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/gnoface/v0) | [✅](https://gno.land/r/moul/demo/gnoface/v0) | — |
+| [`r/moul/demo/grc20/v0`](r/moul/demo/grc20) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/grc20/v0) | [✅](https://gno.land/r/moul/demo/grc20/v0) | — |
+| [`r/moul/demo/hello/v0`](r/moul/demo/hello) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/hello/v0) | [✅](https://gno.land/r/moul/demo/hello/v0) | — |
+| [`r/moul/demo/importdemo/v0`](r/moul/demo/importdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/importdemo/v0) | [✅](https://gno.land/r/moul/demo/importdemo/v0) | — |
+| [`r/moul/demo/microposts/v0`](r/moul/demo/microposts) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/microposts/v0) | [✅](https://gno.land/r/moul/demo/microposts/v0) | — |
+| [`r/moul/demo/millipede/v0`](r/moul/demo/millipede) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/millipede/v0) | [✅](https://gno.land/r/moul/demo/millipede/v0) | — |
 | [`r/moul/demo/render/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/demo/render) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/demo/render/v0) | — |
-| [`r/moul/demo/render/v1`](r/moul/demo/render) 🏛️ | — | — | — |
-| [`r/moul/demo/vault/v0`](r/moul/demo/vault) 🏛️ | — | [✅](https://gno.land/r/moul/demo/vault/v0) | — |
-| [`r/moul/demo/wikicoin/v0`](r/moul/demo/wikicoin) 🏛️ | — | [✅](https://gno.land/r/moul/demo/wikicoin/v0) | — |
+| [`r/moul/demo/render/v1`](r/moul/demo/render) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/render/v1) | — | — |
+| [`r/moul/demo/vault/v0`](r/moul/demo/vault) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/vault/v0) | [✅](https://gno.land/r/moul/demo/vault/v0) | — |
+| [`r/moul/demo/wikicoin/v0`](r/moul/demo/wikicoin) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/demo/wikicoin/v0) | [✅](https://gno.land/r/moul/demo/wikicoin/v0) | — |
 | [`r/moul/faucet/v0`](https://github.com/moul/gno-contracts/tree/a04bb0d9caf27fb01fe37c64629ce8c8ae4a77cf/r/moul/faucet) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/faucet/v0) | — |
-| [`r/moul/faucet/v1`](r/moul/faucet) 🏛️ | — | [✅](https://gno.land/r/moul/faucet/v1) | — |
-| [`r/moul/forge/v0`](r/moul/forge) 🏛️ | — | [✅](https://gno.land/r/moul/forge/v0) | — |
-| [`r/moul/gallery/v0`](r/moul/gallery) 🏛️ | — | [✅](https://gno.land/r/moul/gallery/v0) | — |
-| [`r/moul/gnopm/registry/v0`](r/moul/gnopm/registry) 🏛️ | — | [✅](https://gno.land/r/moul/gnopm/registry/v0) | — |
-| [`r/moul/gns/v0`](r/moul/gns) 🏛️ | — | [✅](https://gno.land/r/moul/gns/v0) | — |
-| [`r/moul/grant/v0`](r/moul/grant) 🏛️ | — | [✅](https://gno.land/r/moul/grant/v0) | — |
-| [`r/moul/hello/v0`](r/moul/hello) 🏛️ | — | [✅](https://gno.land/r/moul/hello/v0) | — |
+| [`r/moul/faucet/v1`](r/moul/faucet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/faucet/v1) | [✅](https://gno.land/r/moul/faucet/v1) | — |
+| [`r/moul/forge/v0`](r/moul/forge) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/forge/v0) | [✅](https://gno.land/r/moul/forge/v0) | — |
+| [`r/moul/gallery/v0`](r/moul/gallery) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/gallery/v0) | [✅](https://gno.land/r/moul/gallery/v0) | — |
+| [`r/moul/gnopm/registry/v0`](r/moul/gnopm/registry) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/gnopm/registry/v0) | [✅](https://gno.land/r/moul/gnopm/registry/v0) | — |
+| [`r/moul/gns/v0`](r/moul/gns) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/gns/v0) | [✅](https://gno.land/r/moul/gns/v0) | — |
+| [`r/moul/grant/v0`](r/moul/grant) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/grant/v0) | [✅](https://gno.land/r/moul/grant/v0) | — |
+| [`r/moul/hello/v0`](r/moul/hello) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/hello/v0) | [✅](https://gno.land/r/moul/hello/v0) | — |
 | [`r/moul/home`](r/moul/home) 🏛️ | — | [✅](https://gno.land/r/moul/home) | — |
 | [`r/moul/home/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/home) 🏛️ 🧊 | — | — | — |
-| [`r/moul/outfmt/v0`](r/moul/outfmt) 🏛️ | — | [✅](https://gno.land/r/moul/outfmt/v0) | — |
-| [`r/moul/pilot/v0`](r/moul/pilot) 🏛️ | — | [✅](https://gno.land/r/moul/pilot/v0) | — |
-| [`r/moul/present/v0`](r/moul/present) 🏛️ | — | [✅](https://gno.land/r/moul/present/v0) | — |
-| [`r/moul/reactions/v0`](r/moul/reactions) 🏛️ | — | [✅](https://gno.land/r/moul/reactions/v0) | — |
+| [`r/moul/outfmt/v0`](r/moul/outfmt) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/outfmt/v0) | [✅](https://gno.land/r/moul/outfmt/v0) | — |
+| [`r/moul/pilot/v0`](r/moul/pilot) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/pilot/v0) | [✅](https://gno.land/r/moul/pilot/v0) | — |
+| [`r/moul/present/v0`](r/moul/present) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/present/v0) | [✅](https://gno.land/r/moul/present/v0) | — |
+| [`r/moul/reactions/v0`](r/moul/reactions) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/reactions/v0) | [✅](https://gno.land/r/moul/reactions/v0) | — |
 | [`r/moul/releases/v0`](r/moul/releases) 🏛️ | — | — | — |
-| [`r/moul/sapin/v0`](r/moul/sapin) 🏛️ | — | [✅](https://gno.land/r/moul/sapin/v0) | — |
-| [`r/moul/toolbox`](r/moul/toolbox) 🏛️ | — | — | — |
-| [`r/moul/toolbox/usernames`](r/moul/toolbox/usernames) 🏛️ | — | — | — |
-| [`r/moul/vesting/v0`](r/moul/vesting) 🏛️ | — | [✅](https://gno.land/r/moul/vesting/v0) | — |
-| [`r/moul/wrapping/v0`](r/moul/wrapping) 🏛️ | — | — | — |
+| [`r/moul/sapin/v0`](r/moul/sapin) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/sapin/v0) | [✅](https://gno.land/r/moul/sapin/v0) | — |
+| [`r/moul/toolbox`](r/moul/toolbox) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/toolbox) | — | — |
+| [`r/moul/toolbox/usernames`](r/moul/toolbox/usernames) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/toolbox/usernames) | — | — |
+| [`r/moul/vesting/v0`](r/moul/vesting) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/vesting/v0) | [✅](https://gno.land/r/moul/vesting/v0) | — |
+| [`r/moul/wrapping/v0`](r/moul/wrapping) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/wrapping/v0) | — | — |
 | [`r/moul/x/across/v0`](r/moul/x/across) 🏛️ | — | [✅](https://gno.land/r/moul/x/across/v0) | — |
-| [`r/moul/x/allinone/devtools/v0`](r/moul/x/allinone/devtools) 🏛️ | — | [✅](https://gno.land/r/moul/x/allinone/devtools/v0) | — |
-| [`r/moul/x/allinone/textlab/v0`](r/moul/x/allinone/textlab) 🏛️ | — | [✅](https://gno.land/r/moul/x/allinone/textlab/v0) | — |
-| [`r/moul/x/amm/v0`](r/moul/x/amm) 🏛️ | — | [✅](https://gno.land/r/moul/x/amm/v0) | — |
-| [`r/moul/x/compact/v0`](r/moul/x/compact) 🏛️ | — | [✅](https://gno.land/r/moul/x/compact/v0) | — |
-| [`r/moul/x/daily/ahocorasickdemo/v0`](r/moul/x/daily/ahocorasickdemo) 🏛️ | — | — | — |
+| [`r/moul/x/allinone/devtools/v0`](r/moul/x/allinone/devtools) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/allinone/devtools/v0) | [✅](https://gno.land/r/moul/x/allinone/devtools/v0) | — |
+| [`r/moul/x/allinone/textlab/v0`](r/moul/x/allinone/textlab) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/allinone/textlab/v0) | [✅](https://gno.land/r/moul/x/allinone/textlab/v0) | — |
+| [`r/moul/x/amm/v0`](r/moul/x/amm) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/amm/v0) | [✅](https://gno.land/r/moul/x/amm/v0) | — |
+| [`r/moul/x/compact/v0`](r/moul/x/compact) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/compact/v0) | [✅](https://gno.land/r/moul/x/compact/v0) | — |
+| [`r/moul/x/daily/ahocorasickdemo/v0`](r/moul/x/daily/ahocorasickdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ahocorasickdemo/v0) | — | — |
 | [`r/moul/x/daily/asciiart/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/asciiart) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/asciiart/v0) | — |
-| [`r/moul/x/daily/asciiart/v1`](r/moul/x/daily/asciiart) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/asciiart/v1) | — |
-| [`r/moul/x/daily/b58demo/v0`](r/moul/x/daily/b58demo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/b58demo/v0) | — |
-| [`r/moul/x/daily/ballot/v0`](r/moul/x/daily/ballot) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ballot/v0) | — |
+| [`r/moul/x/daily/asciiart/v1`](r/moul/x/daily/asciiart) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/asciiart/v1) | [✅](https://gno.land/r/moul/x/daily/asciiart/v1) | — |
+| [`r/moul/x/daily/b58demo/v0`](r/moul/x/daily/b58demo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/b58demo/v0) | [✅](https://gno.land/r/moul/x/daily/b58demo/v0) | — |
+| [`r/moul/x/daily/ballot/v0`](r/moul/x/daily/ballot) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ballot/v0) | [✅](https://gno.land/r/moul/x/daily/ballot/v0) | — |
 | [`r/moul/x/daily/base32demo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/base32demo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/base32demo/v0) | — |
-| [`r/moul/x/daily/base32demo/v1`](r/moul/x/daily/base32demo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/bech32demo/v0`](r/moul/x/daily/bech32demo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/base32demo/v1`](r/moul/x/daily/base32demo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/base32demo/v1) | — | — |
+| [`r/moul/x/daily/bech32demo/v0`](r/moul/x/daily/bech32demo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bech32demo/v0) | — | — |
 | [`r/moul/x/daily/bellmanforddemo/v0`](r/moul/x/daily/bellmanforddemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/bencodedemo/v0`](r/moul/x/daily/bencodedemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/bidimapdemo/v0`](r/moul/x/daily/bidimapdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/bidimapdemo/v0) | — |
-| [`r/moul/x/daily/bitsetdemo/v0`](r/moul/x/daily/bitsetdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/bitsetdemo/v0) | — |
+| [`r/moul/x/daily/bencodedemo/v0`](r/moul/x/daily/bencodedemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bencodedemo/v0) | — | — |
+| [`r/moul/x/daily/bidimapdemo/v0`](r/moul/x/daily/bidimapdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bidimapdemo/v0) | [✅](https://gno.land/r/moul/x/daily/bidimapdemo/v0) | — |
+| [`r/moul/x/daily/bitsetdemo/v0`](r/moul/x/daily/bitsetdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bitsetdemo/v0) | [✅](https://gno.land/r/moul/x/daily/bitsetdemo/v0) | — |
 | [`r/moul/x/daily/blog/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/blog) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/blog/v0) | — |
-| [`r/moul/x/daily/blog/v1`](r/moul/x/daily/blog) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/blog/v1) | — |
-| [`r/moul/x/daily/bloomfilter/v0`](r/moul/x/daily/bloomfilter) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/bloomfilter/v0) | — |
+| [`r/moul/x/daily/blog/v1`](r/moul/x/daily/blog) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/blog/v1) | [✅](https://gno.land/r/moul/x/daily/blog/v1) | — |
+| [`r/moul/x/daily/bloomfilter/v0`](r/moul/x/daily/bloomfilter) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bloomfilter/v0) | [✅](https://gno.land/r/moul/x/daily/bloomfilter/v0) | — |
 | [`r/moul/x/daily/bullscows/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/bullscows) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/bullscows/v0) | — |
-| [`r/moul/x/daily/bullscows/v1`](r/moul/x/daily/bullscows) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/bullscows/v1) | — |
-| [`r/moul/x/daily/calc/v0`](r/moul/x/daily/calc) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/calc/v0) | — |
+| [`r/moul/x/daily/bullscows/v1`](r/moul/x/daily/bullscows) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/bullscows/v1) | [✅](https://gno.land/r/moul/x/daily/bullscows/v1) | — |
+| [`r/moul/x/daily/calc/v0`](r/moul/x/daily/calc) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/calc/v0) | [✅](https://gno.land/r/moul/x/daily/calc/v0) | — |
 | [`r/moul/x/daily/cliffvestingdemo/v0`](https://github.com/moul/gno-contracts/tree/d9879cdf25236a55f92c93fbb523faad01c1e7ae/r/moul/x/daily/cliffvestingdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/cliffvestingdemo/v0) | — |
-| [`r/moul/x/daily/cliffvestingdemo/v1`](r/moul/x/daily/cliffvestingdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/cliffvestingdemo/v1) | — |
+| [`r/moul/x/daily/cliffvestingdemo/v1`](r/moul/x/daily/cliffvestingdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cliffvestingdemo/v1) | [✅](https://gno.land/r/moul/x/daily/cliffvestingdemo/v1) | — |
 | [`r/moul/x/daily/closestguess/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/closestguess) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/closestguess/v0) | — |
-| [`r/moul/x/daily/closestguess/v1`](r/moul/x/daily/closestguess) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/closestguess/v1) | — |
+| [`r/moul/x/daily/closestguess/v1`](r/moul/x/daily/closestguess) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/closestguess/v1) | [✅](https://gno.land/r/moul/x/daily/closestguess/v1) | — |
 | [`r/moul/x/daily/coinflipduel/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/coinflipduel) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/coinflipduel/v0) | — |
-| [`r/moul/x/daily/coinflipduel/v1`](r/moul/x/daily/coinflipduel) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/coinflipduel/v1) | — |
+| [`r/moul/x/daily/coinflipduel/v1`](r/moul/x/daily/coinflipduel) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/coinflipduel/v1) | [✅](https://gno.land/r/moul/x/daily/coinflipduel/v1) | — |
 | [`r/moul/x/daily/collatz/v0`](https://github.com/moul/gno-contracts/tree/64ba64c0f83f22fcbb7c2f5887d4d5731462237d/r/moul/x/daily/collatz) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/collatz/v0) | — |
-| [`r/moul/x/daily/collatz/v1`](r/moul/x/daily/collatz) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/collatz/v1) | — |
+| [`r/moul/x/daily/collatz/v1`](r/moul/x/daily/collatz) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/collatz/v1) | [✅](https://gno.land/r/moul/x/daily/collatz/v1) | — |
 | [`r/moul/x/daily/commitrevealdemo/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/commitrevealdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/commitrevealdemo/v0) | — |
-| [`r/moul/x/daily/commitrevealdemo/v1`](r/moul/x/daily/commitrevealdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/commitrevealdemo/v1) | — |
+| [`r/moul/x/daily/commitrevealdemo/v1`](r/moul/x/daily/commitrevealdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/commitrevealdemo/v1) | [✅](https://gno.land/r/moul/x/daily/commitrevealdemo/v1) | — |
 | [`r/moul/x/daily/connect4/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/connect4) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/connect4/v0) | — |
-| [`r/moul/x/daily/connect4/v1`](r/moul/x/daily/connect4) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/connect4/v1) | — |
-| [`r/moul/x/daily/counter/v0`](r/moul/x/daily/counter) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/counter/v0) | — |
-| [`r/moul/x/daily/countminsketchdemo/v0`](r/moul/x/daily/countminsketchdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/countminsketchdemo/v0) | — |
-| [`r/moul/x/daily/cowsaydemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/cowsaydemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/cowsaydemo/v0) | — |
-| [`r/moul/x/daily/cowsaydemo/v1`](r/moul/x/daily/cowsaydemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/connect4/v1`](r/moul/x/daily/connect4) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/connect4/v1) | [✅](https://gno.land/r/moul/x/daily/connect4/v1) | — |
+| [`r/moul/x/daily/counter/v0`](r/moul/x/daily/counter) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/counter/v0) | [✅](https://gno.land/r/moul/x/daily/counter/v0) | — |
+| [`r/moul/x/daily/countminsketchdemo/v0`](r/moul/x/daily/countminsketchdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/countminsketchdemo/v0) | [✅](https://gno.land/r/moul/x/daily/countminsketchdemo/v0) | — |
+| [`r/moul/x/daily/cowsaydemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/cowsaydemo) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsaydemo/v0) | [✅](https://gno.land/r/moul/x/daily/cowsaydemo/v0) | — |
+| [`r/moul/x/daily/cowsaydemo/v1`](r/moul/x/daily/cowsaydemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/cowsaydemo/v0) | — | — |
 | [`r/moul/x/daily/crc32demo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/crc32demo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/crc32demo/v0) | — |
-| [`r/moul/x/daily/crc32demo/v1`](r/moul/x/daily/crc32demo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/crondemo/v0`](r/moul/x/daily/crondemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/crc32demo/v1`](r/moul/x/daily/crc32demo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/crc32demo/v1) | — | — |
+| [`r/moul/x/daily/crondemo/v0`](r/moul/x/daily/crondemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/crondemo/v0) | — | — |
 | [`r/moul/x/daily/crowdfund/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/crowdfund) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/crowdfund/v0) | — |
-| [`r/moul/x/daily/crowdfund/v1`](r/moul/x/daily/crowdfund) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/crowdfund/v1) | — |
-| [`r/moul/x/daily/dice/v0`](r/moul/x/daily/dice) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/dice/v0) | — |
-| [`r/moul/x/daily/dijkstrademo/v0`](r/moul/x/daily/dijkstrademo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/disjointsetdemo/v0`](r/moul/x/daily/disjointsetdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/disjointsetdemo/v0) | — |
-| [`r/moul/x/daily/dutchauction/v0`](r/moul/x/daily/dutchauction) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/dutchauction/v0) | — |
+| [`r/moul/x/daily/crowdfund/v1`](r/moul/x/daily/crowdfund) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/crowdfund/v1) | [✅](https://gno.land/r/moul/x/daily/crowdfund/v1) | — |
+| [`r/moul/x/daily/dice/v0`](r/moul/x/daily/dice) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/dice/v0) | [✅](https://gno.land/r/moul/x/daily/dice/v0) | — |
+| [`r/moul/x/daily/dijkstrademo/v0`](r/moul/x/daily/dijkstrademo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/dijkstrademo/v0) | — | — |
+| [`r/moul/x/daily/disjointsetdemo/v0`](r/moul/x/daily/disjointsetdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/disjointsetdemo/v0) | [✅](https://gno.land/r/moul/x/daily/disjointsetdemo/v0) | — |
+| [`r/moul/x/daily/dutchauction/v0`](r/moul/x/daily/dutchauction) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/dutchauction/v0) | [✅](https://gno.land/r/moul/x/daily/dutchauction/v0) | — |
 | [`r/moul/x/daily/eggling/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/eggling) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/eggling/v0) | — |
-| [`r/moul/x/daily/eggling/v1`](r/moul/x/daily/eggling) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/eggling/v1) | — |
+| [`r/moul/x/daily/eggling/v1`](r/moul/x/daily/eggling) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/eggling/v1) | [✅](https://gno.land/r/moul/x/daily/eggling/v1) | — |
 | [`r/moul/x/daily/eightball/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/eightball) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/eightball/v0) | — |
-| [`r/moul/x/daily/eightball/v1`](r/moul/x/daily/eightball) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/eightball/v1) | — |
+| [`r/moul/x/daily/eightball/v1`](r/moul/x/daily/eightball) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/eightball/v1) | [✅](https://gno.land/r/moul/x/daily/eightball/v1) | — |
 | [`r/moul/x/daily/englishauction/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/englishauction) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/englishauction/v0) | — |
-| [`r/moul/x/daily/englishauction/v1`](r/moul/x/daily/englishauction) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/englishauction/v1) | — |
-| [`r/moul/x/daily/erc1155/v0`](r/moul/x/daily/erc1155) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/erc1155/v0) | — |
-| [`r/moul/x/daily/erc20/v0`](r/moul/x/daily/erc20) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/erc20/v0) | — |
+| [`r/moul/x/daily/englishauction/v1`](r/moul/x/daily/englishauction) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/englishauction/v1) | [✅](https://gno.land/r/moul/x/daily/englishauction/v1) | — |
+| [`r/moul/x/daily/erc1155/v0`](r/moul/x/daily/erc1155) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/erc1155/v0) | [✅](https://gno.land/r/moul/x/daily/erc1155/v0) | — |
+| [`r/moul/x/daily/erc20/v0`](r/moul/x/daily/erc20) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/erc20/v0) | [✅](https://gno.land/r/moul/x/daily/erc20/v0) | — |
 | [`r/moul/x/daily/erc721/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/erc721) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/erc721/v0) | — |
-| [`r/moul/x/daily/erc721/v1`](r/moul/x/daily/erc721) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/erc721/v1) | — |
+| [`r/moul/x/daily/erc721/v1`](r/moul/x/daily/erc721) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/erc721/v1) | [✅](https://gno.land/r/moul/x/daily/erc721/v1) | — |
 | [`r/moul/x/daily/escrow/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/escrow) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/escrow/v0) | — |
-| [`r/moul/x/daily/escrow/v1`](r/moul/x/daily/escrow) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/escrow/v1) | — |
-| [`r/moul/x/daily/faucet/v0`](r/moul/x/daily/faucet) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/faucet/v0) | — |
-| [`r/moul/x/daily/fenwickdemo/v0`](r/moul/x/daily/fenwickdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/fenwickdemo/v0) | — |
-| [`r/moul/x/daily/flatmapdemo/v0`](r/moul/x/daily/flatmapdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/flatmapdemo/v0) | — |
-| [`r/moul/x/daily/fractiondemo/v0`](r/moul/x/daily/fractiondemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/fractiondemo/v0) | — |
-| [`r/moul/x/daily/geohashdemo/v0`](r/moul/x/daily/geohashdemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/globdemo/v0`](r/moul/x/daily/globdemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/escrow/v1`](r/moul/x/daily/escrow) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/escrow/v1) | [✅](https://gno.land/r/moul/x/daily/escrow/v1) | — |
+| [`r/moul/x/daily/faucet/v0`](r/moul/x/daily/faucet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/faucet/v0) | [✅](https://gno.land/r/moul/x/daily/faucet/v0) | — |
+| [`r/moul/x/daily/fenwickdemo/v0`](r/moul/x/daily/fenwickdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/fenwickdemo/v0) | [✅](https://gno.land/r/moul/x/daily/fenwickdemo/v0) | — |
+| [`r/moul/x/daily/flatmapdemo/v0`](r/moul/x/daily/flatmapdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/flatmapdemo/v0) | [✅](https://gno.land/r/moul/x/daily/flatmapdemo/v0) | — |
+| [`r/moul/x/daily/fractiondemo/v0`](r/moul/x/daily/fractiondemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/fractiondemo/v0) | [✅](https://gno.land/r/moul/x/daily/fractiondemo/v0) | — |
+| [`r/moul/x/daily/geohashdemo/v0`](r/moul/x/daily/geohashdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/geohashdemo/v0) | — | — |
+| [`r/moul/x/daily/globdemo/v0`](r/moul/x/daily/globdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/globdemo/v0) | — | — |
 | [`r/moul/x/daily/governor/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/governor) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/governor/v0) | — |
-| [`r/moul/x/daily/governor/v1`](r/moul/x/daily/governor) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/governor/v1) | — |
+| [`r/moul/x/daily/governor/v1`](r/moul/x/daily/governor) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/governor/v1) | [✅](https://gno.land/r/moul/x/daily/governor/v1) | — |
 | [`r/moul/x/daily/guestbook/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/guestbook) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/guestbook/v0) | — |
-| [`r/moul/x/daily/guestbook/v1`](r/moul/x/daily/guestbook) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/guestbook/v1) | — |
+| [`r/moul/x/daily/guestbook/v1`](r/moul/x/daily/guestbook) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/guestbook/v1) | [✅](https://gno.land/r/moul/x/daily/guestbook/v1) | — |
 | [`r/moul/x/daily/handles/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/handles) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/handles/v0) | — |
-| [`r/moul/x/daily/handles/v1`](r/moul/x/daily/handles) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/handles/v1) | — |
-| [`r/moul/x/daily/hangman/v0`](r/moul/x/daily/hangman) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/hangman/v0) | — |
-| [`r/moul/x/daily/heapdemo/v0`](r/moul/x/daily/heapdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/heapdemo/v0) | — |
-| [`r/moul/x/daily/hexdumpdemo/v0`](r/moul/x/daily/hexdumpdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/hexdumpdemo/v0) | — |
-| [`r/moul/x/daily/huffmandemo/v0`](r/moul/x/daily/huffmandemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/humanizedemo/v0`](r/moul/x/daily/humanizedemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/humanizedemo/v0) | — |
+| [`r/moul/x/daily/handles/v1`](r/moul/x/daily/handles) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/handles/v1) | [✅](https://gno.land/r/moul/x/daily/handles/v1) | — |
+| [`r/moul/x/daily/hangman/v0`](r/moul/x/daily/hangman) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/hangman/v0) | [✅](https://gno.land/r/moul/x/daily/hangman/v0) | — |
+| [`r/moul/x/daily/heapdemo/v0`](r/moul/x/daily/heapdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/heapdemo/v0) | [✅](https://gno.land/r/moul/x/daily/heapdemo/v0) | — |
+| [`r/moul/x/daily/hexdumpdemo/v0`](r/moul/x/daily/hexdumpdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/hexdumpdemo/v0) | [✅](https://gno.land/r/moul/x/daily/hexdumpdemo/v0) | — |
+| [`r/moul/x/daily/huffmandemo/v0`](r/moul/x/daily/huffmandemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/huffmandemo/v0) | — | — |
+| [`r/moul/x/daily/humanizedemo/v0`](r/moul/x/daily/humanizedemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/humanizedemo/v0) | [✅](https://gno.land/r/moul/x/daily/humanizedemo/v0) | — |
 | [`r/moul/x/daily/kingofdice/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/kingofdice) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/kingofdice/v0) | — |
-| [`r/moul/x/daily/kingofdice/v1`](r/moul/x/daily/kingofdice) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/kingofdice/v1) | — |
-| [`r/moul/x/daily/kmpdemo/v0`](r/moul/x/daily/kmpdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/kmpdemo/v0) | — |
-| [`r/moul/x/daily/kudos/v0`](r/moul/x/daily/kudos) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/kudos/v0) | — |
+| [`r/moul/x/daily/kingofdice/v1`](r/moul/x/daily/kingofdice) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/kingofdice/v1) | [✅](https://gno.land/r/moul/x/daily/kingofdice/v1) | — |
+| [`r/moul/x/daily/kmpdemo/v0`](r/moul/x/daily/kmpdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/kmpdemo/v0) | [✅](https://gno.land/r/moul/x/daily/kmpdemo/v0) | — |
+| [`r/moul/x/daily/kudos/v0`](r/moul/x/daily/kudos) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/kudos/v0) | [✅](https://gno.land/r/moul/x/daily/kudos/v0) | — |
 | [`r/moul/x/daily/leaderboard/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/leaderboard) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/leaderboard/v0) | — |
-| [`r/moul/x/daily/leaderboard/v1`](r/moul/x/daily/leaderboard) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/leaderboard/v1) | — |
+| [`r/moul/x/daily/leaderboard/v1`](r/moul/x/daily/leaderboard) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/leaderboard/v1) | [✅](https://gno.land/r/moul/x/daily/leaderboard/v1) | — |
 | [`r/moul/x/daily/levenshteindemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/levenshteindemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/levenshteindemo/v0) | — |
-| [`r/moul/x/daily/levenshteindemo/v1`](r/moul/x/daily/levenshteindemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/life/v0`](r/moul/x/daily/life) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/life/v0) | — |
+| [`r/moul/x/daily/levenshteindemo/v1`](r/moul/x/daily/levenshteindemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/levenshteindemo/v1) | — | — |
+| [`r/moul/x/daily/life/v0`](r/moul/x/daily/life) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/life/v0) | [✅](https://gno.land/r/moul/x/daily/life/v0) | — |
 | [`r/moul/x/daily/linktree/v0`](https://github.com/moul/gno-contracts/tree/64ba64c0f83f22fcbb7c2f5887d4d5731462237d/r/moul/x/daily/linktree) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/linktree/v0) | — |
-| [`r/moul/x/daily/linktree/v1`](r/moul/x/daily/linktree) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/linktree/v1) | — |
-| [`r/moul/x/daily/lottery/v0`](r/moul/x/daily/lottery) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/lottery/v0) | — |
-| [`r/moul/x/daily/lru/v0`](r/moul/x/daily/lru) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/lru/v0) | — |
+| [`r/moul/x/daily/linktree/v1`](r/moul/x/daily/linktree) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/linktree/v1) | [✅](https://gno.land/r/moul/x/daily/linktree/v1) | — |
+| [`r/moul/x/daily/lottery/v0`](r/moul/x/daily/lottery) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/lottery/v0) | [✅](https://gno.land/r/moul/x/daily/lottery/v0) | — |
+| [`r/moul/x/daily/lru/v0`](r/moul/x/daily/lru) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/lru/v0) | [✅](https://gno.land/r/moul/x/daily/lru/v0) | — |
 | [`r/moul/x/daily/luhndemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/luhndemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/luhndemo/v0) | — |
-| [`r/moul/x/daily/luhndemo/v1`](r/moul/x/daily/luhndemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/luhndemo/v1`](r/moul/x/daily/luhndemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/luhndemo/v1) | — | — |
 | [`r/moul/x/daily/markovdemo/v0`](r/moul/x/daily/markovdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/markovdemo/v0) | — |
-| [`r/moul/x/daily/memory/v0`](r/moul/x/daily/memory) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/memory/v0) | — |
+| [`r/moul/x/daily/memory/v0`](r/moul/x/daily/memory) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/memory/v0) | [✅](https://gno.land/r/moul/x/daily/memory/v0) | — |
 | [`r/moul/x/daily/merkledrop/v0`](https://github.com/moul/gno-contracts/tree/5b5c3384dcdb1be75699cedb99e03d7be11e0312/r/moul/x/daily/merkledrop) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/merkledrop/v0) | — |
-| [`r/moul/x/daily/merkledrop/v1`](r/moul/x/daily/merkledrop) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/merkledrop/v1) | — |
+| [`r/moul/x/daily/merkledrop/v1`](r/moul/x/daily/merkledrop) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/merkledrop/v1) | [✅](https://gno.land/r/moul/x/daily/merkledrop/v1) | — |
 | [`r/moul/x/daily/microblog/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/microblog) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/microblog/v0) | — |
-| [`r/moul/x/daily/microblog/v1`](r/moul/x/daily/microblog) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/microblog/v1) | — |
+| [`r/moul/x/daily/microblog/v1`](r/moul/x/daily/microblog) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/microblog/v1) | [✅](https://gno.land/r/moul/x/daily/microblog/v1) | — |
 | [`r/moul/x/daily/moodstone/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/moodstone) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/moodstone/v0) | — |
-| [`r/moul/x/daily/moodstone/v1`](r/moul/x/daily/moodstone) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/moodstone/v1) | — |
-| [`r/moul/x/daily/multisetdemo/v0`](r/moul/x/daily/multisetdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/multisetdemo/v0) | — |
-| [`r/moul/x/daily/multisig/v0`](r/moul/x/daily/multisig) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/multisig/v0) | — |
+| [`r/moul/x/daily/moodstone/v1`](r/moul/x/daily/moodstone) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/moodstone/v1) | [✅](https://gno.land/r/moul/x/daily/moodstone/v1) | — |
+| [`r/moul/x/daily/multisetdemo/v0`](r/moul/x/daily/multisetdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/multisetdemo/v0) | [✅](https://gno.land/r/moul/x/daily/multisetdemo/v0) | — |
+| [`r/moul/x/daily/multisig/v0`](r/moul/x/daily/multisig) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/multisig/v0) | [✅](https://gno.land/r/moul/x/daily/multisig/v0) | — |
 | [`r/moul/x/daily/murmur3demo/v0`](r/moul/x/daily/murmur3demo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/myersdiffdemo/v0`](r/moul/x/daily/myersdiffdemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/numguess/v0`](r/moul/x/daily/numguess) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/numguess/v0) | — |
-| [`r/moul/x/daily/orderedmapdemo/v0`](r/moul/x/daily/orderedmapdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/orderedmapdemo/v0) | — |
+| [`r/moul/x/daily/myersdiffdemo/v0`](r/moul/x/daily/myersdiffdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/myersdiffdemo/v0) | — | — |
+| [`r/moul/x/daily/numguess/v0`](r/moul/x/daily/numguess) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/numguess/v0) | [✅](https://gno.land/r/moul/x/daily/numguess/v0) | — |
+| [`r/moul/x/daily/orderedmapdemo/v0`](r/moul/x/daily/orderedmapdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/orderedmapdemo/v0) | [✅](https://gno.land/r/moul/x/daily/orderedmapdemo/v0) | — |
 | [`r/moul/x/daily/piglatindemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/piglatindemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/piglatindemo/v0) | — |
-| [`r/moul/x/daily/piglatindemo/v1`](r/moul/x/daily/piglatindemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/pixelcanvas/v0`](r/moul/x/daily/pixelcanvas) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/pixelcanvas/v0) | — |
+| [`r/moul/x/daily/piglatindemo/v1`](r/moul/x/daily/piglatindemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/piglatindemo/v1) | — | — |
+| [`r/moul/x/daily/pixelcanvas/v0`](r/moul/x/daily/pixelcanvas) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pixelcanvas/v0) | [✅](https://gno.land/r/moul/x/daily/pixelcanvas/v0) | — |
 | [`r/moul/x/daily/polls/v0`](https://github.com/moul/gno-contracts/tree/64ba64c0f83f22fcbb7c2f5887d4d5731462237d/r/moul/x/daily/polls) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/polls/v0) | — |
-| [`r/moul/x/daily/polls/v1`](r/moul/x/daily/polls) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/polls/v1) | — |
-| [`r/moul/x/daily/pullpaymentdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/pullpaymentdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/pullpaymentdemo/v0) | — |
-| [`r/moul/x/daily/pullpaymentdemo/v1`](r/moul/x/daily/pullpaymentdemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/quizstreak/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/quizstreak) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/quizstreak/v0) | — |
-| [`r/moul/x/daily/quizstreak/v1`](r/moul/x/daily/quizstreak) 🏛️ | — | — | — |
-| [`r/moul/x/daily/quotes/v0`](r/moul/x/daily/quotes) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/quotes/v0) | — |
+| [`r/moul/x/daily/polls/v1`](r/moul/x/daily/polls) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/polls/v1) | [✅](https://gno.land/r/moul/x/daily/polls/v1) | — |
+| [`r/moul/x/daily/pullpaymentdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/pullpaymentdemo) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpaymentdemo/v0) | [✅](https://gno.land/r/moul/x/daily/pullpaymentdemo/v0) | — |
+| [`r/moul/x/daily/pullpaymentdemo/v1`](r/moul/x/daily/pullpaymentdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/pullpaymentdemo/v0) | — | — |
+| [`r/moul/x/daily/quizstreak/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/quizstreak) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quizstreak/v0) | [✅](https://gno.land/r/moul/x/daily/quizstreak/v0) | — |
+| [`r/moul/x/daily/quizstreak/v1`](r/moul/x/daily/quizstreak) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quizstreak/v0) | — | — |
+| [`r/moul/x/daily/quotes/v0`](r/moul/x/daily/quotes) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/quotes/v0) | [✅](https://gno.land/r/moul/x/daily/quotes/v0) | — |
 | [`r/moul/x/daily/qvote/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/qvote) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/qvote/v0) | — |
-| [`r/moul/x/daily/qvote/v1`](r/moul/x/daily/qvote) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/qvote/v1) | — |
-| [`r/moul/x/daily/ratelimitdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/ratelimitdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/ratelimitdemo/v0) | — |
-| [`r/moul/x/daily/ratelimitdemo/v1`](r/moul/x/daily/ratelimitdemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/reactions/v0`](r/moul/x/daily/reactions) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/reactions/v0) | — |
-| [`r/moul/x/daily/ringbufferdemo/v0`](r/moul/x/daily/ringbufferdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ringbufferdemo/v0) | — |
-| [`r/moul/x/daily/ringlog/v0`](r/moul/x/daily/ringlog) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/ringlog/v0) | — |
+| [`r/moul/x/daily/qvote/v1`](r/moul/x/daily/qvote) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/qvote/v1) | [✅](https://gno.land/r/moul/x/daily/qvote/v1) | — |
+| [`r/moul/x/daily/ratelimitdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/ratelimitdemo) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimitdemo/v0) | [✅](https://gno.land/r/moul/x/daily/ratelimitdemo/v0) | — |
+| [`r/moul/x/daily/ratelimitdemo/v1`](r/moul/x/daily/ratelimitdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ratelimitdemo/v0) | — | — |
+| [`r/moul/x/daily/reactions/v0`](r/moul/x/daily/reactions) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/reactions/v0) | [✅](https://gno.land/r/moul/x/daily/reactions/v0) | — |
+| [`r/moul/x/daily/ringbufferdemo/v0`](r/moul/x/daily/ringbufferdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ringbufferdemo/v0) | [✅](https://gno.land/r/moul/x/daily/ringbufferdemo/v0) | — |
+| [`r/moul/x/daily/ringlog/v0`](r/moul/x/daily/ringlog) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/ringlog/v0) | [✅](https://gno.land/r/moul/x/daily/ringlog/v0) | — |
 | [`r/moul/x/daily/rledemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/rledemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/rledemo/v0) | — |
-| [`r/moul/x/daily/rledemo/v1`](r/moul/x/daily/rledemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/romannumdemo/v0`](r/moul/x/daily/romannumdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/romannumdemo/v0) | — |
-| [`r/moul/x/daily/rot13demo/v0`](r/moul/x/daily/rot13demo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rot13demo/v0) | — |
-| [`r/moul/x/daily/rpgroom/v0`](r/moul/x/daily/rpgroom) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rpgroom/v0) | — |
+| [`r/moul/x/daily/rledemo/v1`](r/moul/x/daily/rledemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rledemo/v1) | — | — |
+| [`r/moul/x/daily/romannumdemo/v0`](r/moul/x/daily/romannumdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/romannumdemo/v0) | [✅](https://gno.land/r/moul/x/daily/romannumdemo/v0) | — |
+| [`r/moul/x/daily/rot13demo/v0`](r/moul/x/daily/rot13demo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rot13demo/v0) | [✅](https://gno.land/r/moul/x/daily/rot13demo/v0) | — |
+| [`r/moul/x/daily/rpgroom/v0`](r/moul/x/daily/rpgroom) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rpgroom/v0) | [✅](https://gno.land/r/moul/x/daily/rpgroom/v0) | — |
 | [`r/moul/x/daily/rps/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/rps) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/rps/v0) | — |
-| [`r/moul/x/daily/rps/v1`](r/moul/x/daily/rps) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rps/v1) | — |
+| [`r/moul/x/daily/rps/v1`](r/moul/x/daily/rps) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rps/v1) | [✅](https://gno.land/r/moul/x/daily/rps/v1) | — |
 | [`r/moul/x/daily/rpsduel/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/rpsduel) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/rpsduel/v0) | — |
-| [`r/moul/x/daily/rpsduel/v1`](r/moul/x/daily/rpsduel) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rpsduel/v1) | — |
+| [`r/moul/x/daily/rpsduel/v1`](r/moul/x/daily/rpsduel) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rpsduel/v1) | [✅](https://gno.land/r/moul/x/daily/rpsduel/v1) | — |
 | [`r/moul/x/daily/rpsmatch/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/rpsmatch) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/rpsmatch/v0) | — |
-| [`r/moul/x/daily/rpsmatch/v1`](r/moul/x/daily/rpsmatch) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rpsmatch/v1) | — |
+| [`r/moul/x/daily/rpsmatch/v1`](r/moul/x/daily/rpsmatch) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rpsmatch/v1) | [✅](https://gno.land/r/moul/x/daily/rpsmatch/v1) | — |
 | [`r/moul/x/daily/rpsoracle/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/rpsoracle) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/rpsoracle/v0) | — |
-| [`r/moul/x/daily/rpsoracle/v1`](r/moul/x/daily/rpsoracle) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/rpsoracle/v1) | — |
-| [`r/moul/x/daily/semverdemo/v0`](r/moul/x/daily/semverdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/semverdemo/v0) | — |
+| [`r/moul/x/daily/rpsoracle/v1`](r/moul/x/daily/rpsoracle) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/rpsoracle/v1) | [✅](https://gno.land/r/moul/x/daily/rpsoracle/v1) | — |
+| [`r/moul/x/daily/semverdemo/v0`](r/moul/x/daily/semverdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/semverdemo/v0) | [✅](https://gno.land/r/moul/x/daily/semverdemo/v0) | — |
 | [`r/moul/x/daily/sha1demo/v0`](r/moul/x/daily/sha1demo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/shuntingyarddemo/v0`](r/moul/x/daily/shuntingyarddemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/sievedemo/v0`](r/moul/x/daily/sievedemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/sievedemo/v0) | — |
+| [`r/moul/x/daily/shuntingyarddemo/v0`](r/moul/x/daily/shuntingyarddemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/shuntingyarddemo/v0) | — | — |
+| [`r/moul/x/daily/sievedemo/v0`](r/moul/x/daily/sievedemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/sievedemo/v0) | [✅](https://gno.land/r/moul/x/daily/sievedemo/v0) | — |
 | [`r/moul/x/daily/soundexdemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/soundexdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/soundexdemo/v0) | — |
-| [`r/moul/x/daily/soundexdemo/v1`](r/moul/x/daily/soundexdemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/sparklinedemo/v0`](r/moul/x/daily/sparklinedemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/sparklinedemo/v0) | — |
+| [`r/moul/x/daily/soundexdemo/v1`](r/moul/x/daily/soundexdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/soundexdemo/v1) | — | — |
+| [`r/moul/x/daily/sparklinedemo/v0`](r/moul/x/daily/sparklinedemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/sparklinedemo/v0) | [✅](https://gno.land/r/moul/x/daily/sparklinedemo/v0) | — |
 | [`r/moul/x/daily/splitter/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/splitter) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/splitter/v0) | — |
-| [`r/moul/x/daily/splitter/v1`](r/moul/x/daily/splitter) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/splitter/v1) | — |
-| [`r/moul/x/daily/stack/v0`](r/moul/x/daily/stack) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/stack/v0) | — |
-| [`r/moul/x/daily/staking/v0`](r/moul/x/daily/staking) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/staking/v0) | — |
+| [`r/moul/x/daily/splitter/v1`](r/moul/x/daily/splitter) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/splitter/v1) | [✅](https://gno.land/r/moul/x/daily/splitter/v1) | — |
+| [`r/moul/x/daily/stack/v0`](r/moul/x/daily/stack) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/stack/v0) | [✅](https://gno.land/r/moul/x/daily/stack/v0) | — |
+| [`r/moul/x/daily/staking/v0`](r/moul/x/daily/staking) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/staking/v0) | [✅](https://gno.land/r/moul/x/daily/staking/v0) | — |
 | [`r/moul/x/daily/streak/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/streak) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/streak/v0) | — |
-| [`r/moul/x/daily/streak/v1`](r/moul/x/daily/streak) 🏛️ | — | — | — |
+| [`r/moul/x/daily/streak/v1`](r/moul/x/daily/streak) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/streak/v1) | — | — |
 | [`r/moul/x/daily/streaks/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/streaks) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/streaks/v0) | — |
-| [`r/moul/x/daily/streaks/v1`](r/moul/x/daily/streaks) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/streaks/v1) | — |
+| [`r/moul/x/daily/streaks/v1`](r/moul/x/daily/streaks) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/streaks/v1) | [✅](https://gno.land/r/moul/x/daily/streaks/v1) | — |
 | [`r/moul/x/daily/tamagotchi/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/tamagotchi) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/tamagotchi/v0) | — |
-| [`r/moul/x/daily/tamagotchi/v1`](r/moul/x/daily/tamagotchi) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/tamagotchi/v1) | — |
+| [`r/moul/x/daily/tamagotchi/v1`](r/moul/x/daily/tamagotchi) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/tamagotchi/v1) | [✅](https://gno.land/r/moul/x/daily/tamagotchi/v1) | — |
 | [`r/moul/x/daily/tictactoe/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/tictactoe) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/tictactoe/v0) | — |
-| [`r/moul/x/daily/tictactoe/v1`](r/moul/x/daily/tictactoe) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/tictactoe/v1) | — |
+| [`r/moul/x/daily/tictactoe/v1`](r/moul/x/daily/tictactoe) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/tictactoe/v1) | [✅](https://gno.land/r/moul/x/daily/tictactoe/v1) | — |
 | [`r/moul/x/daily/timecapsule/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/timecapsule) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/timecapsule/v0) | — |
-| [`r/moul/x/daily/timecapsule/v1`](r/moul/x/daily/timecapsule) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/timecapsule/v1) | — |
-| [`r/moul/x/daily/timelock/v0`](r/moul/x/daily/timelock) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/timelock/v0) | — |
+| [`r/moul/x/daily/timecapsule/v1`](r/moul/x/daily/timecapsule) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/timecapsule/v1) | [✅](https://gno.land/r/moul/x/daily/timecapsule/v1) | — |
+| [`r/moul/x/daily/timelock/v0`](r/moul/x/daily/timelock) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/timelock/v0) | [✅](https://gno.land/r/moul/x/daily/timelock/v0) | — |
 | [`r/moul/x/daily/tipjar/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/tipjar) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/tipjar/v0) | — |
-| [`r/moul/x/daily/tipjar/v1`](r/moul/x/daily/tipjar) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/tipjar/v1) | — |
+| [`r/moul/x/daily/tipjar/v1`](r/moul/x/daily/tipjar) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/tipjar/v1) | [✅](https://gno.land/r/moul/x/daily/tipjar/v1) | — |
 | [`r/moul/x/daily/todos/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/todos) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/todos/v0) | — |
-| [`r/moul/x/daily/todos/v1`](r/moul/x/daily/todos) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/todos/v1) | — |
-| [`r/moul/x/daily/toposortdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/toposortdemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/toposortdemo/v0) | — |
-| [`r/moul/x/daily/toposortdemo/v1`](r/moul/x/daily/toposortdemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/todos/v1`](r/moul/x/daily/todos) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/todos/v1) | [✅](https://gno.land/r/moul/x/daily/todos/v1) | — |
+| [`r/moul/x/daily/toposortdemo/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/daily/toposortdemo) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposortdemo/v0) | [✅](https://gno.land/r/moul/x/daily/toposortdemo/v0) | — |
+| [`r/moul/x/daily/toposortdemo/v1`](r/moul/x/daily/toposortdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/toposortdemo/v0) | — | — |
 | [`r/moul/x/daily/triedemo/v0`](https://github.com/moul/gno-contracts/tree/d1b0e4d7db74bfc19a72230919f7c3d310c56adc/r/moul/x/daily/triedemo) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/triedemo/v0) | — |
 | [`r/moul/x/daily/triedemo/v1`](r/moul/x/daily/triedemo) 🏛️ | — | — | — |
-| [`r/moul/x/daily/trivia/v0`](r/moul/x/daily/trivia) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/trivia/v0) | — |
+| [`r/moul/x/daily/trivia/v0`](r/moul/x/daily/trivia) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/trivia/v0) | [✅](https://gno.land/r/moul/x/daily/trivia/v0) | — |
 | [`r/moul/x/daily/urlshort/v0`](https://github.com/moul/gno-contracts/tree/4f2df83869b80470eb81c48a82fdbe82256b8113/r/moul/x/daily/urlshort) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/urlshort/v0) | — |
-| [`r/moul/x/daily/urlshort/v1`](r/moul/x/daily/urlshort) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/urlshort/v1) | — |
-| [`r/moul/x/daily/varintdemo/v0`](r/moul/x/daily/varintdemo) 🏛️ | — | — | — |
+| [`r/moul/x/daily/urlshort/v1`](r/moul/x/daily/urlshort) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/urlshort/v1) | [✅](https://gno.land/r/moul/x/daily/urlshort/v1) | — |
+| [`r/moul/x/daily/varintdemo/v0`](r/moul/x/daily/varintdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/varintdemo/v0) | — | — |
 | [`r/moul/x/daily/vault/v0`](https://github.com/moul/gno-contracts/tree/64ba64c0f83f22fcbb7c2f5887d4d5731462237d/r/moul/x/daily/vault) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/daily/vault/v0) | — |
-| [`r/moul/x/daily/vault/v1`](r/moul/x/daily/vault) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/vault/v1) | — |
-| [`r/moul/x/daily/vestoken/v0`](r/moul/x/daily/vestoken) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/vestoken/v0) | — |
-| [`r/moul/x/daily/wordle/v0`](r/moul/x/daily/wordle) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/wordle/v0) | — |
-| [`r/moul/x/daily/wrapped/v0`](r/moul/x/daily/wrapped) 🏛️ | — | [✅](https://gno.land/r/moul/x/daily/wrapped/v0) | — |
-| [`r/moul/x/framelab/probe/v0`](r/moul/x/framelab/probe) 🏛️ | — | [✅](https://gno.land/r/moul/x/framelab/probe/v0) | — |
-| [`r/moul/x/games/idle/v0`](r/moul/x/games/idle) 🏛️ | — | [✅](https://gno.land/r/moul/x/games/idle/v0) | — |
-| [`r/moul/x/games/lastwords/v0`](r/moul/x/games/lastwords) 🏛️ | — | [✅](https://gno.land/r/moul/x/games/lastwords/v0) | — |
-| [`r/moul/x/grc20faucet/v0`](r/moul/x/grc20faucet) 🏛️ | — | [✅](https://gno.land/r/moul/x/grc20faucet/v0) | — |
-| [`r/moul/x/grc20wrapdemo/v0`](r/moul/x/grc20wrapdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/grc20wrapdemo/v0) | — |
-| [`r/moul/x/gsdash/v0`](r/moul/x/gsdash) 🏛️ | — | [✅](https://gno.land/r/moul/x/gsdash/v0) | — |
-| [`r/moul/x/kitindexdemo/v0`](r/moul/x/kitindexdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/kitindexdemo/v0) | — |
-| [`r/moul/x/moultest/v0`](r/moul/x/moultest) 🏛️ | — | [✅](https://gno.land/r/moul/x/moultest/v0) | — |
+| [`r/moul/x/daily/vault/v1`](r/moul/x/daily/vault) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/vault/v1) | [✅](https://gno.land/r/moul/x/daily/vault/v1) | — |
+| [`r/moul/x/daily/vestoken/v0`](r/moul/x/daily/vestoken) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/vestoken/v0) | [✅](https://gno.land/r/moul/x/daily/vestoken/v0) | — |
+| [`r/moul/x/daily/wordle/v0`](r/moul/x/daily/wordle) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/wordle/v0) | [✅](https://gno.land/r/moul/x/daily/wordle/v0) | — |
+| [`r/moul/x/daily/wrapped/v0`](r/moul/x/daily/wrapped) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/wrapped/v0) | [✅](https://gno.land/r/moul/x/daily/wrapped/v0) | — |
+| [`r/moul/x/framelab/probe/v0`](r/moul/x/framelab/probe) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/framelab/probe/v0) | [✅](https://gno.land/r/moul/x/framelab/probe/v0) | — |
+| [`r/moul/x/games/idle/v0`](r/moul/x/games/idle) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/games/idle/v0) | [✅](https://gno.land/r/moul/x/games/idle/v0) | — |
+| [`r/moul/x/games/lastwords/v0`](r/moul/x/games/lastwords) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/games/lastwords/v0) | [✅](https://gno.land/r/moul/x/games/lastwords/v0) | — |
+| [`r/moul/x/grc20faucet/v0`](r/moul/x/grc20faucet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/grc20faucet/v0) | [✅](https://gno.land/r/moul/x/grc20faucet/v0) | — |
+| [`r/moul/x/grc20wrapdemo/v0`](r/moul/x/grc20wrapdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/grc20wrapdemo/v0) | [✅](https://gno.land/r/moul/x/grc20wrapdemo/v0) | — |
+| [`r/moul/x/gsdash/v0`](r/moul/x/gsdash) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/gsdash/v0) | [✅](https://gno.land/r/moul/x/gsdash/v0) | — |
+| [`r/moul/x/kitindexdemo/v0`](r/moul/x/kitindexdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/kitindexdemo/v0) | [✅](https://gno.land/r/moul/x/kitindexdemo/v0) | — |
+| [`r/moul/x/moultest/v0`](r/moul/x/moultest) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/moultest/v0) | [✅](https://gno.land/r/moul/x/moultest/v0) | — |
 | [`r/moul/x/nativeify/v0`](r/moul/x/nativeify) 🏛️ | — | [✅](https://gno.land/r/moul/x/nativeify/v0) | — |
-| [`r/moul/x/nativereg/v0`](r/moul/x/nativereg) 🏛️ | — | [✅](https://gno.land/r/moul/x/nativereg/v0) | — |
-| [`r/moul/x/pairreg/v0`](r/moul/x/pairreg) 🏛️ | — | [✅](https://gno.land/r/moul/x/pairreg/v0) | — |
-| [`r/moul/x/pairs/aaa/v0`](r/moul/x/pairs/aaa) 🏛️ | — | [✅](https://gno.land/r/moul/x/pairs/aaa/v0) | — |
+| [`r/moul/x/nativereg/v0`](r/moul/x/nativereg) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/nativereg/v0) | [✅](https://gno.land/r/moul/x/nativereg/v0) | — |
+| [`r/moul/x/pairreg/v0`](r/moul/x/pairreg) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/pairreg/v0) | [✅](https://gno.land/r/moul/x/pairreg/v0) | — |
+| [`r/moul/x/pairs/aaa/v0`](r/moul/x/pairs/aaa) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/pairs/aaa/v0) | [✅](https://gno.land/r/moul/x/pairs/aaa/v0) | — |
 | [`r/moul/x/pairs/aaabbb/v0`](r/moul/x/pairs/aaabbb) 🏛️ | — | [✅](https://gno.land/r/moul/x/pairs/aaabbb/v0) | — |
-| [`r/moul/x/pairs/bbb/v0`](r/moul/x/pairs/bbb) 🏛️ | — | [✅](https://gno.land/r/moul/x/pairs/bbb/v0) | — |
-| [`r/moul/x/pilotdemo/v0`](r/moul/x/pilotdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/pilotdemo/v0) | — |
+| [`r/moul/x/pairs/bbb/v0`](r/moul/x/pairs/bbb) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/pairs/bbb/v0) | [✅](https://gno.land/r/moul/x/pairs/bbb/v0) | — |
+| [`r/moul/x/pilotdemo/v0`](r/moul/x/pilotdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/pilotdemo/v0) | [✅](https://gno.land/r/moul/x/pilotdemo/v0) | — |
 | [`r/moul/x/plan9/dev/v0`](https://github.com/moul/gno-contracts/tree/998c902855ad5aea1ed9c8c71f0a0fee1985119f/r/moul/x/plan9/dev) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/dev/v0) | — |
 | [`r/moul/x/plan9/dev/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/plan9/dev) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/dev/v1) | — |
 | [`r/moul/x/plan9/dev/v2`](r/moul/x/plan9/dev) 🏛️ | — | — | — |
 | [`r/moul/x/plan9/ns/v0`](https://github.com/moul/gno-contracts/tree/998c902855ad5aea1ed9c8c71f0a0fee1985119f/r/moul/x/plan9/ns) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/ns/v0) | — |
-| [`r/moul/x/plan9/ns/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/plan9/ns) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/plan9/ns/v1) | — |
-| [`r/moul/x/plan9/ns/v2`](r/moul/x/plan9/ns) 🏛️ | — | — | — |
-| [`r/moul/x/provable/v0`](r/moul/x/provable) 🏛️ | — | [✅](https://gno.land/r/moul/x/provable/v0) | — |
+| [`r/moul/x/plan9/ns/v1`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/plan9/ns) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v1) | [✅](https://gno.land/r/moul/x/plan9/ns/v1) | — |
+| [`r/moul/x/plan9/ns/v2`](r/moul/x/plan9/ns) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/ns/v1) | — | — |
+| [`r/moul/x/provable/v0`](r/moul/x/provable) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/provable/v0) | [✅](https://gno.land/r/moul/x/provable/v0) | — |
 | [`r/moul/x/reaper/v0`](https://github.com/moul/gno-contracts/tree/72317f0ab9702651dfd50da24b9cc1599399e6a1/r/moul/x/reaper) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/reaper/v0) | — |
-| [`r/moul/x/reaper/v1`](r/moul/x/reaper) 🏛️ | — | [✅](https://gno.land/r/moul/x/reaper/v1) | — |
-| [`r/moul/x/social/crews/v0`](r/moul/x/social/crews) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/crews/v0) | — |
-| [`r/moul/x/social/curated/v0`](r/moul/x/social/curated) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/curated/v0) | — |
-| [`r/moul/x/social/patron/v0`](r/moul/x/social/patron) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/patron/v0) | — |
-| [`r/moul/x/social/threads/v0`](r/moul/x/social/threads) 🏛️ | — | [✅](https://gno.land/r/moul/x/social/threads/v0) | — |
-| [`r/moul/x/social/vouch/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/social/vouch) 🏛️ 🧊 | — | [✅](https://gno.land/r/moul/x/social/vouch/v0) | — |
-| [`r/moul/x/social/vouch/v1`](r/moul/x/social/vouch) 🏛️ | — | — | — |
-| [`r/moul/x/upgrade/adminreg/facade/v0`](r/moul/x/upgrade/adminreg/facade) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/facade/v0) | — |
+| [`r/moul/x/reaper/v1`](r/moul/x/reaper) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/reaper/v1) | [✅](https://gno.land/r/moul/x/reaper/v1) | — |
+| [`r/moul/x/social/crews/v0`](r/moul/x/social/crews) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/crews/v0) | [✅](https://gno.land/r/moul/x/social/crews/v0) | — |
+| [`r/moul/x/social/curated/v0`](r/moul/x/social/curated) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/curated/v0) | [✅](https://gno.land/r/moul/x/social/curated/v0) | — |
+| [`r/moul/x/social/patron/v0`](r/moul/x/social/patron) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/patron/v0) | [✅](https://gno.land/r/moul/x/social/patron/v0) | — |
+| [`r/moul/x/social/threads/v0`](r/moul/x/social/threads) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/threads/v0) | [✅](https://gno.land/r/moul/x/social/threads/v0) | — |
+| [`r/moul/x/social/vouch/v0`](https://github.com/moul/gno-contracts/tree/afd7bedbfdf40e0efa86e514fa344c4aedd99b6b/r/moul/x/social/vouch) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0) | [✅](https://gno.land/r/moul/x/social/vouch/v0) | — |
+| [`r/moul/x/social/vouch/v1`](r/moul/x/social/vouch) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/social/vouch/v0) | — | — |
+| [`r/moul/x/upgrade/adminreg/facade/v0`](r/moul/x/upgrade/adminreg/facade) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/adminreg/facade/v0) | [✅](https://gno.land/r/moul/x/upgrade/adminreg/facade/v0) | — |
 | [`r/moul/x/upgrade/adminreg/impl/v0`](r/moul/x/upgrade/adminreg/impl/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/impl/v0) | — |
 | [`r/moul/x/upgrade/adminreg/impl/v1`](r/moul/x/upgrade/adminreg/impl/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/adminreg/impl/v1) | — |
-| [`r/moul/x/upgrade/lazy/v0`](r/moul/x/upgrade/lazy/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/lazy/v0) | — |
-| [`r/moul/x/upgrade/lazy/v1`](r/moul/x/upgrade/lazy/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/lazy/v1) | — |
-| [`r/moul/x/upgrade/lock/v0`](r/moul/x/upgrade/lock/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/lock/v0) | — |
-| [`r/moul/x/upgrade/lock/v1`](r/moul/x/upgrade/lock/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/lock/v1) | — |
-| [`r/moul/x/upgrade/schema/facade/v0`](r/moul/x/upgrade/schema/facade) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/schema/facade/v0) | — |
+| [`r/moul/x/upgrade/lazy/v0`](r/moul/x/upgrade/lazy/gen0) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/lazy/v0) | [✅](https://gno.land/r/moul/x/upgrade/lazy/v0) | — |
+| [`r/moul/x/upgrade/lazy/v1`](r/moul/x/upgrade/lazy/gen1) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/lazy/v1) | [✅](https://gno.land/r/moul/x/upgrade/lazy/v1) | — |
+| [`r/moul/x/upgrade/lock/v0`](r/moul/x/upgrade/lock/gen0) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/lock/v0) | [✅](https://gno.land/r/moul/x/upgrade/lock/v0) | — |
+| [`r/moul/x/upgrade/lock/v1`](r/moul/x/upgrade/lock/gen1) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/lock/v1) | [✅](https://gno.land/r/moul/x/upgrade/lock/v1) | — |
+| [`r/moul/x/upgrade/schema/facade/v0`](r/moul/x/upgrade/schema/facade) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/schema/facade/v0) | [✅](https://gno.land/r/moul/x/upgrade/schema/facade/v0) | — |
 | [`r/moul/x/upgrade/schema/impl/bad/v0`](r/moul/x/upgrade/schema/impl/bad) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/schema/impl/bad/v0) | — |
 | [`r/moul/x/upgrade/schema/impl/v0`](r/moul/x/upgrade/schema/impl/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/schema/impl/v0) | — |
 | [`r/moul/x/upgrade/schema/impl/v1`](r/moul/x/upgrade/schema/impl/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/schema/impl/v1) | — |
-| [`r/moul/x/upgrade/selfreg/facade/v0`](r/moul/x/upgrade/selfreg/facade) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/selfreg/facade/v0) | — |
+| [`r/moul/x/upgrade/selfreg/facade/v0`](r/moul/x/upgrade/selfreg/facade) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/selfreg/facade/v0) | [✅](https://gno.land/r/moul/x/upgrade/selfreg/facade/v0) | — |
 | [`r/moul/x/upgrade/selfreg/impl/v0`](r/moul/x/upgrade/selfreg/impl/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/selfreg/impl/v0) | — |
 | [`r/moul/x/upgrade/selfreg/impl/v1`](r/moul/x/upgrade/selfreg/impl/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/selfreg/impl/v1) | — |
-| [`r/moul/x/upgrade/store/logic/v0`](r/moul/x/upgrade/store/logic/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/store/logic/v0) | — |
-| [`r/moul/x/upgrade/store/logic/v1`](r/moul/x/upgrade/store/logic/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/store/logic/v1) | — |
-| [`r/moul/x/upgrade/store/root/v0`](r/moul/x/upgrade/store/root) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/store/root/v0) | — |
-| [`r/moul/x/upgrade/wrap/v0`](r/moul/x/upgrade/wrap/gen0) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/wrap/v0) | — |
-| [`r/moul/x/upgrade/wrap/v1`](r/moul/x/upgrade/wrap/gen1) 🏛️ | — | [✅](https://gno.land/r/moul/x/upgrade/wrap/v1) | — |
-| [`r/moul/x/vm/bfdemo/v0`](r/moul/x/vm/bfdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/vm/bfdemo/v0) | — |
-| [`r/moul/x/vm/riscvdemo/v0`](r/moul/x/vm/riscvdemo) 🏛️ | — | [✅](https://gno.land/r/moul/x/vm/riscvdemo/v0) | — |
-| [`r/moul/x/wesh/v0`](r/moul/x/wesh) 🏛️ | — | [✅](https://gno.land/r/moul/x/wesh/v0) | — |
-| [`r/moul/x/wiki/v0`](r/moul/x/wiki) 🏛️ | — | [✅](https://gno.land/r/moul/x/wiki/v0) | — |
+| [`r/moul/x/upgrade/store/logic/v0`](r/moul/x/upgrade/store/logic/gen0) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/store/logic/v0) | [✅](https://gno.land/r/moul/x/upgrade/store/logic/v0) | — |
+| [`r/moul/x/upgrade/store/logic/v1`](r/moul/x/upgrade/store/logic/gen1) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/store/logic/v1) | [✅](https://gno.land/r/moul/x/upgrade/store/logic/v1) | — |
+| [`r/moul/x/upgrade/store/root/v0`](r/moul/x/upgrade/store/root) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/store/root/v0) | [✅](https://gno.land/r/moul/x/upgrade/store/root/v0) | — |
+| [`r/moul/x/upgrade/wrap/v0`](r/moul/x/upgrade/wrap/gen0) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/wrap/v0) | [✅](https://gno.land/r/moul/x/upgrade/wrap/v0) | — |
+| [`r/moul/x/upgrade/wrap/v1`](r/moul/x/upgrade/wrap/gen1) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/upgrade/wrap/v1) | [✅](https://gno.land/r/moul/x/upgrade/wrap/v1) | — |
+| [`r/moul/x/vm/bfdemo/v0`](r/moul/x/vm/bfdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/vm/bfdemo/v0) | [✅](https://gno.land/r/moul/x/vm/bfdemo/v0) | — |
+| [`r/moul/x/vm/riscvdemo/v0`](r/moul/x/vm/riscvdemo) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/vm/riscvdemo/v0) | [✅](https://gno.land/r/moul/x/vm/riscvdemo/v0) | — |
+| [`r/moul/x/wesh/v0`](r/moul/x/wesh) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/wesh/v0) | [✅](https://gno.land/r/moul/x/wesh/v0) | — |
+| [`r/moul/x/wiki/v0`](r/moul/x/wiki) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/wiki/v0) | [✅](https://gno.land/r/moul/x/wiki/v0) | — |
 | [`r/moul/zones/v0`](r/moul/zones) 🏛️ | — | [✅](https://gno.land/r/moul/zones/v0) | — |
 
 _📦 pkg · 🏛️ realm · 🚧 draft · 🧊 superseded (no directory; pinned in `gnomod.lock`, still built)._
