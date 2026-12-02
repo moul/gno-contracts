@@ -63,11 +63,11 @@ The oracle decrypts the salt and tests the organizer’s accepted strings agains
 
 Part of **[moul/gno-contracts](https://github.com/moul/gno-contracts)** — moul's versioned gno.land contracts. See the repository for the full catalog, build/test tooling, and usage.
 
-**On mainnet:** [![deployment status](https://gnoscope.com/_badges/shield/status/r/moul/advent/v0?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v0) [![transactions](https://gnoscope.com/_badges/shield/txs/r/moul/advent/v0?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v0) [![unique callers](https://gnoscope.com/_badges/shield/users/r/moul/advent/v0?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v0) [![deployed revision](https://gnoscope.com/_badges/shield/version/r/moul/advent/v0?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v0)
+**On mainnet:** [![deployment status](https://gnoscope.com/_badges/shield/status/r/moul/advent/v1?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v1) [![transactions](https://gnoscope.com/_badges/shield/txs/r/moul/advent/v1?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v1) [![unique callers](https://gnoscope.com/_badges/shield/users/r/moul/advent/v1?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v1) [![deployed revision](https://gnoscope.com/_badges/shield/version/r/moul/advent/v1?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v1)
 
 **Dependency graph:**
 
-![gno.land/r/moul/advent/v0 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/r/moul/advent/v0/deps.png)
+![gno.land/r/moul/advent/v1 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/r/moul/advent/v1/deps.png)
 
 > ⚠️ **Disclaimer:** provided as-is, without warranty; not security-audited. Full disclaimer: [DISCLAIMER](https://github.com/moul/gno-contracts/blob/main/DISCLAIMER.md).
 

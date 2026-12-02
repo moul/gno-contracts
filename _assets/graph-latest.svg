@@ -1497,33 +1497,33 @@
 <polygon fill="none" stroke="black" points="1396.75,-436 1195.5,-436 1195.5,-400 1396.75,-400 1396.75,-436"/>
 <text xml:space="preserve" text-anchor="middle" x="1296.12" y="-413.32" font-family="sans-serif" font-size="14.00">gno.land/r/gnoswap/staker</text>
 </g>
-<!-- gno.land/r/moul/advent/v0 -->
+<!-- gno.land/r/moul/advent/v1 -->
 <g id="node138" class="node">
-<title>gno.land/r/moul/advent/v0</title>
+<title>gno.land/r/moul/advent/v1</title>
 <polygon fill="#cfe2ff" stroke="black" points="1014,-5740 813.5,-5740 813.5,-5704 1014,-5704 1014,-5740"/>
-<text xml:space="preserve" text-anchor="middle" x="913.75" y="-5717.32" font-family="sans-serif" font-size="14.00">gno.land/r/moul/advent/v0</text>
+<text xml:space="preserve" text-anchor="middle" x="913.75" y="-5717.32" font-family="sans-serif" font-size="14.00">gno.land/r/moul/advent/v1</text>
 </g>
-<!-- gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/kit/tally/v0 -->
+<!-- gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/kit/tally/v0 -->
 <g id="edge112" class="edge">
-<title>gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/kit/tally/v0</title>
+<title>gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/kit/tally/v0</title>
 <path fill="none" stroke="black" d="M1014.3,-5738.71C1042.16,-5748.28 1069.66,-5763.33 1087.5,-5787 1147.08,-5866.05 1093.74,-6136.59 1123.5,-6231 1157.14,-6337.7 1235.21,-6447.21 1273.36,-6496.74"/>
 <polygon fill="black" stroke="black" points="1270.38,-6498.61 1279.29,-6504.35 1275.91,-6494.31 1270.38,-6498.61"/>
 </g>
-<!-- gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/kit/ui/v0 -->
+<!-- gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/kit/ui/v0 -->
 <g id="edge113" class="edge">
-<title>gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/kit/ui/v0</title>
+<title>gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/kit/ui/v0</title>
 <path fill="none" stroke="black" d="M942.84,-5703.51C983.62,-5674.8 1057.59,-5615.22 1087.5,-5543 1130.62,-5438.89 1049.52,-3599.99 1123.5,-3515 1140.23,-3495.78 1164.62,-3486.3 1189.78,-3482.23"/>
 <polygon fill="black" stroke="black" points="1190.02,-3485.73 1199.48,-3480.97 1189.11,-3478.79 1190.02,-3485.73"/>
 </g>
-<!-- gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/realmpath/v0 -->
+<!-- gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/realmpath/v0 -->
 <g id="edge114" class="edge">
-<title>gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/moul/realmpath/v0</title>
+<title>gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/moul/realmpath/v0</title>
 <path fill="none" stroke="black" d="M1014.5,-5738.08C1042.53,-5747.62 1070.09,-5762.81 1087.5,-5787 1151.15,-5875.44 1051.18,-6685.5 1123.5,-6767 1136.3,-6781.43 1153.42,-6790.33 1171.89,-6795.57"/>
 <polygon fill="black" stroke="black" points="1170.89,-6798.93 1181.43,-6797.89 1172.54,-6792.13 1170.89,-6798.93"/>
 </g>
-<!-- gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/nt/bptree/v0 -->
+<!-- gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/nt/bptree/v0 -->
 <g id="edge115" class="edge">
-<title>gno.land/r/moul/advent/v0&#45;&gt;gno.land/p/nt/bptree/v0</title>
+<title>gno.land/r/moul/advent/v1&#45;&gt;gno.land/p/nt/bptree/v0</title>
 <path fill="none" stroke="black" d="M1013.52,-5703.62C1042.04,-5693.29 1070.13,-5677.17 1087.5,-5652 1138.19,-5578.55 1060,-4108.71 1123.5,-4046 1243.6,-3927.41 1467.81,-3982.99 1573.93,-4018.86"/>
 <polygon fill="black" stroke="black" points="1572.72,-4022.14 1583.32,-4022.09 1575,-4015.53 1572.72,-4022.14"/>
 </g>
