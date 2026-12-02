@@ -1,3 +1,10 @@
 module = "gno.land/r/moul/wrapping/v0"
 gno = "0.9"
 private = true
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/wrapping/v0"
+  url = "https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/wrapping/v0"
+  revision = "92039b68a1cc8ed82421bd6f47a4e46abac53cfc"
+  at = "2026-12-02T10:37:53Z"
