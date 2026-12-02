@@ -37,6 +37,7 @@ let loading = true;
 let sending = false;
 let activityKey = "";
 let gridKey = "";
+let displayedClue = "";
 let refreshId = 0;
 let manualStatus = "";
 
@@ -47,8 +48,6 @@ if (net !== "onyx") {
 $("network").textContent = { onyx: "Onyx testnet", "moul-dev": "Moul’s GnoDev · beta", local: "Local GnoDev" }[net];
 $("faucet").href = net === "local" ? "https://onyx.testnets.gno.land/faucet" : cfg.web + "/faucet";
 $("faucet").textContent = net === "moul-dev" ? "Dev faucet" : "Onyx faucet";
-$("switch-network").href = net === "onyx" ? "?net=moul-dev" : "?net=onyx";
-$("switch-network").textContent = net === "onyx" ? "GnoDev beta" : "Onyx testnet";
 $("connect").addEventListener("click", () => identity.open());
 $("close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
@@ -185,14 +184,30 @@ function drawDoor() {
   if (!d) return;
   $("riddle-day").textContent = `DECEMBER ${prettyDay(d.day)}`;
   $("riddle-title").textContent = d.title;
-  $("riddle-clue").textContent = d.clue;
+  if (displayedClue !== d.clue) {
+    displayedClue = d.clue;
+    const clue = $("riddle-clue");
+    clue.replaceChildren();
+    for (const [i, line] of d.clue.split("\n").entries()) {
+      if (i) clue.append("\n");
+      if (/^https:\/\/[^\s]+$/.test(line) && URL.canParse(line)) {
+        const link = node("a", "", line);
+        link.href = line;
+        link.target = "_blank";
+        link.rel = "noopener";
+        clue.append(link);
+      } else {
+        clue.append(line);
+      }
+    }
+  }
   $("riddle-counts").textContent = `${solves(d.solves)} · ${d.submitted - d.reviewed} awaiting review`;
   const state = status(d.day);
   form.hidden = state === 3;
   $("guess-action").textContent = state === 1 ? "Replace sealed guess" : "Seal my guess";
   const firstReview = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris" }).format(new Date(d.reviewFrom * 1000));
   $("guess-status").textContent = manualStatus || ({
-    1: "Your guess is sealed. You can replace it before the oracle checks it.",
+    1: "You can replace your sealed guess until review. Each replacement starts a fresh one-hour window.",
     2: "The last seal came back cold. You can try again.",
     3: "Solved. You’re on the Nice List.",
   }[state] || `First review from ${firstReview} Paris time.`);

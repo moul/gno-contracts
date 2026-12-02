@@ -88,18 +88,42 @@ func TestCalendarWireFormat(t *testing.T) {
 	}
 }
 
-func TestNextMidnight(t *testing.T) {
-	paris, err := time.LoadLocation("Europe/Paris")
+func TestObservationWindow(t *testing.T) {
+	path := t.TempDir() + "/observed.json"
+	start := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	base := publicAttempt{id: 1, player: "player", commitment: "first"}
+	second := publicAttempt{id: 2, player: "another player", commitment: "next"}
+	state, err := loadObservations(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, day := range []time.Time{
-		time.Date(2026, 12, 31, 23, 55, 0, 0, paris),
-		time.Date(2026, 3, 29, 0, 0, 0, 0, paris),
-	} {
-		got := nextMidnight(day)
-		if got.Day() != day.AddDate(0, 0, 1).Day() || got.Hour() != 0 || got.Location() != paris {
-			t.Fatalf("next midnight after %s: %s", day, got)
-		}
+	batch := []publicAttempt{base, second}
+	if got := state.observe("test/", 0, batch, start); got != 0 {
+		t.Fatalf("new seals were immediately eligible: %d", got)
+	}
+	if err := state.save(); err != nil {
+		t.Fatal(err)
+	}
+	state, err = loadObservations(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	atCutoff := start.Add(editWindow)
+	if got := state.observe("test/", 0, batch, atCutoff.Add(-time.Nanosecond)); got != 0 {
+		t.Fatalf("review earlier than one hour: %d", got)
+	}
+	if got := state.observe("test/", 0, batch, atCutoff); got != 2 {
+		t.Fatalf("expired seals eligible: %d, want 2", got)
+	}
+	batch[0].commitment = "replacement"
+	if got := state.observe("test/", 0, batch, atCutoff); got != 0 {
+		t.Fatalf("changed seal permitted review cursor to advance: %d", got)
+	}
+	if got := state.observe("test/", 0, batch, atCutoff.Add(editWindow)); got != 2 {
+		t.Fatalf("replacement eligible after a fresh hour: %d, want 2", got)
+	}
+	state.observe("test/", 1, batch[1:], atCutoff.Add(editWindow))
+	if _, exists := state.records["test/1"]; exists {
+		t.Fatal("reviewed seal left in observation state")
 	}
 }

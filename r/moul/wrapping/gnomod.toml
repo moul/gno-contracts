@@ -1,0 +1,3 @@
+module = "gno.land/r/moul/wrapping/v0"
+gno = "0.9"
+private = true

@@ -806,6 +806,10 @@ module = "gno.land/r/moul/vesting/v0"
 source = { dir = "r/moul/vesting" }
 
 [[module]]
+module = "gno.land/r/moul/wrapping/v0"
+source = { dir = "r/moul/wrapping" }
+
+[[module]]
 module = "gno.land/r/moul/x/across/v0"
 source = { dir = "r/moul/x/across" }
 
