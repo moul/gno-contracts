@@ -4,6 +4,7 @@ import * as identity from "../lib/identity.js";
 import * as wallet from "../lib/wallet.js";
 import { sealGuess } from "./seal.js";
 import { setupDataGeeks } from "./data-geeks.js";
+import { firstSolveScores } from "./first-solves.js";
 
 const canonical = "gno.land/r/moul/advent/v1";
 const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
@@ -20,6 +21,7 @@ const net = ["moul-dev", "local"].includes(requested) ? requested : "onyx";
 const cfg = NETWORKS[net];
 const realm = net === "onyx" ? onyxRealm : canonical;
 const realmURL = cfg.web + realm.slice("gno.land".length);
+const indexer = net === "onyx" ? "https://indexer.onyx.testnets.gno.land/graphql/query" : "";
 const client = new Client(net);
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +52,7 @@ let gridKey = "";
 let displayedClue = "";
 let refreshId = 0;
 let manualStatus = "";
+let bonusBoard;
 
 $("realm-link").href = realmURL;
 if (net === "onyx") {
@@ -65,6 +68,7 @@ $("network").textContent = { onyx: "Onyx testnet", "moul-dev": "Moul’s GnoDev 
 $("faucet").href = net === "local" ? "https://onyx.testnets.gno.land/faucet" : cfg.web + "/faucet";
 $("faucet").textContent = net === "moul-dev" ? "Dev faucet" : "Onyx faucet";
 $("guess-faucet").href = $("faucet").href;
+if (indexer) $("leader-rule").textContent = "One point per solve, plus one bonus point for the earliest confirmed correct seal on each door.";
 $("connect").addEventListener("click", () => identity.open());
 $("player-address").addEventListener("click", () => identity.open({ needsAddress: true }));
 $("door-filters").addEventListener("click", (event) => {
@@ -206,21 +210,50 @@ function drawCalendar() {
   if (focused && !dialog.open) grid.querySelector(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
 }
 
-function drawLeaders(raw) {
+function drawLeaders(leaders) {
   const board = $("leaders");
-  const leaders = rows(raw);
   if (!leaders.length) {
     board.replaceChildren(node("p", "", "Nobody has thawed the scoreboard yet. Be the first."));
     return;
   }
   const who = identity.get()?.address;
-  board.replaceChildren(...leaders.map(([address, score], index) => {
+  board.replaceChildren(...leaders.map(({ address, points, solves: count, bonuses }, index) => {
     const row = node("div", "leader-row");
     const name = node("code", "", short(address) + (who === address ? " · you" : ""));
     name.title = address;
-    row.append(node("strong", "", prettyDay(index + 1)), name, node("span", "", solves(Number(score))));
+    const score = node("div", "leader-score", `${points} point${points === 1 ? "" : "s"}`);
+    if (bonuses) score.append(node("small", "", `${solves(count)} · +${bonuses} bonus`));
+    row.append(node("strong", "", prettyDay(index + 1)), name, score);
     return row;
   }));
+}
+
+function updateLeaders(raw) {
+  const baseline = rows(raw).map(([address, points]) => ({ address, points: Number(points) }));
+  const status = $("leader-status");
+  const doors = [...calendar.values()].filter(door => door.solves > 0);
+  if (!indexer || !calendarReady || !baseline.length || !doors.length) {
+    status.textContent = "";
+    drawLeaders(baseline);
+    return;
+  }
+  const key = doors.map(({ day, solves }) => `${day}:${solves}`).join(",");
+  if (bonusBoard?.key !== key) bonusBoard = { key };
+  const current = bonusBoard;
+  drawLeaders(current.scores || baseline);
+  if (current.scores || current.loading) return;
+  current.loading = true;
+  if (!current.failed) status.textContent = "Checking first solves…";
+  firstSolveScores(doors, read, realm, indexer).then(scores => {
+    if (bonusBoard !== current) return;
+    current.scores = scores;
+    status.textContent = "";
+    drawLeaders(scores);
+  }).catch(() => {
+    if (bonusBoard !== current) return;
+    current.failed = true;
+    status.textContent = "First-solve bonuses are temporarily unavailable. Showing confirmed solves.";
+  }).finally(() => { current.loading = false; });
 }
 
 async function refresh() {
@@ -244,7 +277,7 @@ async function refresh() {
   } else {
     $("chain-status").textContent = "The realm is out of reach. Retrying shortly…";
   }
-  if (leaders.status === "fulfilled") drawLeaders(leaders.value);
+  if (leaders.status === "fulfilled") updateLeaders(leaders.value);
   else $("leaders").replaceChildren(node("p", "", "The scoreboard is out of reach."));
   progressFailed = myProgress.status === "rejected";
   if (myProgress.status === "fulfilled") {

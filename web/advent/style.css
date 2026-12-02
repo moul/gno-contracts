@@ -91,6 +91,9 @@ h2 { font: 400 clamp(2.4rem, 5vw, 4.1rem)/1.05 var(--display); margin: 0; color:
 .leader-row { display: grid; grid-template-columns: 2.4rem 1fr auto; gap: .55rem; padding: .45rem 0; border-bottom: 1px solid var(--edge); align-items: center; }
 .leader-row strong { color: var(--gold); }
 .leader-row code { background: transparent; padding: 0; overflow-wrap: anywhere; color: var(--ink); }
+.leader-score { text-align: right; white-space: nowrap; }
+.leader-score small { display: block; color: var(--muted); font-size: .73rem; }
+#leader-status:empty { display: none; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.2rem; border-top: 1px solid var(--edge); padding: 1.3rem 0 2rem; }
 #network, .riddle-counts { font: 400 .8rem/1.5 var(--type); color: var(--gold); }
 
