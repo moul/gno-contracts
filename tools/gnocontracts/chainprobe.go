@@ -180,12 +180,9 @@ func netReachable(rpc string) bool {
 	return err == nil && strings.Contains(string(b), "\"result\"")
 }
 
-// chainIndex is every package path a chain holds, split by whether it is live
-// or parked behind the submission policy.
+// chainIndex holds the paths returned by the chain's live and parked listings.
 //
-// The two sets are disjoint and together cover everything the chain holds, so
-// a path in neither is absent. That is what makes reading them worth it: a
-// 288-package catalog costs two queries instead of 288, and 288 is roughly the
+// A 288-package catalog usually costs two queries instead of 288, and 288 is roughly the
 // number that gets rpc.gno.land's load balancer to answer 403 to everything
 // for the next few minutes.
 type chainIndex struct {
@@ -193,8 +190,8 @@ type chainIndex struct {
 	parked map[string]bool
 }
 
-// queryChainIndex reads vm/qpaths and vm/qinertpaths, which between them name
-// every package on the chain. Reports false if either query fails, so the
+// queryChainIndex reads vm/qpaths and vm/qinertpaths with the highest supported
+// limit. The default 1,000 omits live packages on Onyx. Reports false if either query fails, so the
 // caller can fall back to probing package by package: not every chain
 // implements them, and a wrong answer here would be wrong for the whole
 // catalog at once rather than for one row.
@@ -203,11 +200,11 @@ type chainIndex struct {
 // harmless because every lookup against this index is a full `gno.land/...`
 // package path and cannot collide with one.
 func queryChainIndex(rpc string) (chainIndex, bool) {
-	live, ok := queryPathSet(rpc, "vm/qpaths")
+	live, ok := queryPathSet(rpc, "vm/qpaths?limit=10000")
 	if !ok {
 		return chainIndex{}, false
 	}
-	parked, ok := queryPathSet(rpc, "vm/qinertpaths")
+	parked, ok := queryPathSet(rpc, "vm/qinertpaths?limit=10000")
 	if !ok {
 		return chainIndex{}, false
 	}
