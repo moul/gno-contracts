@@ -49,7 +49,7 @@ func renderCalendar() string {
 	out.WriteString("[Play Gnoël](" + play + ") · [Get test GNOT](" + faucet + ") · [🏆 Leaderboard](" + route("scores") + ")\n\n")
 	out.WriteString("## Advent calendar\n\n")
 	table := ui.NewTable("First door", "Second door", "Third door", "Fourth door", "Fifth door", "Sixth door")
-	open, solves := 0, 0
+	open, attempts, solves := 0, 0, 0
 	for week := 0; week < 4; week++ {
 		row := make([]string, 0, 6)
 		for j := 1; j <= 6; j++ {
@@ -61,12 +61,13 @@ func renderCalendar() string {
 				continue
 			}
 			open++
+			attempts += d.submitted
 			solves += d.solves
-			row = append(row, "**["+n+"]("+doorURL(day)+")** · "+solveCount(d.solves))
+			row = append(row, "**["+n+"]("+doorURL(day)+")** · "+attemptCount(d.submitted)+" · "+solveCount(d.solves))
 		}
 		table.Row(row...)
 	}
-	out.WriteString("**" + strconv.Itoa(open) + " / 24 doors open** · **" + solveCount(solves) + "**\n\n")
+	out.WriteString("**" + strconv.Itoa(open) + " / 24 doors open** · **" + attemptCount(attempts) + "** · **" + solveCount(solves) + "**\n\n")
 	out.WriteString(table.String() + "\n")
 	out.WriteString("A right guess earns one point after the oracle checks the seals. The public ledger shows each commitment and verdict.\n\n")
 	out.WriteString(renderScores())
@@ -85,7 +86,7 @@ func renderDoor(day int) string {
 	for _, line := range strings.Split(d.clue, "\n") {
 		out.WriteString("> " + ui.Inline(line) + "\n")
 	}
-	out.WriteString("\n**" + solveCount(d.solves) + "** · " + strconv.Itoa(d.submitted) + " sealed guesses · " + strconv.Itoa(d.submitted-d.reviewed) + " awaiting review\n\n")
+	out.WriteString("\n**" + attemptCount(d.submitted) + "** · " + solveCount(d.solves) + " · " + strconv.Itoa(d.submitted-d.reviewed) + " awaiting review\n\n")
 	out.WriteString("First review from **" + time.Unix(d.reviewFrom, 0).UTC().Format("2 Jan 2006, 15:04 UTC") + "**. This door stays open for late arrivals.\n\n")
 	out.WriteString("[Seal a guess](" + play + "#door-" + strconv.Itoa(day) + ") · [Get test GNOT](" + faucet + ")\n\n")
 	out.WriteString("## Public seals\n\n")
@@ -143,6 +144,13 @@ func dayNumber(day int) string {
 		return "0" + n
 	}
 	return n
+}
+
+func attemptCount(n int) string {
+	if n == 1 {
+		return "1 attempt"
+	}
+	return strconv.Itoa(n) + " attempts"
 }
 
 func solveCount(n int) string {

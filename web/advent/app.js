@@ -28,6 +28,7 @@ const read = async (expr) => parseEval(await client.eval(realm, expr));
 const prettyDay = (day) => String(day).padStart(2, "0");
 const reviewTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris", hourCycle: "h23" });
 const solves = (count) => `${count} solve${count === 1 ? "" : "s"}`;
+const attempts = (count) => `${count} attempt${count === 1 ? "" : "s"}`;
 const short = (value) => `${value.slice(0, 9)}…${value.slice(-4)}`;
 const decode = (value) => new TextDecoder().decode(Uint8Array.from(atob(value), (char) => char.charCodeAt(0)));
 const rows = (raw) => raw.trimEnd().split("\n").filter(Boolean).map((line) => line.split("\t"));
@@ -162,7 +163,7 @@ function drawPlayer() {
 function drawCalendar() {
   drawPlayer();
   const filter = progress ? doorFilter : "all";
-  const key = JSON.stringify([loading, filter, [...calendar.values()].map(({ day, solves, title }) => [day, solves, title]), progress]);
+  const key = JSON.stringify([loading, filter, [...calendar.values()].map(({ day, solves, submitted, title }) => [day, solves, submitted, title]), progress]);
   if (gridKey === key) return;
   gridKey = key;
   const grid = $("doors");
@@ -182,7 +183,7 @@ function drawCalendar() {
     if (state === 3) button.classList.add("solved");
     const ornament = node("span", `ornament${d ? "" : " lock-icon"}`, d ? ({ 1: "◇", 3: "✓" }[state] || "✷") : "");
     ornament.setAttribute("aria-hidden", "true");
-    const summary = d ? solves(d.solves) : loading ? "Checking…" : "Locked";
+    const summary = d ? `${attempts(d.submitted)} · ${solves(d.solves)}` : loading ? "Checking…" : "Locked";
     button.append(ornament, node("span", "number", prettyDay(day)), node("span", "door-stat", summary));
     const personal = d && progress ? doorStates[state] : "";
     if (personal) button.append(node("span", "door-state", personal));
@@ -236,6 +237,7 @@ async function refresh() {
       return [day, { day, submitted: Number(submitted), reviewed: Number(reviewed), solves: Number(count), reviewFrom: Number(reviewFrom), publicKey, title: decode(title), clue: decode(clue) }];
     }));
     $("open-count").textContent = `${calendar.size}/24`;
+    $("attempt-count").textContent = [...calendar.values()].reduce((sum, d) => sum + d.submitted, 0);
     $("solve-count").textContent = [...calendar.values()].reduce((sum, d) => sum + d.solves, 0);
     $("chain-status").textContent = calendar.size ? "" : "The first dispatch is still in the mail. Check back for Door 01.";
   } else {
@@ -291,7 +293,7 @@ function drawDoor() {
       }
     }
   }
-  $("riddle-counts").textContent = `${solves(d.solves)} · ${d.submitted - d.reviewed} awaiting review`;
+  $("riddle-counts").textContent = `${attempts(d.submitted)} · ${solves(d.solves)} · ${d.submitted - d.reviewed} awaiting review`;
   const state = status(d.day);
   form.hidden = state === 3;
   $("guess-action").textContent = state === 1 ? "Replace sealed guess" : "Seal my guess";
