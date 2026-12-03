@@ -1,5 +1,12 @@
 module = "gno.land/r/moul/x/plan9/dev/v2"
 gno = "0.9"
 
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/dev/v2"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/plan9/dev/v2"
+  revision = "ddd13243b4371e21fb605ca77f9f6bfd9ef3ea16"
+  at = "2026-12-02T00:17:52Z"
+
 # public: posts its own tree into r/moul/x/plan9/ns, and a private realm may
 # not persist an object it owns into another realm

@@ -1,6 +1,13 @@
 module = "gno.land/r/moul/releases/v0"
 gno = "0.9"
 
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/releases/v0"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/releases/v0"
+  revision = "faede5e5d4e0a9ba68012b1ae223d2e08b1629e7"
+  at = "2026-12-03T00:49:52Z"
+
 # public: every version of every project it lists imports it to ask "am I the
 # latest", and a private realm cannot be imported at all. The price is the one
 # AGENTS.md names: this code is frozen at the first deploy, so the API is kept
