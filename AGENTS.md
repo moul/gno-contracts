@@ -98,7 +98,9 @@ run `make deps-chain` after it.
 
 **3. A pull request carries only source**, plus `gnomod.lock` when a version changed.
 `contracts.json`, the README contracts table, per-package README footers and `_assets/`
-graphs are written on `main` by the `main` workflow after every merge and hourly. Never
+graphs are written by the `main` workflow after every merge and hourly. The last on-chain
+check timestamp is committed to `metadata`. Main receives changes to the catalog and
+documentation themselves. Never
 run `make gen` in a branch: it only creates a conflict, and CI's `guard-generated` step
 rejects a pull request that carries one. (CI does not run `make check`.)
 
@@ -110,7 +112,7 @@ r/moul/<name>/          realm     -> gno.land/r/moul/<name>/vN
 vendor/gno.land/...     vendored external deps (committed)
 tools/gnocontracts/     the maintenance CLI: go -C tools tool gnocontracts help
 tools/gnohome/          Go companion driving r/moul/home
-contracts.json          catalog, generated on main
+contracts.json          generated catalog; metadata branch also has the check timestamp
 gnomod.lock             where each version's source is (SOURCE, a PR carries it)
 gnowork.toml            workspace marker (enables local resolution)
 .gnopm/                 superseded versions, rebuilt from history (gitignored)

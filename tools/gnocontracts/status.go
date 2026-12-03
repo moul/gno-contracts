@@ -67,14 +67,17 @@ func cmdStatus(root string, args []string) error {
 			// Where this package actually is on THIS chain. Empty means the
 			// ordinary case and the canonical path is the right question.
 			probePath := c.PkgPath
-			if dp := deployedPath(root, c.Dir, net.ChainID, c.PkgPath); dp != "" {
+			if dp := deployedPath(root, c.srcDir(), net.ChainID, c.PkgPath); dp != "" {
 				probePath = dp
 				moved++
 			}
 			var state probe
 			if bulk {
 				state = idx.lookup(probePath)
-			} else {
+			}
+			// A bounded listing can omit a recorded deployment. Confirm such
+			// misses at the exact path before clearing its status.
+			if !bulk || (state == probeAbsent && probePath != c.PkgPath) {
 				// rpc.gno.land sits behind a load balancer that starts answering
 				// 403 to every request, /status included, once queries arrive fast
 				// enough. Probing a whole catalog back to back trips it: a run on

@@ -24,13 +24,19 @@ export function describe(tx) {
 // transaction is on its way (the wallet popup opens, or the visitor says they
 // pasted the gnokey command): that is when an app shows it optimistically.
 // It never fires for a dry run.
-export async function call(net, pkgPath, func, args = [], send = "", { slot, onSubmit = () => {} } = {}) {
+export async function call(net, pkgPath, func, args = [], send = "", { slot, onSubmit = () => {}, expectedAddress } = {}) {
   const cfg = NETWORKS[net];
   let id = identity.get();
+  const checkAddress = () => {
+    if (expectedAddress && id?.address !== expectedAddress) {
+      throw new Error("The signing address changed. Prepare the guess again.");
+    }
+  };
+  checkAddress();
 
   if (identity.dryRun()) {
-    if (!id) id = await identity.open();
-    if (!id) throw new Error("connect an address to dry run as");
+    if (!id?.address) id = await identity.open({ needsAddress: true });
+    if (!id?.address) throw new Error("connect an address to dry run as");
     if (send) throw new Error("a dry run cannot carry coins yet");
     const sim = await new Client(net).simulate(id.address, pkgPath, func, args);
     simview.render(slot, { func, args, caller: id.address, net, sim });
@@ -38,7 +44,10 @@ export async function call(net, pkgPath, func, args = [], send = "", { slot, onS
   }
 
   if (id?.mode !== "adena" || !adena()) {
-    const tx = await gnokey.open({ net, cfg, pkgPath, func, args, send, address: id?.address || "", key: id?.key || "" });
+    const tx = await gnokey.open({
+      net, cfg, pkgPath, func, args, send, address: id?.address || "",
+      key: id?.key || "", addressLocked: Boolean(expectedAddress),
+    });
     onSubmit();
     return tx;
   }
@@ -51,6 +60,7 @@ export async function call(net, pkgPath, func, args = [], send = "", { slot, onS
     id = { ...id, ...(await identity.connectAdena()) };
     if (id.chainId !== cfg.chainId) throw new Error(`the wallet is on ${id.chainId}, this page on ${cfg.chainId}`);
   }
+  checkAddress();
   onSubmit();
   const res = await adena().DoContract({
     messages: [{ type: "/vm.m_call", value: { caller: id.address, send, pkg_path: pkgPath, func, args } }],

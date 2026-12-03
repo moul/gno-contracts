@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c19">
+  <meta name="description" content="Twenty-four riddles, sealed guesses, and one very small VM. An on-chain advent calendar on Gno.land.">
+  <title>Gnoël · An Advent Calendar on Gno.land</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="../lib/analytics.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="./" aria-label="Gnoël home"><span class="star" aria-hidden="true">✷</span> Gnoël</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#calendar">Calendar</a>
+        <a href="#leaderboard">Leaderboard</a>
+      </nav>
+      <button class="connect" id="connect" type="button">Connect wallet</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="snow" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✧</span> A GNO.LAND ADVENT CALENDAR</p>
+        <h1 id="title">Gnoël<span>.</span></h1>
+        <p class="tagline">The North Pole, <em>one realm over.</em></p>
+        <p class="intro">Twenty-four riddles from the Gnomes. One very small VM.</p>
+        <a href="#calendar" class="button gold">Explore the calendar <span aria-hidden="true">✷</span></a>
+      </div>
+    </section>
+
+    <nav id="preview-tabs" class="preview-tabs" aria-label="Preview views" hidden>
+      <a href="#calendar" id="calendar-tab" aria-current="page">Calendar</a>
+      <a href="#data-geeks" id="geeks-tab">Data Geeks</a>
+    </nav>
+
+    <section id="calendar" class="calendar-section" aria-labelledby="calendar-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01—24 DECEMBER</p>
+          <h2 id="calendar-title">The Advent Calendar</h2>
+          <p>Pick an open door. Previous riddles stay playable.</p>
+        </div>
+        <div class="counters" aria-label="Community statistics">
+          <div><strong id="open-count">—</strong><span>Doors open</span></div>
+          <div><strong id="attempt-count">—</strong><span>Attempts</span></div>
+          <div><strong id="solve-count">—</strong><span>Community solves</span></div>
+        </div>
+      </div>
+      <p class="chain-status" id="chain-status" role="status">Reading the realm…</p>
+      <section id="player-calendar" class="player-calendar" aria-labelledby="player-title" hidden>
+        <div class="player-summary">
+          <div>
+            <h3 id="player-title">Your progress</h3>
+            <p id="player-progress" role="status"></p>
+          </div>
+          <button type="button" class="button gold" id="player-next" hidden></button>
+          <button type="button" class="button" id="player-address" hidden>Add signing address</button>
+        </div>
+        <div id="door-filters" class="door-filters" aria-label="Filter doors" role="group" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">All doors</button>
+          <button type="button" data-filter="play" aria-pressed="false">To play <span></span></button>
+          <button type="button" data-filter="pending" aria-pressed="false">Awaiting review <span></span></button>
+          <button type="button" data-filter="solved" aria-pressed="false">Solved <span></span></button>
+        </div>
+      </section>
+      <div class="door-grid" id="doors" aria-label="December doors" aria-busy="true"></div>
+      <p id="door-empty" class="muted" role="status" hidden></p>
+    </section>
+
+    <section id="data-geeks" class="calendar-section" aria-labelledby="geeks-title" hidden>
+      <div class="section-head">
+        <div>
+          <h2 id="geeks-title">Data Geeks</h2>
+          <p>GnoDev activity, from the public ledger.</p>
+        </div>
+      </div>
+      <dl class="geek-stats" id="geek-stats">
+        <div><dt>Participants</dt><dd id="geek-players">—</dd></div>
+        <div><dt>Guesses</dt><dd id="geek-guesses">—</dd></div>
+        <div><dt>Correct</dt><dd id="geek-correct">—</dd></div>
+        <div><dt>Incorrect</dt><dd id="geek-incorrect">—</dd></div>
+        <div><dt>Awaiting review</dt><dd id="geek-pending">—</dd></div>
+      </dl>
+      <p id="geek-progress" class="muted" role="status"></p>
+      <div class="geek-table" tabindex="0" role="region" aria-label="Door statistics">
+        <table>
+          <thead><tr><th scope="col">Door</th><th scope="col">Guesses</th><th scope="col">Correct</th><th scope="col">Incorrect</th><th scope="col">Pending</th></tr></thead>
+          <tbody id="geek-doors"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="leaderboard" aria-labelledby="board-title">
+      <div>
+        <p class="eyebrow">THE LEADERBOARD</p>
+        <h2 id="board-title">The Nice List</h2>
+        <p id="leader-rule">One point per solved riddle.</p>
+        <p>The oracle checks every open door every 15 minutes. Each door has an on-chain review time, and each new or replaced seal gets at least an hour before review.</p>
+        <p id="leader-status" role="status"></p>
+      </div>
+      <div id="leaders" class="leader-rows"><p>Reading the scoreboard…</p></div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <a class="wordmark" href="./"><span class="star" aria-hidden="true">✷</span> Gnoël</a>
+    <nav aria-label="Network and project">
+      <span id="network">Onyx testnet</span>
+      <a id="realm-link" target="_blank" rel="noopener">GnoWeb</a>
+      <a id="gnoscope-link" target="_blank" rel="noopener" hidden>GnoScope</a>
+      <a id="faucet" href="https://onyx.testnets.gno.land/faucet" target="_blank" rel="noopener">Onyx faucet</a>
+      <a href="../">moul's gno contracts</a>
+    </nav>
+  </footer>
+
+  <dialog class="door-dialog" id="door-dialog" aria-labelledby="riddle-title">
+    <div class="dialog-body">
+      <button type="button" class="close" id="close" aria-label="Close puzzle">×</button>
+      <p class="eyebrow" id="riddle-day"></p>
+      <h2 id="riddle-title"></h2>
+      <div id="riddle-clue"></div>
+      <p class="riddle-counts" id="riddle-counts"></p>
+      <form id="guess-form">
+        <label for="guess">Your guess</label>
+        <input id="guess" type="password" maxlength="1024" placeholder="Type your answer" autocomplete="off" spellcheck="false" required>
+        <p class="form-help">Case matters. Your guess is sealed on this device. <a id="guess-faucet" target="_blank" rel="noopener">Get test GNOT</a></p>
+        <button class="button gold" type="submit" id="submit-guess"><span id="guess-action">Seal my guess</span> <span aria-hidden="true">✷</span></button>
+      </form>
+      <p role="status" id="guess-status"></p>
+      <div id="sim"></div>
+      <details id="public-activity">
+        <summary>Public seals</summary>
+        <ol id="seal-list"></ol>
+      </details>
+      <a id="door-realm" target="_blank" rel="noopener">View this door on GnoWeb</a>
+    </div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

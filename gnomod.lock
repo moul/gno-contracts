@@ -629,6 +629,20 @@ module = "gno.land/p/moul/zones/v0"
 source = { dir = "p/moul/zones" }
 
 [[module]]
+module = "gno.land/r/moul/advent/v0"
+source = { commit = "02a3d6ed89523a6cfe9e47cd7fb9f3e3c4f2fc8a", dir = "r/moul/advent" }
+hash = "h1:XxEpfiMcAudfLasSeGWaUO9KMdiDRPvXCOPos6FD6Kk="
+
+[[module]]
+module = "gno.land/r/moul/advent/v1"
+source = { commit = "fe1b26fdd1b05327bbd5a2ceb2286bec00656fee", dir = "r/moul/advent" }
+hash = "h1:VRcuZ5qLdYnlcN685Gfclaa2VO2YJJm2z1KQA6Um294="
+
+[[module]]
+module = "gno.land/r/moul/advent/v2"
+source = { dir = "r/moul/advent" }
+
+[[module]]
 module = "gno.land/r/moul/agents/capwallet/v0"
 source = { dir = "r/moul/agents/capwallet" }
 
@@ -795,6 +809,10 @@ source = { dir = "r/moul/toolbox/usernames" }
 [[module]]
 module = "gno.land/r/moul/vesting/v0"
 source = { dir = "r/moul/vesting" }
+
+[[module]]
+module = "gno.land/r/moul/wrapping/v0"
+source = { dir = "r/moul/wrapping" }
 
 [[module]]
 module = "gno.land/r/moul/x/across/v0"

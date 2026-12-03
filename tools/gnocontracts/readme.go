@@ -79,17 +79,23 @@ func renderTable(m *Manifest) string {
 	if len(m.Contracts) == 0 {
 		return "_No contracts yet._\n"
 	}
-	var b strings.Builder
-	// header: Package, then one column per network, then Monorepo + Deps.
-	b.WriteString("| Package |")
+	var networks []Network
 	for _, n := range m.Networks {
+		if n.Name != "staging" {
+			networks = append(networks, n)
+		}
+	}
+	var b strings.Builder
+	// Package, then one column per public network, then Monorepo.
+	b.WriteString("| Package |")
+	for _, n := range networks {
 		b.WriteString(" " + n.Name + " |")
 	}
-	b.WriteString(" Monorepo | Deps |\n|---|")
-	for range m.Networks {
+	b.WriteString(" Monorepo |\n|---|")
+	for range networks {
 		b.WriteString("---|")
 	}
-	b.WriteString("---|---|\n")
+	b.WriteString("---|\n")
 	// rows
 	for _, c := range m.Contracts {
 		// Package column: path without the gno.land/ prefix, linked to the
@@ -113,10 +119,10 @@ func renderTable(m *Manifest) string {
 			name += " 🧊"
 		}
 		b.WriteString("| " + name + " |")
-		for _, n := range m.Networks {
+		for _, n := range networks {
 			b.WriteString(" " + publishedCell(n, c) + " |")
 		}
-		b.WriteString(" " + monorepoLink(c.Upstream, c.UpstreamMatch) + " | " + depBadge(c.Deps) + " |\n")
+		b.WriteString(" " + monorepoLink(c.Upstream, c.UpstreamMatch) + " |\n")
 	}
 	legend := "\n_📦 pkg · 🏛️ realm · 🚧 draft"
 	// The 💤 marker only earns a legend entry when something actually carries
@@ -138,9 +144,7 @@ func renderTable(m *Manifest) string {
 	}
 	b.WriteString(legend + "._\n")
 	b.WriteString("\n_Monorepo `src` vs our copy: 🟰 identical · ≈ identical `.gno` (meta differs) · 〜 identical `.gno` except tests · ✂️ `.gno` drifted._\n")
-	if m.StatusCheckedAt != "" {
-		b.WriteString("\n_On-chain status last checked: " + m.StatusCheckedAt + " (✅ = published from this repo, 🗄️ = the monorepo's copy at the same path, ⏳ = sent and queued behind the chain's code-submission policy, not yet live)._\n")
-	}
+	b.WriteString("\n_Deployment status: ✅ published from this repo · 🗄️ published from the monorepo · ⏳ queued for approval. The last check time is in the [catalog metadata](" + repoURL + "/blob/metadata/contracts.json)._\n")
 	return b.String()
 }
 
@@ -173,13 +177,6 @@ func monorepoLink(upstream, match string) string {
 	return link
 }
 
-func depBadge(deps []string) string {
-	if len(deps) == 0 {
-		return "—"
-	}
-	return fmt.Sprintf("%d", len(deps))
-}
-
 func publishedBadge(p Pub) string {
 	if !p.Uploaded {
 		// Parked is not live, but it is not nothing either: the bytes are on
@@ -208,11 +205,14 @@ func publishedCell(n Network, c Contract) string {
 	if !p.Uploaded {
 		return badge
 	}
-	path := gnowebPath(c.PkgPath)
-	if p.Which == "monorepo" && c.Upstream != "" {
-		path = gnowebPath(c.Upstream)
+	path := p.Path
+	if path == "" {
+		path = c.PkgPath
+		if p.Which == "monorepo" && c.Upstream != "" {
+			path = c.Upstream
+		}
 	}
-	return "[" + badge + "](" + webBase(n) + path + ")"
+	return "[" + badge + "](" + webBase(n) + gnowebPath(path) + ")"
 }
 
 // webBase returns the gnoweb base URL for a network, derived from its RPC: the

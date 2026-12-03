@@ -10,8 +10,8 @@ Published at <https://moul.github.io/gno-contracts/>.
   always shows the address the page acts for:
   - **Adena** ([adena.app](https://adena.app), suggested when it is missing). The page
     never sets gas: the wallet simulates the call and shows the fee before signing.
-  - **An address typed by hand.** Every write opens a modal with the
-    `gnokey maketx call` to paste, prefilled with that address's key name. The page
+  - **gnokey CLI.** The Connect modal saves an address or key name on this browser. Every write opens a modal with the
+    `gnokey maketx call` to paste, prefilled with the saved identity. The page
     runs the call through `.app/simulate` (no signature needed for a call) and fills
     in the measured gas plus 30% and a fee at twice the chain's floor. It never
     prints a gas figure it did not measure.
