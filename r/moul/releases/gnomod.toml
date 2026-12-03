@@ -6,3 +6,10 @@ gno = "0.9"
 # AGENTS.md names: this code is frozen at the first deploy, so the API is kept
 # to what a version needs and nothing an owner would want to change later. The
 # state (projects, releases, statuses) stays writable; only the code is fixed.
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/releases/v0"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/releases/v0"
+  revision = "2f4d63ad0db8a483c6e6f6110cb3e357dc35b7ba"
+  at = "2026-12-03T16:17:05Z"
