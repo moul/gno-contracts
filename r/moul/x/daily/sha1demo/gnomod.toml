@@ -1,3 +1,10 @@
 module = "gno.land/r/moul/x/daily/sha1demo/v0"
 gno = "0.9"
 private = true
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/sha1demo/v0"
+  url = "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/x/daily/sha1demo/v0"
+  revision = "2f4d63ad0db8a483c6e6f6110cb3e357dc35b7ba"
+  at = "2026-12-03T04:17:06Z"
