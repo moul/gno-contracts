@@ -14,7 +14,44 @@ const b64decode = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) =
 
 import * as amino from "./amino.js";
 
-export class QueryError extends Error {}
+// QueryError is a refused query. status is set when the transport failed
+// (HTTP status, unreadable body) rather than the node answering with an error.
+export class QueryError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// RateLimitError is what an RPC answers with HTTP 429 or JSON-RPC -32000
+// "rate limit". retryAt is the epoch ms before which asking again only extends
+// the lockout; every Client on the same RPC refuses locally until then.
+export class RateLimitError extends QueryError {
+  constructor(net, retryAt) {
+    super(`${net}: rate limited until ${new Date(retryAt).toISOString()}`, 429);
+    this.retryAt = retryAt;
+  }
+}
+
+// When nothing says how long, wait this much before the next try.
+const DEFAULT_RETRY_AFTER = 300;
+const lockedUntil = new Map(); // rpc URL -> epoch ms
+
+// retryAfterSeconds reads a Retry-After header (seconds or HTTP date) or the
+// "retry after N seconds" a gno RPC puts in its error message. A browser only
+// sees the header when the RPC exposes it, so the message is the usual source.
+export function retryAfterSeconds(header, message = "") {
+  if (header) {
+    if (/^\d+$/.test(header.trim())) return Number(header);
+    const at = Date.parse(header);
+    if (!Number.isNaN(at)) return Math.max(0, Math.ceil((at - Date.now()) / 1000));
+  }
+  const m = String(message).match(/retry after (\d+)\s*s/i);
+  return m ? Number(m[1]) : DEFAULT_RETRY_AFTER;
+}
+
+// A JSON-RPC error is a rate limit when it says so: -32000 alone is any server error.
+const isRateLimit = (err) => Boolean(err) && /rate limit/i.test(`${err.message || ""} ${err.data || ""}`);
 
 // The probe ceiling a sizing transaction carries. Simulation reports what the
 // call really used; a ceiling below that returns out-of-gas, not a smaller number.
@@ -26,14 +63,39 @@ export class Client {
     this.cfg = NETWORKS[net];
   }
 
-  async abci(path, data) {
+  // retryAt is when this client's RPC accepts calls again; 0 when it does now.
+  get retryAt() {
+    const at = lockedUntil.get(this.cfg.rpc) || 0;
+    return at > Date.now() ? at : 0;
+  }
+
+  lockout(seconds) {
+    const at = Date.now() + seconds * 1000;
+    lockedUntil.set(this.cfg.rpc, Math.max(at, lockedUntil.get(this.cfg.rpc) || 0));
+    return new RateLimitError(this.net, lockedUntil.get(this.cfg.rpc));
+  }
+
+  // post sends one JSON-RPC abci_query and returns the parsed body, turning a
+  // rate limit into a RateLimitError. A locked-out RPC is not asked at all.
+  async post(path, data) {
+    if (this.retryAt) throw new RateLimitError(this.net, this.retryAt);
     const res = await fetch(this.cfg.rpc, {
       method: "POST",
       headers: { "Content-Type": this.cfg.contentType || "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: b64encode(data) } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data } }),
     });
-    if (!res.ok) throw new QueryError(`${this.net}: HTTP ${res.status}`);
-    const body = await res.json();
+    let body;
+    try { body = await res.json(); } catch { body = null; }
+    if (res.status === 429 || isRateLimit(body?.error)) {
+      throw this.lockout(retryAfterSeconds(res.headers?.get?.("retry-after"), `${body?.error?.message || ""} ${body?.error?.data || ""}`));
+    }
+    if (!res.ok) throw new QueryError(`${this.net}: HTTP ${res.status}`, res.status);
+    if (!body) throw new QueryError(`${this.net}: unreadable answer`, res.status);
+    return body;
+  }
+
+  async abci(path, data) {
+    const body = await this.post(path, b64encode(data));
     if (body.error) throw new QueryError(body.error.data || body.error.message);
     const base = body.result.response.ResponseBase;
     if (base.Error) throw new QueryError(firstLine(base.Log) || base.Error["@type"]);
@@ -51,12 +113,7 @@ export class Client {
       signatures: [],
     });
     const txb = new Uint8Array([...body, 0x1a, 0x00]); // field 3, one empty Signature
-    const res = await fetch(this.cfg.rpc, {
-      method: "POST",
-      headers: { "Content-Type": this.cfg.contentType || "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: ".app/simulate", data: btoa(String.fromCharCode(...txb)) } }),
-    });
-    const r = (await res.json()).result?.response;
+    const r = (await this.post(".app/simulate", btoa(String.fromCharCode(...txb)))).result?.response;
     if (!r) throw new QueryError("simulate: no answer");
     if (r.ResponseBase.Error) throw new QueryError(firstLine(r.ResponseBase.Log) || r.ResponseBase.Error["@type"]);
     // Value is amino binary of the result: 1=ResponseBase{1=Error,2=Data,3=Events,4=Log}, 2=GasWanted, 3=GasUsed.
