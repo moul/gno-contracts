@@ -760,6 +760,41 @@ charset-checked word), say so in the file and mean it:
 // untrusted-render: every stored word is checked against the a-z charset at write time
 ```
 
+**Escape at every write, not once per realm.** The guard is realm-granular: one `ui.*` or
+`sanitize.*` call anywhere clears the whole realm. An outside build escaped a title and
+wrote the brief stored beside it raw, one line lower, and passed. A field of a struct that
+another realm handed you is caller text as well, even though it never arrived as a `string`
+parameter.
+
+```gno
+// Bad: the sibling field is raw, and the escape on the line above satisfies the guard.
+out += "## " + ui.Inline(info.Title) + "\n\n" + info.Brief + "\n"
+
+// Good: every caller field is escaped on the line that writes it.
+out += "## " + ui.Inline(info.Title) + "\n\n" + ui.Inline(info.Brief) + "\n"
+```
+
+**An empty check is not `TrimSpace`.** `strings.TrimSpace` does not strip zero-width or bidi
+runes, so a title of two U+200B passes, gets stored, and renders as an empty link in the
+index. A hand-written "printable" check that bans the control ranges and forgets
+`unicode.Cf` fails the same way. Strip first, then test, and cap the length while you are
+there, because a title with no cap is a page anybody can stretch:
+
+```gno
+// Bad: "\u200b\u200b" is not empty to TrimSpace.
+if strings.TrimSpace(title) == "" {
+	panic("empty title")
+}
+
+// Good: what renders as nothing counts as nothing (chain/markdown), and the length is bounded.
+if len(title) > maxTitle || strings.TrimSpace(markdown.StripBidiAndZeroWidth(title)) == "" {
+	panic("title is empty or too long")
+}
+```
+
+[`x/social/patron`](./p/moul/x/social/patron) has this exact line, and its
+`zerowidth_test.gno` pins it.
+
 ### 3.4 Routing `Render` is `realmpath`
 
 The `path` argument carries both a path and a query string, and parsing it by hand is how
@@ -798,6 +833,29 @@ a store-backed realm usually does not need the pager at all. Reach for
 [`p/moul/pageable`](./p/moul/pageable) when the source is something else.
 
 **Do not paginate a map.** §2.4: it is O(n) per page and 2.1M gas at n=10,000.
+
+**A hand-parsed page number is bounded where it is parsed.** `?page=` comes from whoever
+typed the URL, and `(page-1)*size` at the integer limit wraps negative. Refusing it at the
+parse site is shorter than guarding the multiply, and the arithmetic below never sees a bad
+value:
+
+```gno
+// Bad: ?page=9223372036854775807 wraps start negative.
+page, _ := strconv.Atoi(req.Query.Get("page"))
+start := (page - 1) * size
+
+// Good: out of range is refused before any arithmetic.
+page, err := strconv.Atoi(req.Query.Get("page"))
+if err != nil || page < 1 || page > maxPages {
+	return "page out of range"
+}
+start := (page - 1) * size
+```
+
+`gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
+lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
+`//gnovet:ignore page-offset-overflow <where the bound is>`; four of the five hits it made
+on outside code were already bounded this way.
 
 ### 3.6 A button is `ui.Action`
 
@@ -871,6 +929,24 @@ func Render(path string) string {
 other thing: [`p/moul/printfdebugging`](./p/moul/printfdebugging), which prints in a colour
 you cannot miss in a wall of test output and is, per its own first line, "a joke... or not".
 
+### 3.10 Another realm's `Render` is not an API
+
+`Render` is markdown for a human, and its author reshapes it whenever the page needs it.
+A realm that settles money by scraping it settles wrong the day a heading moves, and
+nothing fails at compile time to warn either side. Seen in an outside build that settled
+markets by parsing a governance realm's page.
+
+```gno
+// Bad: a wording change upstream silently flips every settlement.
+accepted := strings.Contains(dao.Render("proposals/7"), "**Status:** Accepted")
+
+// Good: a typed read that the other realm exports, and has to version to break.
+accepted := dao.StatusOf(7) == dao.StatusAccepted
+```
+
+If the read you need is not exported, the missing API is the finding. Ask for it, or do not
+build on that realm yet.
+
 ---
 
 ## 4. Money
@@ -919,6 +995,40 @@ closure. But **a realm called by another realm cannot forward the envelope, and
 `maketx run` cannot reach a payable function at all.** Design the paid entry point to be
 called directly by a user, or do not make it payable.
 
+**`runtime.AssertOriginCall()` is the one-line form of that guard** (`chain/runtime`): it
+panics unless the frame was entered by a `MsgCall` from a user. One outside build put it
+first in every payable entry, with a comment saying why, which is shorter than the
+`IsUserCall` pair. `gnovet`'s `origin-send-unguarded` and the `payment_user_call` audit
+pattern do not recognise it yet, so expect them to flag the guarded function anyway.
+
+**A call that takes no payment does not need to refuse coins, as long as it never reads
+the envelope.** gno master rejects a `MsgCall` whose `-send` no executing code read, and
+discards the credit with the message (`ErrUnobservedSend`, `gno.land/pkg/sdk/vm/keeper.go`,
+on master since at least 2026-11-04). So an entry that ignores the envelope cannot strand
+coins there. The trap is an entry that **reads it and then ignores it**: a shared helper that
+reads `OriginSend` for a log line or a "paid" flag counts as observing, and the coins stay.
+
+```gno
+// Bad: the helper reads the envelope on every entry, so coins attached to Cancel are kept.
+func Cancel(cur realm, id uint64) {
+	logCall("cancel", envelope.All())
+	...
+}
+
+// Good: refuse it by name, or do not touch it at all and let the VM refuse it.
+func Cancel(cur realm, id uint64) {
+	if !envelope.IsEmpty() {
+		panic("Cancel takes no coins: drop -send")
+	}
+	...
+}
+```
+
+**Check the chain before calling "attached coins are trapped" a flaw.** A chain running a
+node from before the check strands them, and master does not. A review of outside builds
+flagged three for this without checking whether the entry reads the envelope; where it does
+not, master refuses the call and the finding is wrong.
+
 ### 4.3 Paying out is a pull, never a push
 
 A realm that loops over recipients and sends to each one fails entirely when one of them
@@ -928,6 +1038,20 @@ Credit a ledger, let each payee withdraw their own:
 [`x/daily/pullpayment`](./p/moul/x/daily/pullpayment) is the pattern with the reentrancy
 already handled (`Withdraw` zeroes the balance before it returns the amount) and the
 overflow guards already written.
+
+**A refund goes back to whoever paid.** A pot that several people fund and one person
+opened has several payers. Refunding the balance to the opener hands them everyone else's
+contribution, which one outside build did:
+
+```gno
+// Bad: the opener withdraws the donations of everybody else.
+owed[pot.opener] += pot.total
+
+// Good: the pot books each payment against its payer, and the refund replays that book.
+for payer, amount := range pot.paid {   // order does not matter for a credit
+	owed[payer] += amount
+}
+```
 
 ### 4.4 Formatting an amount
 
@@ -1201,6 +1325,59 @@ When the outcome has value, make the participants commit first and reveal after:
 [`x/daily/commitreveal`](./p/moul/x/daily/commitreveal), whose `MinSaltLen` exists because
 a commitment without enough salt is a one-line brute force.
 
+**Commit and reveal still leaks a choice: not revealing.** Whoever reveals last sees every
+other secret first, and addresses are free. A participant holding k tickets can withhold
+any subset of their reveals and pick the best of 2^k seeds. One outside raffle claimed in
+its security notes that nobody could steer the draw, and this is how somebody could.
+
+```gno
+// Bad: a ticket that stays silent just drops out of the seed, at no cost.
+for _, t := range tickets {
+	if t.revealed {
+		seed = mix(seed, t.secret)
+	}
+}
+
+// Good: every commitment carries a bond, and silence forfeits it, so each withheld
+// reveal costs the bond. Size the bond against what steering the draw is worth.
+for _, t := range tickets {
+	if !t.revealed {
+		forfeit(t.bond)
+		continue
+	}
+	seed = mix(seed, t.secret)
+}
+```
+
+A bond prices the choice; it does not remove it. When nobody may steer the draw at all,
+the seed has to come from outside the participants.
+
+### 6.4 Every transition checks the state it leaves
+
+A cancel, retire or refund path is written after the happy path and tested less. It has to
+check the same status and the same deadline the forward path does, or it acts on a record
+that has already expired, settled or been retired. Outside builds shipped a `Cancel` that
+accepts an expired mandate and a `Retire` with no status check at all.
+
+```gno
+// Bad: only the owner is checked, so an expired or already-settled record can be cancelled.
+func Cancel(cur realm, id uint64) {
+	m := mustGet(id)
+	mustOwn(cur, m)
+	m.status = cancelled
+}
+
+// Good: the transition names the one state it may start from.
+func Cancel(cur realm, id uint64) {
+	m := mustGet(id)
+	mustOwn(cur, m)
+	if m.status != active || runtime.ChainHeight() >= m.expiry {
+		panic(ufmt.Sprintf("mandate #%d is not active", id))
+	}
+	m.status = cancelled
+}
+```
+
 ---
 
 ## 7. Errors, panics and aborts
@@ -1222,6 +1399,24 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   `uassert.PanicsContains` reports `recover: unsupported type` and reads nothing. Anything
   panicking with a value derived from an `address` or a `chain.Coin` denom has that shape;
   catch it with a hand-written `recover()` carrying a `case address:` arm.
+- **A callback that always fails must not be able to hold a queue.** Because a crossing
+  panic cannot be recovered, a keeper that runs "the job at the head" aborts its whole
+  transaction when that job's callback panics, cursor advance included. The head never
+  moves, and every job behind it waits forever. An outside keeper registry was reported
+  with this shape; it was not reproduced, but the mechanism is the `recover()` rule above.
+
+  ```gno
+  // Bad: one broken callback blocks every job queued behind it.
+  func RunDue(cur realm) {
+  	j := queue.Head()
+  	j.callback(cross)
+  	queue.Pop()
+  }
+
+  // Good: the keeper names the job, so a failure costs only that job, and a stuck job has a way out.
+  func Run(cur realm, id uint64) { ... }
+  func Skip(cur realm, id uint64) { ... } // owner, or anyone once the job is overdue by N blocks
+  ```
 
 ---
 
@@ -1278,6 +1473,31 @@ must reset what it renders first; and **the bank does not carry over between tes
 though realm state does**, so a realm's own view and the chain's can be made to disagree by
 nothing more than a test boundary. Assert balances in the test that created them, and
 assert deltas rather than totals.
+
+**A sentence on a page is a claim, and a claim needs the test that fails when it is
+false.** "The rule cannot change once locked", "nobody can steer the draw", "the operator
+cannot redirect funds", a doc comment saying `Render` summarises every poll: outside builds
+shipped each of these, and in each the code did not keep it (one `Render` returned a
+constant string). `make guard-render` passes a test that only calls `Render`, so the
+assertion is yours to write:
+
+```gno
+// Bad: proves Render runs, not that it shows what its comment promises.
+func TestRender(t *testing.T) {
+	Render("")
+}
+
+// Good: create the state the page claims to summarise, then find it on the page.
+func TestRenderListsPolls(t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	NewPoll(cross, "lunch?")
+	uassert.True(t, strings.Contains(Render(""), "lunch?"))
+}
+```
+
+The best outside builds went one step further: a design note that maps **each threat to the
+test that covers it**, and a README that lists invariants instead of features. A threat
+with no test beside it in that list is the next thing to write.
 
 ---
 

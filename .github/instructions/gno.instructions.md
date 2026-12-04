@@ -36,7 +36,14 @@ In priority order. Each item is a real defect class, not a preference.
 - `OriginSend()` read without an `IsUserCall()` guard. `NewBanker` requires
   `rlm.Previous().IsUserCall()`, and `IsUserCall` is literally `pkgPath == ""`, so a realm
   called by another realm cannot forward the envelope and `maketx run` cannot reach a
-  payable function at all.
+  payable function at all. `runtime.AssertOriginCall()` at the top of the entry is that
+  guard too, and so is an `IsUserCall` check in every caller of the helper that reads it.
+- **Coins attached to a call that takes none are not a finding by themselves.** gno master
+  refuses a `MsgCall` whose envelope no executing code read (`ErrUnobservedSend`). It is a
+  finding when the entry reads the envelope, often through a shared helper, and then
+  neither uses nor refuses it: those coins stay in the realm.
+- **A refund paid to the wrong party.** A pot funded by several payers refunds each payer
+  their own contribution, never the whole balance to whoever opened it.
 - Integer overflow before a division. `xmath.MulDiv` refuses rather than returning a wrong
   number; a hand-rolled `a*b/c` does not.
 - **Rounding direction.** Say which way it rounds and in whose favour, or it is a finding.
@@ -88,6 +95,22 @@ In priority order. Each item is a real defect class, not a preference.
   verified record has to invalidate the review and the verification it no longer matches,
   and an edit to a terminal record (retired, rejected) must not overwrite the reason it
   became terminal. #311 had both, in four places.
+- **Escaping one field does not cover its sibling.** Every caller-derived value is escaped on
+  the line that writes it, and a field of a struct returned by another realm is caller text
+  too. `guard-untrusted-render` passes a realm with one escape call anywhere, so this one is
+  yours to read.
+- **`strings.TrimSpace(s) == ""` is not an emptiness check** for something rendered: zero-width
+  and bidi runes survive it, and a title of two U+200B lists as an empty link. Strip with
+  `markdown.StripBidiAndZeroWidth` first, ban `unicode.Cf` in a hand-written charset, and cap
+  the length.
+- **A transition that does not check the state it leaves.** A cancel, retire or refund path
+  has to check the same status and deadline as the forward path, or it acts on an expired,
+  settled or retired record.
+- **Another realm's `Render` parsed as data.** It is markdown for a human and changes
+  without a version; settlement needs a typed exported read.
+- **A claim the code does not keep**, in a rendered page, a README or a doc comment ("the
+  rule cannot change", "nobody can steer the draw"). The claim is permanent once deployed,
+  and the fix is the code or the sentence.
 - A breaking change to a published package needs a new version, not an edit. Removing or
   renaming an exported symbol, changing a signature, changing on-chain behaviour, swapping
   the backing storage.
@@ -123,7 +146,10 @@ In priority order. Each item is a real defect class, not a preference.
   Opposite rules on neighbouring methods of the same tree.
 - **`ufmt` supports no width or padding flags.** `ufmt.Sprintf("%03d", 7)` returns `"7"`,
   silently, which quietly breaks any avl key padded that way.
-- **`recover()` cannot catch a panic from a crossing call.** It is a realm abort.
+- **`recover()` cannot catch a panic from a crossing call.** It is a realm abort, so a keeper
+  that runs "the head of the queue" stalls forever on one callback that always panics.
+- **`cur` is a contextual keyword** on gno master: only the first parameter of a crossing
+  function may be named `cur`. `var cur []rune` no longer compiles.
 - **A `p/` package can neither declare nor test a crossing function.** The realm token is
   threaded as a later parameter, `func F(_ int, rlm realm, ...)`.
 - Every test starts at height **123** and timestamp **1234567890**; only realm state carries
