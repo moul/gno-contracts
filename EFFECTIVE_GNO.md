@@ -795,6 +795,17 @@ if len(title) > maxTitle || strings.TrimSpace(markdown.StripBidiAndZeroWidth(tit
 [`x/social/patron`](./p/moul/x/social/patron) has this exact line, and its
 `zerowidth_test.gno` pins it.
 
+`len(strings.TrimSpace(s)) > 0` is the same bug in the other polarity, and a lexical rule
+that looks for `== ""` does not see it. The test that settles any of these forms is a title
+of two U+200B.
+
+**A local escaper is fine, if it is complete.** A function that escapes `[ ] ( ) | *` and
+newlines before the text reaches the page does the job of `ui.Inline`, and `gnovet`'s
+`guard-untrusted-render` does not recognise it (two false fails on outside builds). Read it
+once for the missing characters (backtick, `<`, `!`, `\`, bidi runes), then either call
+`ui.Inline` instead or mark the realm with a `// untrusted-render: <what escapes it>`
+comment.
+
 ### 3.4 Routing `Render` is `realmpath`
 
 The `path` argument carries both a path and a query string, and parsing it by hand is how
@@ -855,7 +866,10 @@ start := (page - 1) * size
 `gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
 lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
 `//gnovet:ignore page-offset-overflow <where the bound is>`; four of the five hits it made
-on outside code were already bounded this way.
+on outside code were already bounded this way. Across three batches it is about 3 true of 8,
+and the discriminator is the parse site: **every true hit had only an `n >= 1` lower bound
+there and no upper one.** A page bounded at parse, or clamped before the multiply, is the
+false kind.
 
 ### 3.6 A button is `ui.Action`
 
@@ -1394,6 +1408,11 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   `cross(cur)` is a realm abort, and a `defer`/`recover()` in the caller never fires, even
   from the realm's own package. This is a language property, not a bug, and it is also why
   the assertion helper for it is `uassert.AbortsWithMessage` and not `uassert.PanicsWith`.
+- **`cur` is a contextual keyword on master.** Only the first parameter of a crossing
+  function may be named `cur`: `var cur []rune` or `for _, cur := range …` fails `gno lint`
+  there. Three of eighteen outside builds hit it. All had been deployed on v1.8, where it
+  compiles, so **the live copy keeps working and hides it**: "it is deployed" says nothing
+  about "it builds on master". Rename the variable (`c`, `cursor`).
 - **A panic can carry a non-string.** `banker.SendCoins`'s refusal panics with an `address`,
   because in gno a string concatenated with a named string type takes that type, so
   `uassert.PanicsContains` reports `recover: unsupported type` and reads nothing. Anything
@@ -1417,6 +1436,14 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   func Run(cur realm, id uint64) { ... }
   func Skip(cur realm, id uint64) { ... } // owner, or anyone once the job is overdue by N blocks
   ```
+
+**Reputation counters update at settlement, not at an intermediate step.** A streak, a win
+count or a score moved before the outcome is known is moved on rounds that then void,
+refund or expire. Write it in the same branch that pays out, and let a voided round leave it
+alone. The same family, found only by reading in outside builds: a ticket door that cannot
+tell the holder from a viewer (it checks that a ticket exists, not whose it is), and a "proof
+of skill" puzzle whose answer a solver can compute, so it proves nothing. No gate sees any
+of the three.
 
 ---
 

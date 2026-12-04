@@ -103,6 +103,13 @@ In priority order. Each item is a real defect class, not a preference.
   and bidi runes survive it, and a title of two U+200B lists as an empty link. Strip with
   `markdown.StripBidiAndZeroWidth` first, ban `unicode.Cf` in a hand-written charset, and cap
   the length.
+- **Counters that move before the outcome.** A streak, win count or score updates at
+  settlement, in the branch that pays out, not at an intermediate step: a round that voids
+  or refunds must leave it alone.
+- **A local escaper must cover `[ ] ( ) | *`, backtick, `<`, `!`, `\` and newlines**, or use
+  `ui.Inline`. `len(strings.TrimSpace(s)) > 0` is as wrong as `== ""` for zero-width runes.
+- **A page number needs an upper bound where it is parsed.** `n >= 1` alone is the shape of
+  every confirmed `(page-1)*size` overflow; a bound or clamp at the parse site is fine.
 - **A transition that does not check the state it leaves.** A cancel, retire or refund path
   has to check the same status and deadline as the forward path, or it acts on an expired,
   settled or retired record.
@@ -149,7 +156,8 @@ In priority order. Each item is a real defect class, not a preference.
 - **`recover()` cannot catch a panic from a crossing call.** It is a realm abort, so a keeper
   that runs "the head of the queue" stalls forever on one callback that always panics.
 - **`cur` is a contextual keyword** on gno master: only the first parameter of a crossing
-  function may be named `cur`. `var cur []rune` no longer compiles.
+  function may be named `cur`. `var cur []rune` no longer compiles. A realm deployed on
+  v1.8 can carry it and keep working, so being live proves nothing about master.
 - **A `p/` package can neither declare nor test a crossing function.** The realm token is
   threaded as a later parameter, `func F(_ int, rlm realm, ...)`.
 - Every test starts at height **123** and timestamp **1234567890**; only realm state carries
