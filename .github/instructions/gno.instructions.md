@@ -108,11 +108,18 @@ In priority order. Each item is a real defect class, not a preference.
   or refunds must leave it alone.
 - **A local escaper must cover `[ ] ( ) | *`, backtick, `<`, `!`, `\` and newlines**, or use
   `ui.Inline`. `len(strings.TrimSpace(s)) > 0` is as wrong as `== ""` for zero-width runes.
+- **Before failing an unescaped render, look for a validator on the write path** (`valid*`,
+  `mustValid*`): a write-time whitelist is safe and `guard-untrusted-render` cannot see it.
+- **Skip `ceil-div-overflow` on a `len(…)` or `.Size()` numerator.** A count cannot overflow.
 - **A page number needs an upper bound where it is parsed.** `n >= 1` alone is the shape of
   every confirmed `(page-1)*size` overflow; a bound or clamp at the parse site is fine.
 - **A transition that does not check the state it leaves.** A cancel, retire or refund path
   has to check the same status and deadline as the forward path, or it acts on an expired,
   settled or retired record.
+- **A terminal-state check placed before the transition** (a game that can never end),
+  **hidden items that still consume a capacity slot**, and **a repay path that dominates the
+  default path**. A test that drives the game to the end and asserts the terminal flag
+  catches the first two.
 - **Another realm's `Render` parsed as data.** It is markdown for a human and changes
   without a version; settlement needs a typed exported read.
 - **A claim the code does not keep**, in a rendered page, a README or a doc comment ("the
@@ -157,7 +164,9 @@ In priority order. Each item is a real defect class, not a preference.
   that runs "the head of the queue" stalls forever on one callback that always panics.
 - **`cur` is a contextual keyword** on gno master: only the first parameter of a crossing
   function may be named `cur`. `var cur []rune` no longer compiles. A realm deployed on
-  v1.8 can carry it and keep working, so being live proves nothing about master.
+  v1.8 can carry it and keep working, so being live proves nothing about master. Legal:
+  `func Post(cur realm, …)`. Illegal: a local named `cur` (`var cur []rune`). Do not flag the
+  first as the second.
 - **A `p/` package can neither declare nor test a crossing function.** The realm token is
   threaded as a later parameter, `func F(_ int, rlm realm, ...)`.
 - Every test starts at height **123** and timestamp **1234567890**; only realm state carries

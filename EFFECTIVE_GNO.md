@@ -804,7 +804,9 @@ newlines before the text reaches the page does the job of `ui.Inline`, and `gnov
 `guard-untrusted-render` does not recognise it (two false fails on outside builds). Read it
 once for the missing characters (backtick, `<`, `!`, `\`, bidi runes), then either call
 `ui.Inline` instead or mark the realm with a `// untrusted-render: <what escapes it>`
-comment.
+comment. Outside authors never write that comment, so when **judging**, look first for a
+validator on the write path (`valid*`, `mustValid*`): a write-time whitelist is a pass the
+guard cannot see (2 of 3 hits false in the latest batch).
 
 ### 3.4 Routing `Render` is `realmpath`
 
@@ -866,9 +868,9 @@ start := (page - 1) * size
 `gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
 lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
 `//gnovet:ignore page-offset-overflow <where the bound is>`; four of the five hits it made
-on outside code were already bounded this way. Across three batches it is about 3 true of 8,
-and the discriminator is the parse site: **every true hit had only an `n >= 1` lower bound
-there and no upper one.** A page bounded at parse, or clamped before the multiply, is the
+on outside code were already bounded this way. Across four batches it is 3 true and 4 false
+(two of the true ones came from the latest), and the discriminator is the parse site:
+**every true hit checked only `> 0` or `n >= 1` there and had no upper bound.** A page bounded at parse, or clamped before the multiply, is the
 false kind.
 
 ### 3.6 A button is `ui.Action`
@@ -1392,6 +1394,20 @@ func Cancel(cur realm, id uint64) {
 }
 ```
 
+Three more shapes no lexical rule sees, from the latest outside builds:
+
+- **A terminal-state check placed before the transition.** The "game over" test runs at the
+  top of the move, so the move that ends the game sets the flag after the check and nothing
+  ever runs it again: the game can never end. Run the check after the state change.
+- **Hidden items still consume a capacity slot.** A cap counted over every stored item,
+  hidden or retired ones included, lets a caller fill the realm with invisible entries.
+  Count what the cap protects.
+- **A repay path that dominates the default path.** When repaying is always allowed and
+  defaulting needs a window the repayer can keep resetting, the default never fires.
+
+The first two are caught by one test: drive the game (or fill the cap) to the end and assert
+the terminal flag.
+
 ---
 
 ## 7. Errors, panics and aborts
@@ -1410,9 +1426,19 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   the assertion helper for it is `uassert.AbortsWithMessage` and not `uassert.PanicsWith`.
 - **`cur` is a contextual keyword on master.** Only the first parameter of a crossing
   function may be named `cur`: `var cur []rune` or `for _, cur := range …` fails `gno lint`
-  there. Three of eighteen outside builds hit it. All had been deployed on v1.8, where it
-  compiles, so **the live copy keeps working and hides it**: "it is deployed" says nothing
-  about "it builds on master". Rename the variable (`c`, `cursor`).
+  there. Six of twenty-three outside builds hit it, the most common compile failure in the
+  corpus. All had been deployed on v1.8, where it compiles, so **the live copy keeps working
+  and hides it**: "it is deployed" says nothing about "it builds on master". Rename the
+  variable (`c`, `cursor`). Reviewer agents confuse the two forms, so side by side:
+
+  ```gno
+  func Post(cur realm, body string) { ... } // legal: `cur realm`, first parameter of a crossing function
+
+  func scan(s string) {
+  	var cur []rune // illegal: a local named cur, "cur is a contextual keyword" at lint
+  	cursor := 0    // legal
+  }
+  ```
 - **A panic can carry a non-string.** `banker.SendCoins`'s refusal panics with an `address`,
   because in gno a string concatenated with a named string type takes that type, so
   `uassert.PanicsContains` reports `recover: unsupported type` and reads nothing. Anything
