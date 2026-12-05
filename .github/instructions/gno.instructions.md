@@ -110,7 +110,21 @@ In priority order. Each item is a real defect class, not a preference.
   `ui.Inline`. `len(strings.TrimSpace(s)) > 0` is as wrong as `== ""` for zero-width runes.
 - **Before failing an unescaped render, look for a validator on the write path** (`valid*`,
   `mustValid*`): a write-time whitelist is safe and `guard-untrusted-render` cannot see it.
-- **Skip `ceil-div-overflow` on a `len(…)` or `.Size()` numerator.** A count cannot overflow.
+- **Skip `ceil-div-overflow` on a `len(…)`, `.Size()` or size-derived numerator.** A count cannot overflow.
+- **Skip `colon-relative-link`, `slice-inplace-remove` on the three-index form
+  `append(s[:i:i], s[i+1:]...)`, and `exported_pointer_leak` on a getter whose type has no
+  exported mutators.** `render-path-in-code-span` only counts values derived from Render's
+  argument (about 9 of 10 hits are stored, validated names).
+- **A guard in a helper counts.** `assertUserCall(cur)`, `assertUser(...)` or a helper taking
+  `context realm` that calls `IsCurrent()` satisfies `origin-send-unguarded`,
+  `payment_user_call` and `current_guard`; the rules read the entry's own lines only.
+- **An escaper that keeps newlines is not an escaper.** A kept `\n` breaks a `# ` heading or a
+  table row; `guard-untrusted-render` does not notice.
+- **Caller strings in JSON or in a snippet the page tells readers to run** need that
+  language's quoting; check inputs that allow `"` and `\`.
+- **A global count cap on a public entry** (`len(globalSlice) >= maxN` then panic, no per-caller
+  key) is a lockout anyone can trigger; so is an unauthenticated append on a denial branch,
+  and a `Render` loop over a list any caller can grow.
 - **A page number needs an upper bound where it is parsed.** `n >= 1` alone is the shape of
   every confirmed `(page-1)*size` overflow; a bound or clamp at the parse site is fine.
 - **A transition that does not check the state it leaves.** A cancel, retire or refund path
@@ -163,10 +177,11 @@ In priority order. Each item is a real defect class, not a preference.
 - **`recover()` cannot catch a panic from a crossing call.** It is a realm abort, so a keeper
   that runs "the head of the queue" stalls forever on one callback that always panics.
 - **`cur` is a contextual keyword** on gno master: only the first parameter of a crossing
-  function may be named `cur`. `var cur []rune` no longer compiles. A realm deployed on
+  function may be named `cur`. `var cur []rune` no longer compiles in a production file; the
+  check skips `*_test.gno`, where a local `cur` compiles and passes. A realm deployed on
   v1.8 can carry it and keep working, so being live proves nothing about master. Legal:
   `func Post(cur realm, …)`. Illegal: a local named `cur` (`var cur []rune`). Do not flag the
-  first as the second.
+  first as the second. The check skips `*_test.gno`: never flag a local `cur` in a test file.
 - **A `p/` package can neither declare nor test a crossing function.** The realm token is
   threaded as a later parameter, `func F(_ int, rlm realm, ...)`.
 - Every test starts at height **123** and timestamp **1234567890**; only realm state carries

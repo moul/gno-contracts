@@ -808,6 +808,28 @@ comment. Outside authors never write that comment, so when **judging**, look fir
 validator on the write path (`valid*`, `mustValid*`): a write-time whitelist is a pass the
 guard cannot see (2 of 3 hits false in the latest batch).
 
+**The guard also passes an escaper that keeps newlines.** Brackets, pipes and stars escaped,
+`\n` left alone: a caller's `"x\n# Admin"` still opens a heading, and in a table row a
+newline ends the row. Fold line breaks to a space (`ui.Inline`, `ui.Cell`) wherever the text
+lands inside a block element, and read every escaper for `\n` as well as for the characters
+above.
+
+**Caller text built into JSON, or into a snippet the page tells readers to run, needs the
+quoting of that language, not markdown's.** A name with `"` or `\` breaks out of
+`"{\"name\":\"" + name + "\"}"`, and a `gnokey maketx call -args "` + name + `"` line on a
+page is a command a caller wrote. Encode with a real encoder (`json`), or refuse any
+input that allows those two characters at write time.
+
+```gno
+// Bad: name = `x","admin":"true` forges a field.
+out := `{"name":"` + name + `"}`
+
+// Good: a charset check at write time makes the concatenation safe, or encode properly.
+if !validName(name) { // [a-z0-9-] only
+	panic("bad name")
+}
+```
+
 ### 3.4 Routing `Render` is `realmpath`
 
 The `path` argument carries both a path and a query string, and parsing it by hand is how
@@ -845,6 +867,11 @@ out += page.Picker()
 a store-backed realm usually does not need the pager at all. Reach for
 [`p/moul/pageable`](./p/moul/pageable) when the source is something else.
 
+**A `Render` loop over a list any caller can grow is unbounded cost.** `for _, e := range
+entries` in a page path walks every entry a stranger appended, and the length-of-string cap of
+§3.3 does not cover list length. Page it (`kit/store`'s `Page`, `pageable`) or cap what the
+page shows.
+
 **Do not paginate a map.** §2.4: it is O(n) per page and 2.1M gas at n=10,000.
 
 **A hand-parsed page number is bounded where it is parsed.** `?page=` comes from whoever
@@ -867,9 +894,9 @@ start := (page - 1) * size
 
 `gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
 lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
-`//gnovet:ignore page-offset-overflow <where the bound is>`; four of the five hits it made
-on outside code were already bounded this way. Across four batches it is 3 true and 4 false
-(two of the true ones came from the latest), and the discriminator is the parse site:
+`//gnovet:ignore page-offset-overflow <where the bound is>`; six of the nine hits it made
+on outside code were already bounded this way. Across five batches it is 3 true and 6 false
+(the fifth added 2 false, bounded at parse), and the discriminator is the parse site:
 **every true hit checked only `> 0` or `n >= 1` there and had no upper bound.** A page bounded at parse, or clamped before the multiply, is the
 false kind.
 
@@ -1015,7 +1042,9 @@ called directly by a user, or do not make it payable.
 panics unless the frame was entered by a `MsgCall` from a user. One outside build put it
 first in every payable entry, with a comment saying why, which is shorter than the
 `IsUserCall` pair. `gnovet`'s `origin-send-unguarded` and the `payment_user_call` audit
-pattern do not recognise it yet, so expect them to flag the guarded function anyway.
+pattern do not recognise it yet, so expect them to flag the guarded function anyway. The same
+holds when the guard lives in a **callee-side helper** (`assertUserCall(cur)`,
+`assertUser(...)`) called first in the entry: both rules read the entry's own lines only.
 
 **A call that takes no payment does not need to refuse coins, as long as it never reads
 the envelope.** gno master rejects a `MsgCall` whose `-send` no executing code read, and
@@ -1287,6 +1316,14 @@ module of its own.
 | an exported `*avl.Tree` field, var or return | the same, and the commonest shape of it |
 | `unsafe.PreviousRealm()` in a realm with crossing functions | §5.1 |
 
+**A global count cap on a public entry is a lockout anyone can trigger.** `if len(entries) >=
+maxEntries { panic("full") }` with no per-caller key lets one account fill the slice with
+junk and refuse everybody after it, permanently if nothing removes entries. Cap per caller
+(`map[address]int`), charge a bond that makes filling it expensive, or let old entries expire.
+It is lexical and cheap to find: a `len(<package-level var>) >=` guard followed by a panic in
+an exported function. An unauthenticated append on a **denial** branch (the refusal path
+still writes a row) is the same family, and found only by reading.
+
 **A hit is a line to read, not a proven bug.** Every rule is a lexical approximation and
 several are generous on purpose, because a scanner that misses is worse than one that asks.
 Eight of the ten are scanned in `r/` only, which is upstream's own framing ("accepted by a
@@ -1341,7 +1378,7 @@ When the outcome has value, make the participants commit first and reveal after:
 [`x/daily/commitreveal`](./p/moul/x/daily/commitreveal), whose `MinSaltLen` exists because
 a commitment without enough salt is a one-line brute force.
 
-**Commit and reveal still leaks a choice: not revealing.** Whoever reveals last sees every
+**Commit and reveal still leaks a choice: not revealing, when reveals are public and no bond stands behind them.** Whoever reveals last sees every
 other secret first, and addresses are free. A participant holding k tickets can withhold
 any subset of their reveals and pick the best of 2^k seeds. One outside raffle claimed in
 its security notes that nobody could steer the draw, and this is how somebody could.
@@ -1426,7 +1463,8 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   the assertion helper for it is `uassert.AbortsWithMessage` and not `uassert.PanicsWith`.
 - **`cur` is a contextual keyword on master.** Only the first parameter of a crossing
   function may be named `cur`: `var cur []rune` or `for _, cur := range …` fails `gno lint`
-  there. Six of twenty-three outside builds hit it, the most common compile failure in the
+  there, **in production files only**: the check runs over the non-test set, so a local `cur`
+  in a `*_test.gno` compiles and its tests pass, and a heuristic must skip test files. Six of twenty-three outside builds hit it, the most common compile failure in the
   corpus. All had been deployed on v1.8, where it compiles, so **the live copy keeps working
   and hides it**: "it is deployed" says nothing about "it builds on master". Rename the
   variable (`c`, `cursor`). Reviewer agents confuse the two forms, so side by side:
