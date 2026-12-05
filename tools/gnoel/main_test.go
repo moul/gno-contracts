@@ -80,7 +80,7 @@ func TestCalendarWireFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := parseCalendar(raw)
-	if err != nil || len(got) != 1 || got[0] != (door{2, 4, 2, 1796252400, "public-key"}) {
+	if err != nil || len(got) != 1 || got[0] != (door{2, 4, 2, 1796252400, "public-key", "Title", "Clue"}) {
 		t.Fatalf("got %#v, %v", got, err)
 	}
 	if _, err := parseCalendar(strings.Replace(row, "\t4\t2\t", "\t2\t4\t", 1)); err == nil {

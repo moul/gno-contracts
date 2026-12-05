@@ -68,8 +68,10 @@ func (s *observations) observe(scope string, reviewed int, batch []publicAttempt
 	return ready
 }
 
+// save is a no-op for a state without a path: a dry run planned against
+// -now must not record fake observation times.
 func (s *observations) save() error {
-	if !s.dirty {
+	if !s.dirty || s.path == "" {
 		return nil
 	}
 	f, err := os.CreateTemp(filepath.Dir(s.path), ".gnoel-observations-")
