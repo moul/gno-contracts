@@ -146,10 +146,24 @@ function evalExpr(expr) {
   return expr.split("+").map((part) => (part.startsWith('"') ? JSON.parse(part) : evalCall(part))).join("");
 }
 
-const calls = { rpc: 0, indexer: 0, refused: 0, exprs: [] };
-let rpcMode = scenario === "ratelimited" || scenario === "cached-ratelimited" ? "429" : "ok";
+// Two RPCs, so the fallback has somewhere to go. Each scenario says how each
+// one behaves: "ok", "429" (Onyx's lockout, extended by every call during it)
+// or "down" (fetch rejects, as a browser reports a DNS, TLS or CORS failure).
+export const RPC_A = "https://rpc-a.onyx.test:443";
+export const RPC_B = "https://rpc-b.onyx.test:443";
+const modes = {
+  healthy: ["ok", "ok"],
+  ratelimited: ["429", "429"],
+  "cached-ratelimited": ["429", "429"],
+  fallback: ["429", "ok"],
+  "fallback-down": ["down", "ok"],
+  down: ["down", "down"],
+  "cached-down": ["down", "down"],
+}[scenario] || ["ok", "ok"];
+const rpcMode = new Map([[RPC_A, modes[0]], [RPC_B, modes[1]], ["https://rpc.onyx.testnets.gno.land:443", modes[0]]]);
+const calls = { rpc: 0, indexer: 0, refused: 0, exprs: [], byRPC: {} };
 const limitedUntil = () => now + 600_000;
-let lockEnd = 0;
+const lockEnd = new Map();
 globalThis.fetch = async (url, req) => {
   if (String(url).includes("indexer")) {
     calls.indexer++;
@@ -160,13 +174,15 @@ globalThis.fetch = async (url, req) => {
     return new Response(JSON.stringify({ data: { getTransactions: txs } }));
   }
   calls.rpc++;
+  calls.byRPC[url] = (calls.byRPC[url] || 0) + 1;
   const { params } = JSON.parse(req.body);
-  if (rpcMode === "429") {
-    if (!lockEnd) lockEnd = limitedUntil();
-    if (now < lockEnd) {
+  if (rpcMode.get(url) === "down") throw new TypeError("Failed to fetch");
+  if (rpcMode.get(url) === "429") {
+    if (!lockEnd.has(url)) lockEnd.set(url, limitedUntil());
+    if (now < lockEnd.get(url)) {
       calls.refused++;
       // Every refused call while locked out extends the lockout, as Onyx does.
-      lockEnd = limitedUntil();
+      lockEnd.set(url, limitedUntil());
       return new Response(JSON.stringify({ error: { code: -32000, message: "Per-IP rate limit exceeded; retry after 600 seconds." } }),
         { status: 429, headers: { "retry-after": "600" } });
     }
@@ -196,12 +212,18 @@ const text = (id) => document.getElementById(id).textContent;
 const doorStats = () => document.getElementById("doors").children.map((b) => b.children.find((c) => c.className === "door-stat")?.textContent);
 const snapshot = (label) => ({
   label, rpc: calls.rpc, refused: calls.refused, indexer: calls.indexer,
+  a: calls.byRPC[RPC_A] || 0, b: calls.byRPC[RPC_B] || 0, stored: storage.get("gno:rpc:onyx") || "",
   chainStatus: text("chain-status"), open: text("open-count"), solves: text("solve-count"),
   progress: text("player-progress"), leaderStatus: text("leader-status"),
   doors: doorStats().slice(0, 6), leaders: document.getElementById("leaders").children.length,
 });
 
 const report = { scenario, before, steps: [] };
+if (!before) {
+  // The page's own list names real hosts; the test points it at two fakes.
+  const { NETWORKS } = await import(pathToFileURL(join(webRoot(), "lib", "gno.js")).href);
+  Object.defineProperty(NETWORKS.onyx, "rpcs", { get: () => [RPC_A, RPC_B], set() {}, configurable: true });
+}
 await import(pathToFileURL(join(webRoot(), "advent", "app.js")).href);
 await flush();
 report.steps.push(snapshot("load"));

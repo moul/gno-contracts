@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { Client, NETWORKS, QueryError, RateLimitError, retryAfterSeconds } from "../lib/gno.js";
+import { Client, NETWORKS, NetworkError, QueryError, RateLimitError, retryAfterSeconds } from "../lib/gno.js";
 
 const harness = join(dirname(fileURLToPath(import.meta.url)), "advent-harness.js");
 const run = (...args) => JSON.parse(execFileSync(process.execPath, [harness, ...args], { encoding: "utf8" }));
@@ -53,6 +53,41 @@ test("a -32000 rate-limit body is a RateLimitError even with HTTP 200; other -32
   assert.ok(Math.abs(err.retryAt - (Date.now() + 30_000)) < 2000);
 });
 
+test("a client with several RPCs moves on from a 429, a network error and a 5xx", async (t) => {
+  NETWORKS.fallbacktest = { chainId: "x", rpcs: ["https://f1.test", "https://f2.test", "https://f3.test", "https://f4.test"], web: "" };
+  const asked = [];
+  const ok = { result: { response: { ResponseBase: { Error: null, Data: btoa("(1 int)"), Log: "" } } } };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    asked.push(url);
+    if (url.includes("f1")) return onyx429();
+    if (url.includes("f2")) throw new TypeError("Failed to fetch");
+    if (url.includes("f3")) return new Response("bad gateway", { status: 502 });
+    return new Response(JSON.stringify(ok));
+  });
+  const client = new Client("fallbacktest");
+  assert.equal(await client.eval("p", "A()"), "(1 int)");
+  assert.deepEqual(asked, ["https://f1.test", "https://f2.test", "https://f3.test", "https://f4.test"]);
+  assert.equal(client.endpoint, "https://f4.test");
+  asked.length = 0;
+  await client.eval("p", "A()");
+  assert.deepEqual(asked, ["https://f4.test"]); // the one that answered goes first
+});
+
+test("a client whose RPCs all fail says how: 429 everywhere, or unreachable", async (t) => {
+  NETWORKS.alltest = { chainId: "x", rpcs: ["https://g1.test", "https://g2.test"], web: "" };
+  NETWORKS.downtest = { chainId: "x", rpcs: ["https://h1.test", "https://h2.test"], web: "" };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.startsWith("https://h")) throw new TypeError("Failed to fetch");
+    return onyx429();
+  });
+  const limited = await new Client("alltest").eval("p", "A()").catch((e) => e);
+  assert.ok(limited instanceof RateLimitError, limited.message);
+  assert.deepEqual(limited.endpoints, ["g1.test", "g2.test"]);
+  const down = await new Client("downtest").eval("p", "A()").catch((e) => e);
+  assert.ok(down instanceof NetworkError && !(down instanceof RateLimitError), down.message);
+  assert.deepEqual(down.endpoints, ["h1.test", "h2.test"]);
+});
+
 test("healthy page: one bundled call per poll, at most one a minute", () => {
   const r = run("healthy");
   assert.equal(r.loadCalls, 4); // snapshot + 3 Attempts pages for first-solve bonuses
@@ -69,15 +104,16 @@ test("reload with a warm cache: bonuses come from storage, not from paging Attem
   assert.equal(step(r, "load").indexer, 0);
 });
 
-test("rate limited from the first call: one call, then silence until retry-after, then recovery", () => {
+test("every RPC rate limited: one call each, a plain 429 with a countdown, silence, then recovery", () => {
   const r = run("ratelimited");
   const load = step(r, "load");
-  assert.equal(load.rpc, 1);
-  assert.match(load.chainStatus, /^Onyx RPC is rate limiting this connection, retrying at \d\d:\d\d\.$/);
+  assert.deepEqual([load.rpc, load.a, load.b], [2, 1, 1]);
+  assert.match(load.chainStatus, /^Onyx RPC is rate limiting us \(HTTP 429\)\. Tried rpc-a\.onyx\.test, rpc-b\.onyx\.test\. Retrying in 10m 02s \(at \d\d:\d\d\)\.$/);
   assert.ok(!load.doors.includes("Locked"), load.doors.join());
-  assert.equal(step(r, "+10min").rpc, 1);
+  assert.match(step(r, "+60s").chainStatus, /Retrying in 9m 02s/); // the countdown is live
+  assert.equal(step(r, "+10min").rpc, 2);
   const after = step(r, "+20min");
-  assert.equal(after.refused, 1);
+  assert.equal(after.refused, 2);
   assert.equal(after.open, "4/24");
   assert.equal(after.chainStatus, "");
 });
@@ -89,8 +125,8 @@ test("rate limited with a cached calendar: last good doors, marked stale, never 
   assert.equal(load.open, "4/24");
   assert.equal(load.doors[0], "4 attempts · 3 solves");
   assert.ok(!load.doors.includes("Locked"), load.doors.join());
-  assert.match(load.chainStatus, /rate limiting this connection, retrying at \d\d:\d\d\. Showing the calendar as of \d\d:\d\d\.$/);
-  assert.match(load.leaderStatus, /^Scoreboard as of \d\d:\d\d/);
+  assert.match(load.chainStatus, /^Onyx RPC is rate limiting us \(HTTP 429\)\..* Showing the last calendar read, stale since \d\d:\d\d\.$/);
+  assert.match(load.leaderStatus, /^Scoreboard as of \d\d:\d\d; Onyx RPC is rate limiting us \(HTTP 429\)\.$/);
   assert.match(load.progress, /Showing your last synced progress/);
   assert.equal(load.leaders, 3);
 });
@@ -100,5 +136,38 @@ test("a reload during a lockout does not ask the RPC at all", () => {
   run("ratelimited", "--only-load", "--save", storage);
   const r = run("ratelimited", "--only-load", "--storage", storage);
   assert.equal(r.loadCalls, 0);
-  assert.match(step(r, "load").chainStatus, /rate limiting this connection/);
+  assert.match(step(r, "load").chainStatus, /rate limiting us \(HTTP 429\)/);
+});
+
+test("first RPC rate limited, second answers: no outage, and the second is remembered", () => {
+  const r = run("fallback");
+  const load = step(r, "load");
+  assert.equal(load.chainStatus, "");
+  assert.equal(load.open, "4/24");
+  assert.equal(load.a, 1); // asked once, then left alone for its lockout
+  assert.equal(step(r, "+10min").a, 1);
+  assert.match(load.stored, /"preferred":"https:\/\/rpc-b\.onyx\.test:443"/);
+  const storage = join(tmp, "fallback.json");
+  run("fallback", "--only-load", "--save", storage);
+  const again = run("healthy", "--only-load", "--storage", storage);
+  assert.deepEqual([step(again, "load").a, step(again, "load").b], [0, 1]); // a reload starts at the one that worked
+});
+
+test("first RPC unreachable, second answers: no outage", () => {
+  const load = step(run("fallback-down"), "load");
+  assert.equal(load.chainStatus, "");
+  assert.equal(load.open, "4/24");
+  assert.deepEqual([load.a, load.b], [1, 4]);
+});
+
+test("every RPC unreachable: says network or CORS, not 429, and keeps the cached calendar marked stale", () => {
+  const cold = step(run("down"), "load");
+  assert.match(cold.chainStatus, /^Onyx RPC is unreachable from this browser \(network error or CORS refusal\)\. Tried rpc-a\.onyx\.test, rpc-b\.onyx\.test\. Retrying in 2m 00s/);
+  assert.doesNotMatch(cold.chainStatus, /429/);
+  const storage = join(tmp, "warm-down.json");
+  run("healthy", "--save", storage);
+  const warm = step(run("cached-down", "--storage", storage), "load");
+  assert.equal(warm.open, "4/24");
+  assert.equal(warm.doors[0], "4 attempts · 3 solves");
+  assert.match(warm.chainStatus, /unreachable.* Showing the last calendar read, stale since \d\d:\d\d\.$/);
 });

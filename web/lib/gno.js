@@ -25,17 +25,43 @@ export class QueryError extends Error {
 
 // RateLimitError is what an RPC answers with HTTP 429 or JSON-RPC -32000
 // "rate limit". retryAt is the epoch ms before which asking again only extends
-// the lockout; every Client on the same RPC refuses locally until then.
+// the lockout; every Client on the same RPC refuses locally until then. When a
+// network has several RPCs, it is thrown only once every one of them is locked
+// out, and retryAt is the earliest any of them accepts calls again.
 export class RateLimitError extends QueryError {
-  constructor(net, retryAt) {
+  constructor(net, retryAt, endpoints = []) {
     super(`${net}: rate limited until ${new Date(retryAt).toISOString()}`, 429);
     this.retryAt = retryAt;
+    this.endpoints = endpoints;
+  }
+}
+
+// NetworkError is a request that got no readable answer at all: DNS, TLS, a
+// dropped connection, or a CORS refusal, which a browser reports the same way
+// (a 429 without CORS headers lands here too). endpoints lists what was tried.
+export class NetworkError extends QueryError {
+  constructor(net, endpoints = [], cause = null) {
+    super(`${net}: no RPC answered (${endpoints.join(", ")})${cause ? `: ${cause.message}` : ""}`, -1);
+    this.endpoints = endpoints;
   }
 }
 
 // When nothing says how long, wait this much before the next try.
 const DEFAULT_RETRY_AFTER = 300;
 const lockedUntil = new Map(); // rpc URL -> epoch ms
+
+// What a page remembers per network across reloads: the RPC that last
+// answered, and the lockouts still running. Storage may be absent or denied.
+const memoryKey = (net) => `gno:rpc:${net}`;
+function recall(net) {
+  try { return JSON.parse(globalThis.localStorage?.getItem(memoryKey(net))) || {}; } catch { return {}; }
+}
+function remember(net, patch) {
+  try { globalThis.localStorage?.setItem(memoryKey(net), JSON.stringify({ ...recall(net), ...patch })); } catch { /* best effort */ }
+}
+
+// endpointName is an RPC URL as a person reads it: the host alone.
+export const endpointName = (url) => { try { return new URL(url).host.replace(/:443$/, ""); } catch { return url; } };
 
 // retryAfterSeconds reads a Retry-After header (seconds or HTTP date) or the
 // "retry after N seconds" a gno RPC puts in its error message. A browser only
@@ -58,40 +84,75 @@ const isRateLimit = (err) => Boolean(err) && /rate limit/i.test(`${err.message |
 const GAS_PROBE = 100_000_000;
 
 export class Client {
+  // A network lists its RPCs in `rpcs`, in order of preference, or a single
+  // `rpc`. The client starts at the one that last answered (remembered across
+  // reloads) and moves down the list on a rate limit, a network error or a
+  // server error.
   constructor(net) {
     this.net = net;
     this.cfg = NETWORKS[net];
-  }
-
-  // retryAt is when this client's RPC accepts calls again; 0 when it does now.
-  get retryAt() {
-    const at = lockedUntil.get(this.cfg.rpc) || 0;
-    return at > Date.now() ? at : 0;
-  }
-
-  lockout(seconds) {
-    const at = Date.now() + seconds * 1000;
-    lockedUntil.set(this.cfg.rpc, Math.max(at, lockedUntil.get(this.cfg.rpc) || 0));
-    return new RateLimitError(this.net, lockedUntil.get(this.cfg.rpc));
-  }
-
-  // post sends one JSON-RPC abci_query and returns the parsed body, turning a
-  // rate limit into a RateLimitError. A locked-out RPC is not asked at all.
-  async post(path, data) {
-    if (this.retryAt) throw new RateLimitError(this.net, this.retryAt);
-    const res = await fetch(this.cfg.rpc, {
-      method: "POST",
-      headers: { "Content-Type": this.cfg.contentType || "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data } }),
-    });
-    let body;
-    try { body = await res.json(); } catch { body = null; }
-    if (res.status === 429 || isRateLimit(body?.error)) {
-      throw this.lockout(retryAfterSeconds(res.headers?.get?.("retry-after"), `${body?.error?.message || ""} ${body?.error?.data || ""}`));
+    this.endpoints = this.cfg.rpcs?.length ? [...this.cfg.rpcs] : [this.cfg.rpc];
+    const saved = recall(net);
+    for (const [url, at] of Object.entries(saved.locked || {})) {
+      if (this.endpoints.includes(url) && at > Date.now()) lockedUntil.set(url, Math.max(at, lockedUntil.get(url) || 0));
     }
-    if (!res.ok) throw new QueryError(`${this.net}: HTTP ${res.status}`, res.status);
-    if (!body) throw new QueryError(`${this.net}: unreadable answer`, res.status);
-    return body;
+    this.endpoint = this.endpoints.includes(saved.preferred) ? saved.preferred : this.endpoints[0];
+  }
+
+  // retryAt is when at least one of this client's RPCs accepts calls again;
+  // 0 when one does now.
+  get retryAt() {
+    const ats = this.endpoints.map((url) => lockedUntil.get(url) || 0);
+    return ats.some((at) => at <= Date.now()) ? 0 : Math.min(...ats);
+  }
+
+  // lockout marks an RPC (the current one by default) as refusing calls for
+  // that long, and remembers it across reloads.
+  lockout(seconds, url = this.endpoint) {
+    const at = Date.now() + seconds * 1000;
+    lockedUntil.set(url, Math.max(at, lockedUntil.get(url) || 0));
+    // Merged with what is stored: another page on this origin may list other RPCs.
+    const all = { ...recall(this.net).locked, ...Object.fromEntries(this.endpoints.map((u) => [u, lockedUntil.get(u) || 0])) };
+    remember(this.net, { locked: Object.fromEntries(Object.entries(all).filter(([, t]) => t > Date.now())) });
+    return new RateLimitError(this.net, lockedUntil.get(url), [url]);
+  }
+
+  // post sends one JSON-RPC abci_query and returns the parsed body. Each RPC
+  // is asked at most once per call, preferred first; a locked-out one is not
+  // asked at all, since every call during a lockout extends it.
+  async post(path, data) {
+    const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data } });
+    const tried = [];
+    let netErr = null, httpErr = null;
+    for (const url of [this.endpoint, ...this.endpoints.filter((u) => u !== this.endpoint)]) {
+      if ((lockedUntil.get(url) || 0) > Date.now()) continue;
+      tried.push(endpointName(url));
+      let res;
+      try {
+        res = await fetch(url, { method: "POST", headers: { "Content-Type": this.cfg.contentType || "application/json" }, body: payload });
+      } catch (error) {
+        netErr = error;
+        continue;
+      }
+      let body;
+      try { body = await res.json(); } catch { body = null; }
+      if (res.status === 429 || isRateLimit(body?.error)) {
+        this.lockout(retryAfterSeconds(res.headers?.get?.("retry-after"), `${body?.error?.message || ""} ${body?.error?.data || ""}`), url);
+        continue;
+      }
+      if (!res.ok || !body) {
+        httpErr = new QueryError(`${this.net}: ${res.ok ? "unreadable answer" : `HTTP ${res.status}`} from ${endpointName(url)}`, res.status || -1);
+        continue;
+      }
+      if (url !== this.endpoint) {
+        this.endpoint = url;
+        remember(this.net, { preferred: url });
+      }
+      return body;
+    }
+    if (this.retryAt) throw new RateLimitError(this.net, this.retryAt, this.endpoints.map(endpointName));
+    if (netErr) throw new NetworkError(this.net, tried, netErr);
+    throw httpErr || new NetworkError(this.net, tried);
   }
 
   async abci(path, data) {

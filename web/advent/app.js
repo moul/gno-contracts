@@ -1,4 +1,4 @@
-import { Client, NETWORKS, QueryError, RateLimitError, parseEval } from "../lib/gno.js";
+import { Client, NETWORKS, NetworkError, QueryError, RateLimitError, endpointName, parseEval } from "../lib/gno.js";
 import { readFence } from "../lib/md.js";
 import * as identity from "../lib/identity.js";
 import * as wallet from "../lib/wallet.js";
@@ -7,8 +7,18 @@ import { setupDataGeeks } from "./data-geeks.js";
 import { firstSolveScores } from "./first-solves.js";
 
 const canonical = "gno.land/r/moul/advent/v1";
+// Public Onyx RPCs, tried in this order until one answers. Each was checked
+// to answer `status` with network onyx-1 and `access-control-allow-origin: *`
+// for an Origin of moul.github.io: one without CORS is useless to a page.
+const ONYX_RPCS = [
+  "https://rpc.onyx.testnets.gno.land:443", // gno core, the chain's own public RPC
+  "https://onyx.rpc.onbloc.xyz:443", // Onbloc (Adena, Gnoscan), node onbloc-onyx-rpc-use1-0
+];
 const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
 NETWORKS.onyx.contentType = "text/plain";
+// Every Onyx RPC verified to answer `status` with network onyx-1 and
+// `access-control-allow-origin: *`, in order of preference.
+NETWORKS.onyx.rpcs = ONYX_RPCS;
 NETWORKS["moul-dev"] = {
   chainId: "moulstaging-1",
   contentType: "text/plain",
@@ -55,7 +65,6 @@ function loadCache(what) {
 function saveCache(what, value) {
   try { localStorage.setItem(cacheKey(what), JSON.stringify({ at: Date.now(), value })); } catch { /* storage full or denied */ }
 }
-const lockoutKey = `advent:retry-at:${cfg.rpc}`;
 
 let calendar = new Map();
 let calendarAt = 0;
@@ -80,6 +89,8 @@ let displayedClue = "";
 let refreshId = 0;
 let manualStatus = "";
 let bonusBoard;
+let outage = null; // { error, countdown } while the last read failed
+let outageTimer = 0;
 
 $("realm-link").href = realmURL;
 if (net === "onyx") {
@@ -318,7 +329,8 @@ async function readSnapshot(player) {
     return [...parts, ""].slice(0, 3).map((value) => ({ status: "fulfilled", value }));
   } catch (error) {
     // Only a node that answered and refused the expression gets the fallback:
-    // a network error, an HTTP error or a rate limit would just fail three times.
+    // a network error (status -1), an HTTP error or a rate limit would just
+    // fail three times.
     if (!(error instanceof QueryError) || error.status) return [0, 1, 2].map(() => ({ status: "rejected", reason: error }));
     return Promise.allSettled([read("Calendar()"), read("Leaders()"), readProgress(player)]);
   }
@@ -332,13 +344,45 @@ function schedule(delay) {
   refreshTimer = setTimeout(refreshVisible, nextRefreshAt - Date.now());
 }
 
+// waitText is a countdown as a person reads it: "45s", "9m 05s".
+function waitText(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+}
+
+// outageText says what failed, in the words the failure deserves: a rate limit
+// is not an unreachable host, and neither is the realm refusing the query.
+function outageText(error) {
+  const hosts = (error?.endpoints?.length ? error.endpoints : client.endpoints.map(endpointName)).join(", ");
+  if (error instanceof RateLimitError) return `${rpcName} is rate limiting us (HTTP 429). Tried ${hosts}.`;
+  if (error instanceof NetworkError) return `${rpcName} is unreachable from this browser (network error or CORS refusal). Tried ${hosts}.`;
+  if (error instanceof QueryError && error.status > 0) return `${rpcName} failed with HTTP ${error.status}. Tried ${hosts}.`;
+  return `The realm refused the read: ${error?.message || "unknown error"}.`;
+}
+
+// showOutage draws the failure with a live countdown to the next try, and
+// keeps the last good calendar on screen, marked stale.
 function showOutage(error) {
-  const retry = hhmm(nextRefreshAt);
-  let message = error instanceof RateLimitError
-    ? `${rpcName} is rate limiting this connection, retrying at ${retry}.`
-    : `The realm is out of reach, retrying at ${retry}.`;
-  if (calendarReady) message += ` Showing the calendar as of ${hhmm(calendarAt)}.`;
-  $("chain-status").textContent = message;
+  const countdown = node("span", "countdown", waitText(nextRefreshAt - Date.now()));
+  countdown.setAttribute("aria-hidden", "true");
+  const parts = [`${outageText(error)} Retrying in `, countdown, ` (at ${hhmm(nextRefreshAt)}).`];
+  if (calendarReady) parts.push(` Showing the last calendar read, stale since ${hhmm(calendarAt)}.`);
+  $("chain-status").replaceChildren(...parts);
+  outage = { error, countdown };
+  tickOutage();
+}
+
+function tickOutage() {
+  clearTimeout(outageTimer);
+  if (!outage) return;
+  const left = nextRefreshAt - Date.now();
+  outage.countdown.textContent = left > 0 ? waitText(left) : "a moment";
+  if (left > 0) outageTimer = setTimeout(tickOutage, Math.min(1000, left));
+}
+
+function clearOutage() {
+  outage = null;
+  clearTimeout(outageTimer);
 }
 
 async function refresh() {
@@ -346,16 +390,14 @@ async function refresh() {
   const player = identity.get()?.address;
   // A locked-out RPC is not asked: every call during the lockout extends it.
   const [doors, leaders, myProgress] = client.retryAt
-    ? [0, 1, 2].map(() => ({ status: "rejected", reason: new RateLimitError(net, client.retryAt) }))
+    ? [0, 1, 2].map(() => ({ status: "rejected", reason: new RateLimitError(net, client.retryAt, client.endpoints.map(endpointName)) }))
     : await readSnapshot(player);
   if (tick !== refreshId) return;
   loading = false;
   const limited = [doors, leaders, myProgress].find((r) => r.reason instanceof RateLimitError)?.reason;
-  if (limited) {
-    try { localStorage.setItem(lockoutKey, String(limited.retryAt)); } catch { /* best effort */ }
-  }
   if (doors.status === "fulfilled") {
     failures = 0;
+    clearOutage();
     calendarFresh = true;
     applyCalendar(doors.value, Date.now());
     saveCache("calendar", doors.value);
@@ -372,7 +414,7 @@ async function refresh() {
     saveCache("leaders", leaders.value);
     updateLeaders(leaders.value);
   } else if (leadersAt) {
-    $("leader-status").textContent = `Scoreboard as of ${hhmm(leadersAt)}; ${limited ? "the RPC is rate limiting this connection" : "the realm is out of reach"}.`;
+    $("leader-status").textContent = `Scoreboard as of ${hhmm(leadersAt)}; ${limited ? `${rpcName} is rate limiting us (HTTP 429)` : leaders.reason instanceof NetworkError ? `${rpcName} is unreachable` : "the realm is out of reach"}.`;
   } else {
     $("leaders").replaceChildren(node("p", "", "The scoreboard is out of reach."));
   }
@@ -568,10 +610,6 @@ if (typeof cachedLeaders?.value === "string") {
 }
 const cachedProgress = walletAddress && loadCache(`progress:${walletAddress}`)?.value;
 if (/^[0-3]{24}$/.test(cachedProgress || "")) progress = cachedProgress;
-try {
-  const lockedUntil = Number(localStorage.getItem(lockoutKey)) || 0;
-  if (lockedUntil > Date.now()) client.lockout((lockedUntil - Date.now()) / 1000);
-} catch { /* best effort */ }
 
 drawCalendar();
 refresh();
