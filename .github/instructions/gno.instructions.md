@@ -100,7 +100,9 @@ In priority order. Each item is a real defect class, not a preference.
   too. `guard-untrusted-render` passes a realm with one escape call anywhere, so this one is
   yours to read.
 - **`strings.TrimSpace(s) == ""` is not an emptiness check** for something rendered: zero-width
-  and bidi runes survive it, and a title of two U+200B lists as an empty link. Strip with
+  and bidi runes survive it, and a title of two U+200B lists as an empty link. Follow one
+  level of helper (`clean(s) == ""`); skip fields that feed `strconv` and optional fields
+  where empty means a default. Strip with
   `markdown.StripBidiAndZeroWidth` first, ban `unicode.Cf` in a hand-written charset, and cap
   the length.
 - **Counters that move before the outcome.** A streak, win count or score updates at
@@ -110,6 +112,8 @@ In priority order. Each item is a real defect class, not a preference.
   `ui.Inline`. `len(strings.TrimSpace(s)) > 0` is as wrong as `== ""` for zero-width runes.
 - **Before failing an unescaped render, look for a validator on the write path** (`valid*`,
   `mustValid*`): a write-time whitelist is safe and `guard-untrusted-render` cannot see it.
+- **Sanitisers strip control characters first, then pattern-match.** Replacing `://` before
+  stripping lets a control byte inside the scheme survive as a bare URL.
 - **Skip `ceil-div-overflow` on a `len(…)`, `.Size()` or size-derived numerator.** A count cannot overflow.
 - **Skip `colon-relative-link`, `slice-inplace-remove` on the three-index form
   `append(s[:i:i], s[i+1:]...)`, and `exported_pointer_leak` on a getter whose type has no
@@ -123,10 +127,18 @@ In priority order. Each item is a real defect class, not a preference.
 - **Caller strings in JSON or in a snippet the page tells readers to run** need that
   language's quoting; check inputs that allow `"` and `\`.
 - **A global count cap on a public entry** (`len(globalSlice) >= maxN` then panic, no per-caller
-  key) is a lockout anyone can trigger; so is an unauthenticated append on a denial branch,
-  and a `Render` loop over a list any caller can grow.
-- **A page number needs an upper bound where it is parsed.** `n >= 1` alone is the shape of
-  every confirmed `(page-1)*size` overflow; a bound or clamp at the parse site is fine.
+  key) is a lockout anyone can trigger; so is `len(x.Slice) >= maxN` in an exported function with no
+  removal path for that slice even when the cap is per object (withdrawn entries counted,
+  applicants never removed, per-user items added without consent); so is an unauthenticated
+  append on a denial branch, and a `Render` loop over a list any caller can grow.
+- **Money one party deposits that only another can release** needs the question "can a
+  depositor get out without anyone else's action?" (timeout, self-refund, permissionless
+  settle). Not lexical.
+- **A page number needs an upper bound where it is parsed.** `n >= 1` alone feeding a raw
+  `List` is the shape of every confirmed `(page-1)*size` overflow; a bound or clamp at the
+  parse site is fine, and so is a `p/nt/avl/pager` caller (it returns nothing past the end).
+- **A README threat table can overclaim.** Read each row against the code it names;
+  `guard-readmes` passes a package with no README.
 - **A transition that does not check the state it leaves.** A cancel, retire or refund path
   has to check the same status and deadline as the forward path, or it acts on an expired,
   settled or retired record.

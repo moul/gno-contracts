@@ -950,7 +950,8 @@ the code that has no hit.
 3. **For the guards, `gnovet` and `audit-patterns`, copy each package into a scratch clone**
    under `r/moul/hk/<build>/<pkg>/vN` (v0 when it has no version), and rewrite its module
    line and imports to match. A module nested in another module's directory gets copied
-   twice, so count its hits once.
+   twice, so count its hits once: **hash package directories and skip byte-identical copies**
+   (a `deployment/` copy, a version nested under another) so no hit is counted twice.
 4. **Run nothing from the outside tree except gno code inside the gno VM.** No Makefile,
    shell script, npm, Python or Go program.
 5. **Adjudicate every hit by reading the code**, using the table below.
@@ -962,10 +963,10 @@ row here only tells you what to check before believing a hit.
 
 | gate | misfires when | how to tell |
 |---|---|---|
-| `origin-send-unguarded`, `payment_user_call` | the entry calls `runtime.AssertOriginCall()` first, or the helper reading `OriginSend` is only reached from callers that check `IsUserCall`. Recurs on every outside build that guards correctly (all four batches; `payment_user_call` was call-graph blind twice more). **Callee side too**: a helper such as `assertUserCall(cur)` or `assertUser(...)` called first in the entry is not recognised | look for the guard in the entry (including a guard helper), then in every caller of the helper |
-| `page-offset-overflow` | the page is bounded earlier in the function or where it is parsed (3 true and 6 false across five batches; the fifth added 2 false, both bounded at parse) | find the upper bound on the page variable: **every true hit checked only `> 0` or `n >= 1` at the parse site** |
-| `trimspace-as-validity` | the same function also rejects `unicode.Cf` or calls `StripBidiAndZeroWidth`, or the split is a plain list (not rendered text). One hit was true in the latest batch: a zero-width name | read the whole validator, not the line |
-| `trimspace-as-validity` (false pass) | `len(strings.TrimSpace(s)) > 0` is the same zero-width bug and is not flagged | grep the form by hand |
+| `origin-send-unguarded`, `payment_user_call` | the entry calls `runtime.AssertOriginCall()` first, or the helper reading `OriginSend` is only reached from callers that check `IsUserCall`. Recurs on every outside build that guards correctly (all five batches; `payment_user_call` was call-graph blind twice more, and 5 more false in the latest tier). **Callee side too**: a helper such as `assertUserCall(cur)` or `assertUser(...)` called first in the entry is not recognised | look for the guard in the entry (including a guard helper), then in every caller of the helper |
+| `page-offset-overflow` | the page is bounded earlier in the function or where it is parsed (3 true and 9 false or harmless across six batches), **or the caller is `p/nt/avl/pager`**: `GetPageWithSize` returns nothing past the end, so a `>= 1` bound alone is harmless | find the upper bound on the page variable: **every true hit had only `> 0` or `n >= 1` at the parse site AND fed the offset to a raw `List` or slice** |
+| `trimspace-as-validity` | the same function also rejects `unicode.Cf` or calls `StripBidiAndZeroWidth`, or the split is a plain list (not rendered text), **or the field feeds `strconv`** (a CSV integer: strconv rejects anything odd), **or it is optional and empty means a default**. 4 true and 6 false in the latest tier; one true was a zero-width name | read the whole validator, not the line |
+| `trimspace-as-validity` (false pass) | `len(strings.TrimSpace(s)) > 0` is the same zero-width bug and is not flagged, **and neither is `clean(s) == ""` when `clean` wraps `TrimSpace`** | grep the form by hand, and follow one level of helper |
 | `ceil-div-overflow` | the numerator is a count or derived from a size (`len`, `.Size()`): 2 of 2 on a `.Size()` count were false, a second batch hit it again, and a third added 2 more size-derived false | skip `.Size()`, `len()` and size-derived numerators |
 | `exported_pointer_leak` | the pointer is a `*grc20.Token` (the read-only view, already public through `grc20reg`) or a grc721 read view, **or a getter returns a realm-owned pointer whose type has no exported mutators** | exempt those types; the second is a note, not a finding |
 | `render-path-in-code-span` | the value is a stored name validated at write time, or anything not derived from Render's argument: 1 true and about 9 false | taint only values derived from Render's argument, then follow them back to the write |
@@ -974,11 +975,15 @@ row here only tells you what to check before believing a hit.
 | `uncallable-crossing-arg` | the API is for other realms by design (a registration taking a token, a callback, an interface) | it refuses user calls or checks `cur.Previous().PkgPath()` |
 | `callback_param` | the function is unexported, so not an API | |
 | `current_guard` | almost always on outside code (34 hits in five builds, none confirmed); this tree does not apply it to most of its own crossing functions either. A helper taking a `context realm` that calls `IsCurrent()` is not followed | treat it as a question; read the helper |
-| `guard-untrusted-render` (false fail) | the realm renders only addresses and constants, or values validated in a `p/` package it imports, or escapes through a local function (brackets, parens, pipe, star, newlines), **or validates at write time** (`valid*`, `mustValid*`): 2 false hits, then 2 of 3 false in the latest batch. No outside author writes the `// untrusted-render:` annotation | look for a validator on the write path before failing; read the escaper for missing characters |
+| `guard-untrusted-render` (false fail) | the realm renders only addresses and constants, or values validated in a `p/` package it imports, or escapes through a local function (brackets, parens, pipe, star, newlines), **or validates at write time** (`valid*`, `mustValid*`): 2 false hits, then 2 of 3 false, then 1 true and 1 false (a write-time whitelist) in the latest tier. No outside author writes the `// untrusted-render:` annotation | look for a validator on the write path before failing; read the escaper for missing characters |
 | `guard-untrusted-render` (false pass) | one escape call anywhere clears the realm, so a raw sibling field passes, **and so does an escaper that keeps newlines**, which still breaks a `# ` heading or a table row | read every write and every escaper, EFFECTIVE_GNO.md § 3.3 |
 | `gno fmt -diff` | it failed on 4 of 6 builds in the latest batch, all cosmetic | report as style, not as a red gate |
 | `render_markdown_escape` (audit pattern) | the flagged value is an address, not a caller string: 2 of 3 outside hits | check the type of the value |
 | `guard-render` | it counts demo, example and test-token realms as real ones | |
+
+**A README's threat table can overclaim.** No gate reads prose against code, and
+`guard-readmes` passes a package with no README at all, so a judge checks each row against the
+function it names.
 
 **Give reviewer agents a grep tool**, or pre-compute the `cur` and coin greps in the harness
 (a local `cur` outside test files, every `OriginSend` and `SendCoins` site): a reviewer reading
@@ -1009,13 +1014,16 @@ for each is in EFFECTIVE_GNO.md.
 | `failing-callback-requeue` | a scheduler that cannot move past a job whose callback aborts | § 7 |
 | `global-scan-in-entry` (P8) | a crossing function iterating a realm-global tree with no early bound | § 9.1 |
 | `unchecked-balance-add` (P9) | `+=` on a stored `int64` balance with no overflow check | § 4.5 |
-| `add-without-consent` (P10) | an exported function that enrols an arbitrary address into a membership that creates obligations. An audit question, not a lexical rule | § 5.1 |
+| `add-without-consent` (P10) | an exported function that enrols an arbitrary address into a membership that creates obligations. An audit question, not a lexical rule. Second instance: a per-user list a third party can append to and cap out | § 5.1, § 5.7 |
+| `sanitiser-order` | a sanitiser that pattern-replaces (`://`, a scheme) before stripping control characters, so a control byte inside the scheme survives as a bare URL. Strip, then match | § 3.3 |
 | `escape-keeps-newline` (P11) | an escaper that `guard-untrusted-render` accepts but that leaves `\n`, so caller text breaks a `# ` heading or a table row | § 3.3 |
 | `string-built-json` (P12) | caller strings concatenated into JSON, or into a code snippet the page tells readers to run, from inputs that allow `"` and `\` | § 3.3 |
-| `global-cap-lockout` (P13) | `len(globalSlice) >= maxN` then panic on a public entry, with no per-caller key: anyone can fill it and lock everyone out. Lexical and cheap | § 5.7 |
+| `global-cap-lockout` (P13) | `len(globalSlice) >= maxN` then panic on a public entry, with no per-caller key: anyone can fill it and lock everyone out. Lexical and cheap. **Widened:** `len(x.Slice) >= maxN` in an exported function any caller reaches, with no removal path for that slice, even when the cap is per object (submissions counted with withdrawn ones, applicants with no removal, per-user tabs reached through enrolment). 3 of 5 builds in the latest tier | § 5.7 |
 | `unbounded-render-loop` (P14) | a `Render` loop over a list any caller can grow, with no page or cap (the length-of-string rule does not cover list length) | § 3.5 |
 
-Out of reach of any lexical rule, and found only by reading: reputation counters (a streak,
+Out of reach of any lexical rule, and found only by reading: **third-party funds liveness**
+(money one party deposits that only another can release: ask "can a depositor get out without
+anyone else's action?", § 5.7), reputation counters (a streak,
 a win count) updated on rounds that later void, because state moved before the outcome was
 known (§ 6.4), a ticket door that cannot tell the holder from a viewer, an unauthenticated append on a denial branch (the refusal path still writes), a "proof of skill"
 puzzle a solver beats, a refund paid to the wrong party (§ 4.3), a transition that skips the status or deadline check (§ 6.4), a terminal-state check placed before the transition, hidden items that still take a capacity slot, a repay path that dominates the default path (§ 6.4), a withheld

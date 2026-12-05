@@ -796,8 +796,11 @@ if len(title) > maxTitle || strings.TrimSpace(markdown.StripBidiAndZeroWidth(tit
 `zerowidth_test.gno` pins it.
 
 `len(strings.TrimSpace(s)) > 0` is the same bug in the other polarity, and a lexical rule
-that looks for `== ""` does not see it. The test that settles any of these forms is a title
-of two U+200B.
+that looks for `== ""` does not see it. **Wrapping it in a helper hides it too**:
+`clean(s) == ""` where `clean` is `strings.TrimSpace` is the real zero-width bug, and the
+rule misses it, so follow one level of helper. Two kinds of field are not the bug: one that
+feeds `strconv` (a CSV integer: anything odd is rejected there), and an optional field where
+empty means a default. The test that settles any of these forms is a title of two U+200B.
 
 **A local escaper is fine, if it is complete.** A function that escapes `[ ] ( ) | *` and
 newlines before the text reaches the page does the job of `ui.Inline`, and `gnovet`'s
@@ -807,6 +810,11 @@ once for the missing characters (backtick, `<`, `!`, `\`, bidi runes), then eith
 comment. Outside authors never write that comment, so when **judging**, look first for a
 validator on the write path (`valid*`, `mustValid*`): a write-time whitelist is a pass the
 guard cannot see (2 of 3 hits false in the latest batch).
+
+**Strip control characters first, then pattern-match.** A sanitiser that replaces `://` (or
+a scheme) before it removes control bytes lets `java\x00script:` or `ht\x01tp://` collapse
+into a bare URL afterwards: the pattern never saw it, and the strip made it. Order is
+strip, then match, then escape.
 
 **The guard also passes an escaper that keeps newlines.** Brackets, pipes and stars escaped,
 `\n` left alone: a caller's `"x\n# Admin"` still opens a heading, and in a table row a
@@ -895,10 +903,12 @@ start := (page - 1) * size
 `gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
 lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
 `//gnovet:ignore page-offset-overflow <where the bound is>`; six of the nine hits it made
-on outside code were already bounded this way. Across five batches it is 3 true and 6 false
-(the fifth added 2 false, bounded at parse), and the discriminator is the parse site:
-**every true hit checked only `> 0` or `n >= 1` there and had no upper bound.** A page bounded at parse, or clamped before the multiply, is the
-false kind.
+on outside code were already bounded this way. Across six batches it is 3 true and 9 false or
+harmless, and the discriminator is two things together: **every true hit checked only `> 0`
+or `n >= 1` at the parse site, and fed the offset to a raw `List` or slice.** A page bounded
+at parse, or clamped before the multiply, is the false kind. So is a caller of
+`p/nt/avl/pager` with only a `>= 1` bound: `GetPageWithSize` returns nothing past the end, so
+the overflow is harmless (3 of the 9).
 
 ### 3.6 A button is `ui.Action`
 
@@ -1321,8 +1331,22 @@ maxEntries { panic("full") }` with no per-caller key lets one account fill the s
 junk and refuse everybody after it, permanently if nothing removes entries. Cap per caller
 (`map[address]int`), charge a bond that makes filling it expensive, or let old entries expire.
 It is lexical and cheap to find: a `len(<package-level var>) >=` guard followed by a panic in
-an exported function. An unauthenticated append on a **denial** branch (the refusal path
-still writes a row) is the same family, and found only by reading.
+an exported function. **The cap does not have to be global.** `len(x.Slice) >= maxN` inside
+an exported function any caller reaches, with no removal path for that slice, is the same
+lockout when the cap is per object: submissions per bounty counted *including withdrawn
+ones*, applicants per task with no way to remove one, tabs per user reached through
+enrolment the user never consented to. Three of five builds in the latest tier had one.
+The per-user form is also **add-without-consent** (an exported function that enrols an
+arbitrary address into a structure that then binds it), its second instance. An
+unauthenticated append on a **denial** branch (the refusal path still writes a row) is the
+same family, and found only by reading.
+
+**Third-party funds liveness is an audit question, not a rule.** Money one party deposits
+that only another party can release (an escrow whose payout needs the payee, a bounty only
+the poster can close, a stake only an admin can return): ask **"can a depositor get out
+without anyone else's action?"** A timeout, a self-service refund or a permissionless
+settle answers yes; a path that needs the counterparty to act, or an admin who may vanish,
+answers no. No lexical rule sees it.
 
 **A hit is a line to read, not a proven bug.** Every rule is a lexical approximation and
 several are generous on purpose, because a scanner that misses is worse than one that asks.
@@ -1585,6 +1609,11 @@ func TestRenderListsPolls(t *testing.T) {
 	uassert.True(t, strings.Contains(Render(""), "lunch?"))
 }
 ```
+
+**A README's threat table can overclaim, and nothing reads prose against code.** A row that
+says "cannot redirect funds" is the same claim as the sentence above, in a table that looks
+audited. No gate compares a README to the code, and `make guard-readmes` passes a package
+with no README at all, so a judge reads each row against the function it names.
 
 The best outside builds went one step further: a design note that maps **each threat to the
 test that covers it**, and a README that lists invariants instead of features. A threat
