@@ -1,0 +1,20 @@
+# Publishes the due Gnoël doors from the plan, corrects clues, reviews guesses.
+# Install on the host that holds the signer key: see r/moul/advent/README.md.
+# Exit 2 means a human must decide (a due door is not accepted, a title
+# differs); systemd shows it as failed on purpose.
+[Unit]
+Description=Gnoël daily: follow the advent plan
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Placeholders: replace every /path/to before enabling.
+Environment=GNOEL_REPO=/path/to/gno-contracts
+Environment=GNOEL_PLAN=/path/to/gnoel/plan
+Environment=GNOEL_GNOKEY_HOME=/path/to/gnokey-home
+# go builds the tool, gnokey signs: both must be on this PATH.
+Environment=PATH=/usr/local/go/bin:%h/go/bin:%h/.local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env go -C ${GNOEL_REPO}/tools tool gnoel daily -plan ${GNOEL_PLAN} -run
+StandardInput=null
+TimeoutStartSec=10min

@@ -1,0 +1,30 @@
+# Example plan for `gnoel daily` and `gnoel plan-check`. Fake doors, fake
+# answers. The real plan lives outside the repository, in $GNOEL_PLAN or
+# $XDG_DATA_HOME/gnoel/plan, because answers.txt is the solution.
+
+chain_id = "onyx-1"
+
+# Read in this order; a 429, a 5xx or a refused connection moves to the next.
+# Transactions go through whichever endpoint answered the calendar read.
+rpc = [
+  "https://rpc.onyx.testnets.gno.land:443",
+  "https://rpc.backup.example:443",
+]
+
+realm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
+
+# gnokey name of the publisher and oracle (SetPublisher, SetOracle).
+signer = "gnoel-bot"
+# GNOEL_GNOKEY_HOME, set by the host's unit, takes precedence.
+gnokey_home = "/path/to/gnokey-home"
+
+# RSA private key from `gnoel keygen`. Publish pins its public half, review
+# decrypts with it. A relative path is read from the plan folder.
+door_key = "gnoel.pem"
+
+# A door without publish_at opens at 00:00 on its day of December here.
+timezone = "Europe/Paris"
+
+# Pass -insecure-password-stdin to gnokey, so that a timer signs with a key
+# that has an empty passphrase instead of waiting on a prompt nobody sees.
+insecure_password_stdin = true

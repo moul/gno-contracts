@@ -36,15 +36,36 @@ var keyHome = os.Getenv("GNOEL_GNOKEY_HOME")
 
 type options struct {
 	chain, remote, realm, key string
+	remotes                   []string // ordered fallbacks for reads; remote alone when empty
 	run                       bool
 	gas                       string
 	fee                       string
+	home                      string // gnokey -home, GNOEL_GNOKEY_HOME by default
+	passwordStdin             bool   // gnokey -insecure-password-stdin
 }
+
+// Seams for the tests: a fake chain answers qeval over HTTP, and these
+// stand in for gnokey, the wall clock and the 429 backoff.
+var (
+	runGnokey = func(args []string) error {
+		cmd := exec.Command("gnokey", args...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		return cmd.Run()
+	}
+	clock = time.Now
+	sleep = time.Sleep
+)
+
+// needsHuman is an outcome the script must not decide alone. main exits 2.
+type needsHuman []string
+
+func (n needsHuman) Error() string { return "needs a human: " + strings.Join(n, "; ") }
 
 type door struct {
 	day, submitted, reviewed int
 	reviewFrom               int64
 	publicKey                string
+	title, clue              string
 }
 
 type solution struct {
@@ -62,13 +83,17 @@ type publicAttempt struct {
 func main() {
 	if err := dispatch(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "gnoel:", err)
+		var human needsHuman
+		if errors.As(err, &human) {
+			os.Exit(2)
+		}
 		os.Exit(1)
 	}
 }
 
 func dispatch(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: gnoel <keygen|publish|edit|seal|review> -h")
+		return errors.New("usage: gnoel <keygen|publish|edit|seal|review|daily|plan-check> -h")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	var opts options
@@ -88,13 +113,46 @@ func dispatch(args []string) error {
 	answerFile := fs.String("answer", "", "read guess from this file, or stdin with -")
 	player := fs.String("address", "", "guessing player's g1 address")
 	config := fs.String("solutions", "", "private JSON solution manifest for review")
+	planDir := fs.String("plan", defaultPlanDir(), "private plan folder for daily and plan-check ($GNOEL_PLAN)")
+	nowFlag := fs.String("now", "", "daily: RFC3339 time to plan against, dry runs only")
+	offline := fs.Bool("offline", false, "plan-check: skip the chain read")
 	if err := fs.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
 		return err
 	}
+	opts.home = keyHome
 	switch args[0] {
+	case "daily":
+		now, statePath := clock(), defaultStatePath()
+		if *nowFlag != "" {
+			if opts.run {
+				return errors.New("-now is for dry runs: the chain checks review times against its own clock")
+			}
+			t, err := time.Parse(time.RFC3339, *nowFlag)
+			if err != nil {
+				return err
+			}
+			now, statePath = t, "" // fake times must not reach the observation file
+			clock = func() time.Time { return t }
+		}
+		p, err := loadPlan(*planDir)
+		if err != nil {
+			return err
+		}
+		if statePath != "" {
+			if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
+				return err
+			}
+		}
+		return daily(p, p.options(opts.run), now, statePath, os.Stdout)
+	case "plan-check":
+		p, err := loadPlan(*planDir)
+		if err != nil {
+			return err
+		}
+		return planCheck(p, p.options(false), *offline, os.Stdout)
 	case "keygen":
 		return keygen(*private)
 	case "publish":
@@ -113,7 +171,7 @@ func dispatch(args []string) error {
 		if _, err := parsePublic(spki); err != nil {
 			return err
 		}
-		firstReview := time.Now().Add(editWindow)
+		firstReview := clock().Add(editWindow)
 		return opts.call("Publish", strconv.Itoa(*day), *title, string(clue), spki, strconv.FormatInt(firstReview.Unix(), 10))
 	case "edit":
 		if *day < 1 || *day > 24 || *clueFile == "" {
@@ -226,11 +284,7 @@ func readPrivate(path, public string) (*rsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	block, _ := pem.Decode(raw)
-	if block == nil {
-		return nil, errors.New("invalid private key PEM")
-	}
-	key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+	key, err := decodePrivate(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +293,14 @@ func readPrivate(path, public string) (*rsa.PrivateKey, error) {
 		return nil, errors.New("private key does not match the key on this door")
 	}
 	return key, nil
+}
+
+func decodePrivate(raw []byte) (*rsa.PrivateKey, error) {
+	block, _ := pem.Decode(raw)
+	if block == nil {
+		return nil, errors.New("invalid private key PEM")
+	}
+	return x509.ParsePKCS1PrivateKey(block.Bytes)
 }
 
 func canonicalAnswer(s string) string { return strings.Trim(s, " \t\r\n") }
@@ -317,7 +379,7 @@ func (opts options) reviewDoor(d door, dir string, correct solution, state *obse
 	if err != nil {
 		return err
 	}
-	now := time.Now()
+	now := clock()
 	scope := fmt.Sprintf("%s/%s/%d/", opts.chain, opts.realm, d.day)
 	ready := state.observe(scope, d.reviewed, batch, now)
 	if err := state.save(); err != nil {
@@ -414,10 +476,12 @@ func parseCalendar(raw string) ([]door, error) {
 		submitted, e2 := strconv.Atoi(f[1])
 		reviewed, e3 := strconv.Atoi(f[2])
 		reviewFrom, e4 := strconv.ParseInt(f[4], 10, 64)
-		if errors.Join(e1, e2, e3, e4) != nil || day < 1 || day > 24 || reviewed < 0 || reviewed > submitted || reviewFrom < 0 {
+		title, e5 := base64.StdEncoding.DecodeString(f[6])
+		clue, e6 := base64.StdEncoding.DecodeString(f[7])
+		if errors.Join(e1, e2, e3, e4, e5, e6) != nil || day < 1 || day > 24 || reviewed < 0 || reviewed > submitted || reviewFrom < 0 {
 			return nil, errors.New("invalid calendar counts")
 		}
-		doors = append(doors, door{day, submitted, reviewed, reviewFrom, f[5]})
+		doors = append(doors, door{day, submitted, reviewed, reviewFrom, f[5], string(title), string(clue)})
 	}
 	return doors, nil
 }
@@ -454,6 +518,51 @@ func snapshot(batch []publicAttempt) string {
 var httpClient = &http.Client{Timeout: 15 * time.Second}
 
 func (opts options) eval(expr string) (string, error) {
+	out, _, err := opts.query(expr)
+	return out, err
+}
+
+// errTransient marks a failure that another endpoint, or a later try, may
+// not repeat: a refused connection, a 5xx, a 429.
+type errTransient struct {
+	err        error
+	retryAfter time.Duration
+}
+
+func (e errTransient) Error() string { return e.err.Error() }
+
+const queryRounds = 3
+
+// query asks each RPC in order and returns the answer with the endpoint that
+// gave it. A transient failure moves on to the next endpoint; once the whole
+// list has failed it waits (the longest Retry-After a 429 sent, capped at a
+// minute, else 2s then 4s) and goes round again. An answer from the realm,
+// even an error, is final.
+func (opts options) query(expr string) (string, string, error) {
+	remotes := opts.remotes
+	if len(remotes) == 0 {
+		remotes = []string{opts.remote}
+	}
+	var errs error
+	for round := 0; round < queryRounds; round++ {
+		wait := time.Duration(2<<round) * time.Second
+		for _, remote := range remotes {
+			out, err := opts.evalAt(remote, expr)
+			var transient errTransient
+			if !errors.As(err, &transient) {
+				return out, remote, err
+			}
+			errs = errors.Join(errs, fmt.Errorf("%s: %w", remote, err))
+			wait = max(wait, min(transient.retryAfter, time.Minute))
+		}
+		if round < queryRounds-1 {
+			sleep(wait)
+		}
+	}
+	return "", "", errs
+}
+
+func (opts options) evalAt(remote, expr string) (string, error) {
 	payload := base64.StdEncoding.EncodeToString([]byte(opts.realm + "." + expr))
 	body, err := json.Marshal(map[string]any{
 		"jsonrpc": "2.0", "id": 1, "method": "abci_query",
@@ -462,11 +571,15 @@ func (opts options) eval(expr string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	res, err := httpClient.Post(opts.remote, "application/json", bytes.NewReader(body))
+	res, err := httpClient.Post(remote, "application/json", bytes.NewReader(body))
 	if err != nil {
-		return "", err
+		return "", errTransient{err: err}
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500 {
+		secs, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+		return "", errTransient{fmt.Errorf("Gno RPC returned %s", res.Status), time.Duration(secs) * time.Second}
+	}
 	if res.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("Gno RPC returned %s", res.Status)
 	}
@@ -483,7 +596,7 @@ func (opts options) eval(expr string) (string, error) {
 		}
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&reply); err != nil {
-		return "", err
+		return "", errTransient{err: err}
 	}
 	if reply.Error != nil {
 		return "", errors.New(reply.Error.Message)
@@ -505,8 +618,11 @@ func parseEvalString(raw string) (string, error) {
 
 func (opts options) call(funcName string, values ...string) error {
 	var args []string
-	if keyHome != "" {
-		args = append(args, "-home", keyHome)
+	if opts.home != "" {
+		args = append(args, "-home", opts.home)
+	}
+	if opts.passwordStdin {
+		args = append(args, "-insecure-password-stdin")
 	}
 	args = append(args, "maketx", "call", "-pkgpath", opts.realm, "-func", funcName)
 	for _, val := range values {
@@ -521,7 +637,5 @@ func (opts options) call(funcName string, values ...string) error {
 	if !opts.run {
 		return nil
 	}
-	cmd := exec.Command("gnokey", args...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	return cmd.Run()
+	return runGnokey(args)
 }
