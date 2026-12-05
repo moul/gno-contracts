@@ -1,0 +1,12 @@
+[Unit]
+Description=Run gnoel daily every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+# Fire on the quarter hour, so a midnight door opens at 00:00, not 00:01.
+AccuracySec=1s
+# A host that was asleep at a publish time catches up when it wakes.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

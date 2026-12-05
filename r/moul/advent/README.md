@@ -47,6 +47,38 @@ Run the oracle every 15 minutes. Its first observation of each seal starts a one
 go -C tools tool gnoel review -solutions /path/to/private/solutions.json -run
 ```
 
+## Open doors from a plan, unattended
+
+From 2026-12-05 the doors open by themselves, from a private plan folder the organizers edit. A script follows it, not a person and not an agent. The folder never enters this repository, because `answers.txt` is the solution. [tools/gnoel/testdata/plan](../../../tools/gnoel/testdata/plan) shows the layout with fake doors:
+
+```
+plan.toml           chain_id, rpc (ordered fallbacks), realm, signer, gnokey_home, door_key, timezone
+days/NN/door.toml   title, status (accepted, draft or skip), optional publish_at (RFC3339)
+days/NN/clue.md     the clue
+days/NN/answers.txt accepted answers, one per line
+```
+
+A door without `publish_at` opens at 00:00 on its day of December, in the plan's timezone (Europe/Paris by default). `gnoel daily` reads the calendar once, publishes every due door that is `accepted` and not yet open, with the key pinned on the earlier doors, sends `UpdateClue` when an open door's clue differs from `clue.md`, then reviews the pending guesses against `answers.txt`. A due `draft` is never published and is reported; a `skip` is logged. A title cannot change on chain, so a title difference is only reported. Without `-run` it prints what it would do, and `-now` plans against another time in a dry run.
+
+```sh
+go -C tools tool gnoel plan-check -plan /path/to/plan          # table of doors, never the answers
+go -C tools tool gnoel daily -plan /path/to/plan               # dry run
+go -C tools tool gnoel daily -plan /path/to/plan -run          # what the timer runs
+```
+
+It exits 0 when the chain matches the plan, 1 on an error, and 2 when a human must decide (a due door that is not accepted, a title mismatch, a door key that is not the pinned one), always with a one-line summary on stderr. Running it every 15 minutes is safe: every action is decided from the chain's state. Observation times for the review window live in `$XDG_STATE_HOME/gnoel/observed.json`.
+
+The signer must sign without a terminal. Use a dedicated key, delegated with `SetPublisher` and `SetOracle`, whose passphrase is empty, and set `insecure_password_stdin = true` so gnokey reads that empty passphrase from the service's null stdin. gnoel itself never reads a passphrase. On the host that holds that key, install the pair in [tools/gnoel/systemd](../../../tools/gnoel/systemd), replace the `/path/to` placeholders, then:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp tools/gnoel/systemd/gnoel-daily.service tools/gnoel/systemd/gnoel-daily.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start gnoel-daily.service && journalctl --user -u gnoel-daily -n 50
+systemctl --user enable --now gnoel-daily.timer
+loginctl enable-linger "$USER"
+```
+
 For the GnoDev beta, add `-chain moulstaging-1 -rpc https://rpc.gno-staging.moul.p2p.team -realm gno.land/r/moul/advent/v1`. On a paused GnoDev, a review becomes available once a new block carries a timestamp past the cutoff. Use `-signer` for your gnokey name. A terminal-only player can use `gnoel seal -day N -address g1… -answer /path/to/guess.txt`. Add `-replace` for a pending guess.
 
 ## What the public sees
