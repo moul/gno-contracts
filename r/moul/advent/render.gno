@@ -54,6 +54,9 @@ func renderCalendar() string {
 	out.WriteString("![A snowbound Gnome outpost](" + app + "outpost.webp)\n\n")
 	out.WriteString("The Gnomes hid 24 riddles in the VM. Open a door, follow the clues, and send a sealed guess. Every opened door stays playable.\n\n")
 	out.WriteString("[Play Gnoël](" + play + ") · [Get test GNOT](" + faucet + ") · [🏆 Leaderboard](" + route("scores") + ") · [Versions](" + reg.StageURL(project) + ")\n\n")
+	if carriedDoors > 0 {
+		out.WriteString("The first " + strconv.Itoa(carriedDoors) + " doors and their verdicts came over from [the v1 season](" + strings.TrimPrefix(seasonOne(), "gno.land") + "). A guess still awaiting review there can be sent again here.\n\n")
+	}
 	out.WriteString("## Advent calendar\n\n")
 	table := ui.NewTable("First door", "Second door", "Third door", "Fourth door", "Fifth door", "Sixth door")
 	open, attempts, solves := 0, 0, 0
@@ -116,8 +119,12 @@ func renderSeal(day, id int) string {
 		return "## Seal not found\n\n" + calendarLink()
 	}
 	a := d.attempt(id)
+	sent := ""
+	if a.origin != "" {
+		sent = "\n\n**Sealed on** `" + a.origin + "`"
+	}
 	return "# Seal #" + strconv.Itoa(id) + "\n\n[Back to door " + dayNumber(day) + "](" + doorURL(day) + ")\n\n" +
-		"**Gnome** " + a.player + "\n\n**Verdict** " + verdict(a.status) +
+		"**Gnome** " + a.player + "\n\n**Verdict** " + verdict(a.status) + sent +
 		"\n\n**Public SHA-256 commitment**\n\n`" + a.commitment + "`\n"
 }
 

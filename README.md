@@ -318,7 +318,8 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/zones/v0`](p/moul/zones) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/zones/v0) | [✅](https://gno.land/p/moul/zones/v0) | — |
 | [`r/moul/advent/v0`](https://github.com/moul/gno-contracts/tree/02a3d6ed89523a6cfe9e47cd7fb9f3e3c4f2fc8a/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v0) | — | — |
 | [`r/moul/advent/v1`](https://github.com/moul/gno-contracts/tree/fe1b26fdd1b05327bbd5a2ceb2286bec00656fee/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1) | — | — |
-| [`r/moul/advent/v2`](r/moul/advent) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v2) | — | — |
+| [`r/moul/advent/v2`](https://github.com/moul/gno-contracts/tree/1bcfd36b97cb353b92fc00160352ba46e6cfbfc6/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v2) | — | — |
+| [`r/moul/advent/v3`](r/moul/advent) 🏛️ | — | — | — |
 | [`r/moul/agents/capwallet/v0`](r/moul/agents/capwallet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/capwallet/v0) | [✅](https://gno.land/r/moul/agents/capwallet/v0) | — |
 | [`r/moul/agents/gnomem/v0`](r/moul/agents/gnomem) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/gnomem/v0) | [✅](https://gno.land/r/moul/agents/gnomem/v0) | — |
 | [`r/moul/agents/jury/v0`](r/moul/agents/jury) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/jury/v0) | [✅](https://gno.land/r/moul/agents/jury/v0) | — |

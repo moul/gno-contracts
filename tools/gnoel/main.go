@@ -26,9 +26,11 @@ import (
 )
 
 const (
-	defaultRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
-	defaultRPC   = "https://rpc.onyx.testnets.gno.land:443"
-	batchSize    = 16 // mirrors ReviewLimit in r/moul/advent/advent.gno.
+	defaultRealm = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v3"
+	// seasonOneRealm is the Onyx v1 calendar that `migrate` copies from.
+	seasonOneRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
+	defaultRPC     = "https://rpc.onyx.testnets.gno.land:443"
+	batchSize      = 16 // mirrors ReviewLimit in r/moul/advent/advent.gno.
 )
 
 var addressPattern = regexp.MustCompile(`^g1[023456789acdefghjklmnpqrstuvwxyz]{38}$`)
@@ -93,7 +95,7 @@ func main() {
 
 func dispatch(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: gnoel <keygen|publish|edit|seal|review|daily|plan-check> -h")
+		return errors.New("usage: gnoel <keygen|publish|edit|seal|review|daily|plan-check|migrate> -h")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	var opts options
@@ -106,7 +108,7 @@ func dispatch(args []string) error {
 	fs.StringVar(&opts.fee, "fee", "90000ugnot", "transaction fee")
 	day := fs.Int("day", 0, "door number (1–24)")
 	private := fs.String("key", "", "private key path for keygen")
-	public := fs.String("public", "", "public key path for publish")
+	public := fs.String("public", "", "public key path for publish, or for migrate to re-key the copied doors")
 	title := fs.String("title", "", "door title")
 	clueFile := fs.String("clue", "", "UTF-8 clue text file")
 	replace := fs.Bool("replace", false, "replace your pending seal")
@@ -116,6 +118,9 @@ func dispatch(args []string) error {
 	planDir := fs.String("plan", defaultPlanDir(), "private plan folder for daily and plan-check ($GNOEL_PLAN)")
 	nowFlag := fs.String("now", "", "daily: RFC3339 time to plan against, dry runs only")
 	offline := fs.Bool("offline", false, "plan-check: skip the chain read")
+	from := fs.String("from", seasonOneRealm, "migrate: the v1 realm to copy the season from")
+	page := fs.Int("page", migratePage, "migrate: v1 seals per MigrateSeals transaction (1 to 32)")
+	finish := fs.Bool("finish", false, "migrate: end with FinishMigration, which opens guesses and reviews")
 	if err := fs.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -153,6 +158,19 @@ func dispatch(args []string) error {
 			return err
 		}
 		return planCheck(p, p.options(false), *offline, os.Stdout)
+	case "migrate":
+		newKey := ""
+		if *public != "" {
+			raw, err := os.ReadFile(*public)
+			if err != nil {
+				return err
+			}
+			newKey = strings.TrimSpace(string(raw))
+			if _, err := parsePublic(newKey); err != nil {
+				return err
+			}
+		}
+		return migrate(opts, *from, newKey, *page, *finish)
 	case "keygen":
 		return keygen(*private)
 	case "publish":

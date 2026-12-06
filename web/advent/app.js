@@ -14,7 +14,12 @@ const ONYX_RPCS = [
   "https://rpc.onyx.testnets.gno.land:443", // gno core, the chain's own public RPC
   "https://onyx.rpc.onbloc.xyz:443", // Onbloc (Adena, Gnoscan), node onbloc-onyx-rpc-use1-0
 ];
-const onyxRealm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
+// v3 holds the game on Onyx: the v1 key went out of reach with doors 1 to 5
+// open, and v3 carried those doors and their verdicts over. v1 stays readable
+// as the first season, and its seals keep v1 as their origin, so first-solve
+// bonuses still date them from v1's transactions.
+const onyxRealm = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v3";
+const onyxSeasonOne = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
 NETWORKS.onyx.contentType = "text/plain";
 // Every Onyx RPC verified to answer `status` with network onyx-1 and
 // `access-control-allow-origin: *`, in order of preference.
@@ -97,6 +102,9 @@ if (net === "onyx") {
   const explorer = $("gnoscope-link");
   explorer.href = `https://gnoscope.com/realm${realm.slice("gno.land".length)}?network=${net}`;
   explorer.hidden = false;
+  const season = $("season-one-link");
+  season.href = cfg.web + onyxSeasonOne.slice("gno.land".length);
+  season.hidden = false;
 }
 const dataGeeks = net === "moul-dev" ? setupDataGeeks(() => calendarReady ? calendar : null, read) : null;
 if (net !== "onyx") {
