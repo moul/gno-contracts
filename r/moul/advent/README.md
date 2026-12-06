@@ -132,11 +132,11 @@ v2 stays a draft until it carries the game. Then `SetStatus("advent", "v2", "sup
 
 Part of **[moul/gno-contracts](https://github.com/moul/gno-contracts)** — moul's versioned gno.land contracts. See the repository for the full catalog, build/test tooling, and usage.
 
-**On mainnet:** [![deployment status](https://gnoscope.com/_badges/shield/status/r/moul/advent/v2?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v2) [![transactions](https://gnoscope.com/_badges/shield/txs/r/moul/advent/v2?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v2) [![unique callers](https://gnoscope.com/_badges/shield/users/r/moul/advent/v2?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v2) [![deployed revision](https://gnoscope.com/_badges/shield/version/r/moul/advent/v2?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v2)
+**On mainnet:** [![deployment status](https://gnoscope.com/_badges/shield/status/r/moul/advent/v3?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v3) [![transactions](https://gnoscope.com/_badges/shield/txs/r/moul/advent/v3?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v3) [![unique callers](https://gnoscope.com/_badges/shield/users/r/moul/advent/v3?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v3) [![deployed revision](https://gnoscope.com/_badges/shield/version/r/moul/advent/v3?network=mainnet)](https://gnoscope.com/realm/r/moul/advent/v3)
 
 **Dependency graph:**
 
-![gno.land/r/moul/advent/v2 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/r/moul/advent/v2/deps.png)
+![gno.land/r/moul/advent/v3 dependency graph](https://raw.githubusercontent.com/moul/gno-contracts/main/_assets/gno.land/r/moul/advent/v3/deps.png)
 
 > ⚠️ **Disclaimer:** provided as-is, without warranty; not security-audited. Full disclaimer: [DISCLAIMER](https://github.com/moul/gno-contracts/blob/main/DISCLAIMER.md).
 

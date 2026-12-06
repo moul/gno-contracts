@@ -4737,6 +4737,8 @@
         "gno.land/r/moul/releases/v0"
       ],
       "draft": false,
+      "superseded": true,
+      "commit": "1bcfd36b97cb353b92fc00160352ba46e6cfbfc6",
       "published": {
         "mainnet": {
           "uploaded": false
@@ -4745,6 +4747,34 @@
           "uploaded": true,
           "which": "ours",
           "path": "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v2"
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/advent/v3",
+      "dir": "r/moul/advent",
+      "kind": "r",
+      "name": "advent",
+      "version": "v3",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/addrset/v1",
+        "gno.land/p/moul/kit/tally/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/nt/bptree/v0",
+        "gno.land/r/moul/releases/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
         },
         "staging": {
           "uploaded": false
