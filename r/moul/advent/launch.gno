@@ -1,46 +1,158 @@
 package advent
 
 import (
-	"time"
+	"encoding/base64"
+	"strconv"
+	"strings"
 
 	"chain/runtime"
 )
 
-// Launch the approved first door on the empty Onyx realm. The cutoff keeps
-// this one-day seed out of later installs and leaves daily publishing
-// and clue edits with the organizer.
-func init() {
-	const cutoff = 1796252400 // Midnight on 3 December 2026 in Paris.
-	if runtime.ChainID() != "onyx-1" || time.Now().Unix() >= cutoff {
-		return
+// v3 launches by carrying the v1 season over, the way v1 carried v0's seals.
+// v1 is a private realm, so no realm can import it: the organizer reads its
+// public rows over RPC (Calendar, then Attempts) and sends them here verbatim.
+// This realm checks their shape and order, and anyone can compare the result
+// with v1 row for row. `gnoel migrate` builds the calls. A door comes over
+// in steps so no transaction grows with the number of players:
+//
+//	MigrateDoor(row, publicKey)  v1's Calendar row: title, clue, review time, key
+//	MigrateSeals(day, rows)      a page of v1's Attempts, until it returns 0
+//	FinishMigration()            opens guesses and reviews
+//
+// Only the seals v1 had already reviewed come over. One still pending there
+// was sealed for v1's commitment domain, so its player sends it again on v3,
+// where the door shows as unplayed.
+
+// carriedDoors counts the doors MigrateDoor brought over, for the home page.
+var carriedDoors int
+
+// seasonOne is where the v1 season lives on this chain. Copied seals keep it
+// as their origin, which is how the page finds the transaction that sent each
+// one and dates the first solve of a door.
+func seasonOne() string {
+	if runtime.ChainID() == "onyx-1" {
+		return "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
 	}
-	openDoor(1, "There’s Gno Place Like Home", `The Gnomes moved their workshop onto Gno.land. It has an address but no mailbox. You can visit it in a browser, and a transaction can change what’s inside. Close the tab and the workshop remembers exactly where you left things.
-
-Its address starts with gno.land/r/. What kind of place is it?
-
-Five letters, all caps.`,
-		"30820122300d06092a864886f70d01010105000382010f003082010a0282010100c4331b8d8af127ae0c5a1c751b4d007903fb274acf2ce12d851c8ad0c9884ee7316c3e411a22befc1186abb185c942fa95573bf321e485ee29e88b96cef918f3631596538601404cc5d7b9fc10bb592ba12d3c46a95d116fb74ed66fae9853dcbefd98c5d9aa2d4a0885bcc64f30808945d1dc9708ddf819fdd980ed766fa2fe3ecd3ac593b5f1e35c67cd2af7d28f6e60bba3e2abd15a00c44186df3706191217ff213271cd5803c92447e584b6539c992db46f3abb9a6ecb0320ea9b1932b378ae58f008b12029be8e3786a958f9863e9908bcecc9cd7f079e0230bf72e1949ef5ae088dbaf9f4d5b2a5d8a15bcb9dce3fdaacf6236ab8f1306afde435baf50203010001", cutoff)
-	carryingOver = true
+	return "gno.land/r/moul/advent/v1"
 }
 
-// CarryOver records a pending seal from the first deployment on Onyx.
-func CarryOver(cur realm, player address, commitment, sealedSalt string) {
-	if caller(cur) != organizer || !carryingOver {
-		panic("carry-over is closed")
+// MigrateDoor opens a v1 door on v3 from its v1 Calendar row, as it was. An
+// empty publicKey keeps v1's pinned key; another one re-keys the door for the
+// guesses sent from now on, for when v1's oracle key is out of reach too. The
+// copied seals are already reviewed and never need decrypting again.
+func MigrateDoor(cur realm, row, publicKey string) {
+	assertMigrating(cur)
+	f := strings.Split(strings.TrimSuffix(row, "\n"), "\t")
+	if len(f) != 8 {
+		panic("expected one v1 Calendar row")
 	}
-	assertSeal(commitment, sealedSalt)
-	d := requireDoor(1)
-	if d.status(player.String()) != 0 {
-		panic("this seal is already carried over")
+	day, submitted, reviewed, solves := atoi(f[0]), atoi(f[1]), atoi(f[2]), atoi(f[3])
+	reviewFrom, err := strconv.ParseInt(f[4], 10, 64)
+	if err != nil || reviewed < 0 || reviewed > submitted || solves < 0 || solves > reviewed {
+		panic("unreadable v1 door")
 	}
-	legacy := "gno.land/r/" + onyxAgent.String() + "/advent/v0"
-	d.record(player.String(), commitment, sealedSalt, legacy)
+	if publicKey == "" {
+		publicKey = f[5]
+	}
+	placeDoor(day, unbase64(f[6]), unbase64(f[7]), publicKey, reviewFrom)
+	d := doors(day)
+	d.carry, d.carrySolves = reviewed, solves
+	carriedDoors++
 }
 
-// FinishCarryOver closes imports and opens regular submissions and reviews.
-func FinishCarryOver(cur realm) {
-	if caller(cur) != organizer || !carryingOver {
-		panic("carry-over is closed")
+// MigrateSeals appends rows of v1's Attempts for one door, in v1's order and
+// under v1's IDs, and returns how many reviewed seals are left to send. A row
+// past the reviewed ones is refused, so a pending guess cannot slip in.
+func MigrateSeals(cur realm, day int, rows string) int {
+	assertMigrating(cur)
+	d := requireDoor(day)
+	lines := strings.Split(strings.TrimSuffix(rows, "\n"), "\n")
+	if rows == "" || len(lines) > PageLimit || len(lines) > d.carry {
+		panic("expected 1 to 32 rows, none past v1's reviewed seals")
 	}
-	carryingOver = false
+	for _, line := range lines {
+		f := strings.Split(line, "\t")
+		if len(f) != 6 || atoi(f[0]) != d.submitted+1 {
+			panic("expected the next v1 Attempts row")
+		}
+		status := atoi(f[4])
+		if status != solved && status != missed {
+			panic("v1 seal is not reviewed")
+		}
+		if !strings.HasPrefix(f[1], "g1") || !address(f[1]).IsValid() {
+			panic("invalid player address")
+		}
+		assertSeal(f[2], f[3])
+		origin := f[5]
+		if origin == "" {
+			origin = seasonOne()
+		}
+		d.record(f[1], f[2], f[3], origin, status)
+		d.reviewed++
+		if status == solved {
+			d.solves++
+			board.Add(f[1], 1)
+		}
+	}
+	d.carry -= len(lines)
+	if d.carry == 0 && d.solves != d.carrySolves {
+		panic("the solves do not add up to v1's count")
+	}
+	return d.carry
+}
+
+// FinishMigration opens guesses and reviews once every copied door holds all
+// its seals. Without a v1 to copy, the organizer calls it alone.
+func FinishMigration(cur realm) {
+	assertMigrating(cur)
+	for day := 1; day <= Days; day++ {
+		if d := doors(day); d != nil && d.carry > 0 {
+			panic("door " + strconv.Itoa(day) + " still has seals to carry over")
+		}
+	}
+	migrating = false
+}
+
+// Migrating reports whether the v1 season is still being carried over.
+func Migrating() bool {
+	return migrating
+}
+
+// Migration is what is left to carry over, for `gnoel migrate`: "closed"
+// once FinishMigration ran, else one "day<TAB>seals left" row per migrated
+// door that still waits for seals.
+func Migration() string {
+	if !migrating {
+		return "closed\n"
+	}
+	var out strings.Builder
+	for day := 1; day <= Days; day++ {
+		if d := doors(day); d != nil && d.carry > 0 {
+			out.WriteString(strconv.Itoa(day) + "\t" + strconv.Itoa(d.carry) + "\n")
+		}
+	}
+	return out.String()
+}
+
+func assertMigrating(cur realm) {
+	assertOrganizer(cur)
+	if !migrating {
+		panic("migration is closed")
+	}
+}
+
+func atoi(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		panic("unreadable v1 number")
+	}
+	return n
+}
+
+func unbase64(s string) string {
+	b, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		panic("unreadable v1 text")
+	}
+	return string(b)
 }

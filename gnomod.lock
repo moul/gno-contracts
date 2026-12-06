@@ -640,6 +640,11 @@ hash = "h1:VRcuZ5qLdYnlcN685Gfclaa2VO2YJJm2z1KQA6Um294="
 
 [[module]]
 module = "gno.land/r/moul/advent/v2"
+source = { commit = "1bcfd36b97cb353b92fc00160352ba46e6cfbfc6", dir = "r/moul/advent" }
+hash = "h1:8nLwpGsmiHmCKToCV2d+NWZAZNZLuzF+hAbh7azrcYM="
+
+[[module]]
+module = "gno.land/r/moul/advent/v3"
 source = { dir = "r/moul/advent" }
 
 [[module]]
