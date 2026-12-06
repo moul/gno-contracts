@@ -216,6 +216,8 @@ const snapshot = (label) => ({
   chainStatus: text("chain-status"), open: text("open-count"), solves: text("solve-count"),
   progress: text("player-progress"), leaderStatus: text("leader-status"),
   doors: doorStats().slice(0, 6), leaders: document.getElementById("leaders").children.length,
+  realmLink: document.getElementById("realm-link").href,
+  seasonOne: document.getElementById("season-one-link").hidden ? "" : document.getElementById("season-one-link").href,
 });
 
 const report = { scenario, before, steps: [] };

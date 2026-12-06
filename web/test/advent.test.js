@@ -96,6 +96,12 @@ test("healthy page: one bundled call per poll, at most one a minute", () => {
   assert.match(r.exprs[0], /^Calendar\(\)\+".*"\+Leaders\(\)\+".*"\+Progress\("g1\w+"\)$/);
 });
 
+test("Onyx plays on v3 and links the v1 season", () => {
+  const load = step(run("healthy", "--only-load"), "load");
+  assert.equal(load.realmLink, "https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v3");
+  assert.equal(load.seasonOne, "https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1");
+});
+
 test("reload with a warm cache: bonuses come from storage, not from paging Attempts", () => {
   const storage = join(tmp, "healthy.json");
   run("healthy", "--save", storage);
