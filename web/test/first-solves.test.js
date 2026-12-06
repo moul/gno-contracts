@@ -45,6 +45,28 @@ test("first-solve points use the latest matching seal in block order", async t =
   ]);
 });
 
+test("on v3, a seal carried over from v1 is dated by its v1 transaction", async t => {
+  const v3 = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v3";
+  const v1 = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1";
+  const txs = [
+    call(10, 0, "Submit", "amy", 1, "early", v1),
+    call(50, 0, "Submit", "ben", 1, "later", v3),
+  ];
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (_, req) => {
+    const pkg = JSON.parse(req.body).variables.where.messages.value.MsgCall.pkg_path.eq;
+    asked.push(pkg);
+    return answer(txs.filter(tx => tx.messages[0].value.pkg_path === pkg));
+  });
+  const read = async () => [row(1, "ben", "later"), row(2, "amy", "early", 3, v1)].join("\n");
+  const result = await firstSolveScores([{ day: 1, reviewed: 2, solves: 2 }], read, v3, indexer);
+  assert.deepEqual(asked.sort(), [v1, v3].sort());
+  assert.deepEqual(result, [
+    { address: "amy", solves: 1, bonuses: 1, points: 2 },
+    { address: "ben", solves: 1, bonuses: 0, points: 1 },
+  ]);
+});
+
 test("incomplete transaction history cannot award a first-solve bonus", async t => {
   t.mock.method(globalThis, "fetch", async () => answer([call(1, 0, "Submit", "amy", 1, "stale")]));
   const read = async () => row(1, "amy", "latest");

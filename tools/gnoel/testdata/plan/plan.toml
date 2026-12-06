@@ -11,9 +11,9 @@ rpc = [
   "https://rpc.backup.example:443",
 ]
 
-realm = "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1"
+realm = "gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v3"
 
-# gnokey name of the publisher and oracle (SetPublisher, SetOracle).
+# gnokey name of a publisher and oracle (AddPublisher, AddOracle).
 signer = "gnoel-bot"
 # GNOEL_GNOKEY_HOME, set by the host's unit, takes precedence.
 gnokey_home = "/path/to/gnokey-home"
@@ -21,6 +21,14 @@ gnokey_home = "/path/to/gnokey-home"
 # RSA private key from `gnoel keygen`. Publish pins its public half, review
 # decrypts with it. A relative path is read from the plan folder.
 door_key = "gnoel.pem"
+
+# Open the next door with door_key even though earlier doors pin another key.
+# Without it, a door_key that differs from the latest door's is a human call.
+rotate_door_key = true
+
+# Earlier door keys, only to review the doors that still pin them. Each door
+# is reviewed with whichever of door_key and these matches its pinned key.
+# old_door_keys = ["v1.pem"]
 
 # A door without publish_at opens at 00:00 on its day of December here.
 timezone = "Europe/Paris"

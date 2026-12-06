@@ -60,11 +60,13 @@ func defaultStatePath() string {
 //
 //  1. One Calendar() read, through the RPC fallback list.
 //  2. A door that is due, absent from the chain and accepted is published
-//     with the key pinned on the latest open door. A due draft or skip is
-//     never published, and is logged.
+//     with door_key, which must be the key pinned on the latest open door
+//     unless rotate_door_key is set. A due draft or skip is never published,
+//     and is logged.
 //  3. An open door whose clue differs from clue.md gets UpdateClue. A title
 //     cannot change on chain, so a title mismatch is only reported.
-//  4. Pending guesses are reviewed against answers.txt.
+//  4. Pending guesses are reviewed against answers.txt, each door with the
+//     key among door_key and old_door_keys that matches the one it pins.
 //
 // The publish and edit of this run are not in the calendar it read, so their
 // doors are reviewed on the next run; a fresh door has no guess anyway.
@@ -136,8 +138,8 @@ func daily(p *plan, opts options, now time.Time, statePath string, out io.Writer
 			continue
 		}
 		key := mine
-		if pinned != "" && pinned != mine {
-			human("day %d: door_key does not match the key pinned on day %d, so its guesses could not be reviewed", day, pinnedDay)
+		if pinned != "" && pinned != mine && !p.rotateDoorKey {
+			human("day %d: door_key does not match the key pinned on day %d; set rotate_door_key = true to open it with door_key anyway", day, pinnedDay)
 			continue
 		}
 		fmt.Fprintf(out, "day %d: due since %s and accepted, publishing %q\n", day, d.publishAt.Format(time.RFC3339), d.title)
@@ -162,8 +164,17 @@ func daily(p *plan, opts options, now time.Time, statePath string, out io.Writer
 			if d := p.doors[c.day]; d != nil {
 				answers = d.answers
 			}
+			key, err := p.reviewKey(c.publicKey)
+			if errors.Is(err, errNoDoorKey) {
+				human("day %d has %d pending guess(es) and %v", c.day, c.submitted-c.reviewed, err)
+				continue
+			}
+			if err != nil {
+				o.failed = errors.Join(o.failed, fmt.Errorf("day %d review key: %w", c.day, err))
+				continue
+			}
 			reviewed++
-			if err := opts.reviewDoor(c, p.dir, solution{Key: p.doorKey, Answers: answers}, state); err != nil {
+			if err := opts.reviewDoor(c, p.dir, solution{Key: key, Answers: answers}, state); err != nil {
 				o.failed = errors.Join(o.failed, fmt.Errorf("day %d review: %w", c.day, err))
 			}
 		}
@@ -224,7 +235,11 @@ func planCheck(p *plan, opts options, offline bool, out io.Writer) error {
 				notes = append(notes, "clue differs on chain")
 			}
 			if keyErr == nil && c.publicKey != mine {
-				notes = append(notes, "pinned key is not door_key")
+				if _, err := p.reviewKey(c.publicKey); err != nil {
+					notes = append(notes, "no plan key matches the pinned key")
+				} else {
+					notes = append(notes, "pinned key is an old_door_keys entry")
+				}
 			}
 		}
 		for _, problem := range d.problems {

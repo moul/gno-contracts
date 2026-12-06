@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"chain/runtime"
 	"chain/runtime/unsafe"
 
+	"gno.land/p/moul/addrset/v1"
 	"gno.land/p/moul/kit/tally/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/nt/bptree/v0"
@@ -22,8 +22,11 @@ const (
 	Days        = 24
 	ReviewLimit = 16
 	PageLimit   = 32
-	homeAdmin   = address("g1manfred47kzduec920z88wfr64ylksmdcedlf5")
-	onyxAgent   = address("g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8")
+	// fleetAgent organizes Gnoël from v3 on, on every chain. v1 pinned one
+	// key per role and that key went out of reach with five doors open, so
+	// publishing and reviewing are now sets the organizer edits.
+	fleetAgent = address("g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv")
+	fleetPeer  = address("g1p7lnpxdq2u7dff8pt3m69h2m53kqy2h8vr94et")
 )
 
 const (
@@ -45,7 +48,10 @@ type challenge struct {
 	reviewFrom             int64
 	submitted, reviewed    int
 	solves                 int
-	attempts, latest       *bptree.BPTree
+	// carry counts the v1 seals still to copy into a migrated door, and
+	// carrySolves how many of all its seals v1 counted as solved.
+	carry, carrySolves int
+	attempts, latest   *bptree.BPTree
 }
 
 var (
@@ -54,38 +60,26 @@ var (
 	// every version asks whether it is still the latest and still writable.
 	// Nothing assigns it outside tests: the registry keeps a name for good,
 	// so each test that lists this version opens a project of its own.
-	project      = "advent"
-	days         [Days]*challenge
-	organizer    = organizerForChain()
-	publisher    = organizer
-	oracle       = organizer
-	board        = tally.NewBoard()
-	carryingOver bool
+	project   = "advent"
+	days      [Days]*challenge
+	organizer = fleetAgent
+	// publishers open and correct doors, oracles send verdicts. Either set
+	// can hold several keys, so losing one never strands the calendar.
+	publishers, oracles addrset.Set
+	board               = tally.NewBoard()
+	// migrating holds guesses and reviews until the v1 season is copied in.
+	migrating = true
 )
 
-func organizerForChain() address {
-	if runtime.ChainID() == "onyx-1" || runtime.ChainID() == "moulstaging-1" {
-		return onyxAgent
-	}
-	return homeAdmin
+func init() {
+	seedRoles()
 }
 
-// Publisher returns the address that publishes and edits the doors.
-func Publisher() address {
-	return publisher
-}
-
-// SetPublisher delegates publishing and clue corrections to another account.
-// Like SetOracle it ignores the release status: rotating a leaked key must
-// still work on a version that is yanked or vulnerable.
-func SetPublisher(cur realm, signer address) {
-	if caller(cur) != organizer {
-		panic("organizer only")
+func seedRoles() {
+	for _, a := range []address{fleetAgent, fleetPeer} {
+		publishers.Add(a)
+		oracles.Add(a)
 	}
-	if signer.String() == "" {
-		panic("missing publisher address")
-	}
-	publisher = signer
 }
 
 func caller(cur realm) address {
@@ -95,27 +89,90 @@ func caller(cur realm) address {
 	return cur.Previous().Address()
 }
 
-func SetOracle(cur realm, signer address) {
+// AddPublisher lets another key open doors and correct clues. Like every role
+// change it ignores the release status: rotating a leaked key must still work
+// on a version that is yanked or vulnerable.
+func AddPublisher(cur realm, signer address) {
+	assertOrganizer(cur)
+	assertAddress(signer)
+	publishers.Add(signer)
+}
+
+// RemovePublisher withdraws a publishing key.
+func RemovePublisher(cur realm, signer address) {
+	assertOrganizer(cur)
+	if !publishers.Remove(signer) {
+		panic("not a publisher")
+	}
+}
+
+// AddOracle lets another key send verdicts.
+func AddOracle(cur realm, signer address) {
+	assertOrganizer(cur)
+	assertAddress(signer)
+	oracles.Add(signer)
+}
+
+// RemoveOracle withdraws a verdict key.
+func RemoveOracle(cur realm, signer address) {
+	assertOrganizer(cur)
+	if !oracles.Remove(signer) {
+		panic("not an oracle")
+	}
+}
+
+// Publishers lists the keys that may publish, one per line, sorted.
+func Publishers() string {
+	return roster(&publishers)
+}
+
+// Oracles lists the keys that may review, one per line, sorted.
+func Oracles() string {
+	return roster(&oracles)
+}
+
+func roster(set *addrset.Set) string {
+	var out strings.Builder
+	set.IterateByOffset(0, set.Size(), func(a address) bool {
+		out.WriteString(a.String() + "\n")
+		return false
+	})
+	return out.String()
+}
+
+func assertOrganizer(cur realm) {
 	if caller(cur) != organizer {
 		panic("organizer only")
 	}
-	if signer.String() == "" {
-		panic("missing oracle address")
+}
+
+func assertAddress(a address) {
+	if !a.IsValid() {
+		panic("invalid address")
 	}
-	oracle = signer
 }
 
 // Publish opens a case. The RSA-2048 SPKI public key is pinned for
 // that case so that rotating the key for a new door leaves old doors playable.
 func Publish(cur realm, day int, title, clue, publicKey string, reviewFrom int64) {
 	reg.AssertWritable(project, self)
-	if caller(cur) != publisher {
+	if !publishers.Has(caller(cur)) {
 		panic("publisher only")
 	}
 	openDoor(day, title, clue, publicKey, reviewFrom)
 }
 
 func openDoor(day int, title, clue, publicKey string, reviewFrom int64) {
+	now := time.Now().Unix()
+	if reviewFrom <= now || reviewFrom > now+26*60*60 {
+		panic("review must begin in the next 26 hours")
+	}
+	placeDoor(day, title, clue, publicKey, reviewFrom)
+}
+
+// placeDoor checks everything but the schedule, which a door carried over
+// from v1 keeps as it was.
+func placeDoor(day int, title, clue, publicKey string, reviewFrom int64) {
 	if day < 1 || day > Days || doors(day) != nil {
 		panic("invalid or already open door")
 	}
@@ -125,10 +182,6 @@ func openDoor(day int, title, clue, publicKey string, reviewFrom int64) {
 	assertClue(clue)
 	if !lowerHex(publicKey, 588) {
 		panic("expected a hex RSA-2048 public key")
-	}
-	now := time.Now().Unix()
-	if reviewFrom <= now || reviewFrom > now+26*60*60 {
-		panic("review must begin in the next 26 hours")
 	}
 	days[day-1] = &challenge{
 		title: title, clue: clue, publicKey: publicKey, reviewFrom: reviewFrom,
@@ -140,7 +193,7 @@ func openDoor(day int, title, clue, publicKey string, reviewFrom int64) {
 // schedule, oracle key and submissions intact.
 func UpdateClue(cur realm, day int, clue string) {
 	reg.AssertWritable(project, self)
-	if caller(cur) != publisher {
+	if !publishers.Has(caller(cur)) {
 		panic("publisher only")
 	}
 	d := requireDoor(day)
@@ -164,7 +217,7 @@ func Submit(cur realm, day int, commitment, sealedSalt string) int {
 	if status := d.status(player); status == pending || status == solved {
 		panic("you already have a pending guess or a solve")
 	}
-	return d.record(player, commitment, sealedSalt, "")
+	return d.record(player, commitment, sealedSalt, "", pending)
 }
 
 // ReplaceGuess reseals the caller's current guess while it awaits review.
@@ -185,10 +238,10 @@ func ReplaceGuess(cur realm, day int, commitment, sealedSalt string) int {
 	return id
 }
 
-func (d *challenge) record(player, commitment, sealedSalt, origin string) int {
+func (d *challenge) record(player, commitment, sealedSalt, origin string, status int) int {
 	d.submitted++
 	d.attempts.Set(strconv.Itoa(d.submitted), &attempt{
-		player: player, commitment: commitment, sealedSalt: sealedSalt, origin: origin, status: pending,
+		player: player, commitment: commitment, sealedSalt: sealedSalt, origin: origin, status: status,
 	})
 	d.latest.Set(player, d.submitted)
 	return d.submitted
@@ -201,8 +254,8 @@ func assertSeal(commitment, sealedSalt string) {
 }
 
 func assertReady() {
-	if carryingOver {
-		panic("the original seals are being carried over")
+	if migrating {
+		panic("the v1 season is being carried over")
 	}
 }
 
@@ -214,7 +267,7 @@ func assertReady() {
 // still owed a verdict. A yanked or vulnerable version refuses it too.
 func Review(cur realm, day, start int, verdicts, snapshot string) {
 	reg.State(project, self).AssertReadable()
-	if caller(cur) != oracle {
+	if !oracles.Has(caller(cur)) {
 		panic("oracle only")
 	}
 	assertReady()

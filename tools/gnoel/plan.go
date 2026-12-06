@@ -30,7 +30,13 @@ type plan struct {
 	signer     string
 	gnokeyHome string
 	doorKey    string
-	timezone   *time.Location
+	// rotateDoorKey lets a new door pin door_key even when the doors before
+	// it pin another key: the fleet opens v3's doors with a key of its own.
+	rotateDoorKey bool
+	// oldDoorKeys are earlier door keys, kept only to review the doors that
+	// pin them. Each door is reviewed with whichever key matches its own.
+	oldDoorKeys []string
+	timezone    *time.Location
 	year       int
 	gas, fee   string
 	// passwordStdin passes -insecure-password-stdin to gnokey so that an
@@ -103,6 +109,10 @@ func loadPlan(dir string) (*plan, error) {
 			p.gnokeyHome, ok = val.(string)
 		case "door_key":
 			p.doorKey, ok = val.(string)
+		case "rotate_door_key":
+			p.rotateDoorKey, ok = val.(bool)
+		case "old_door_keys":
+			p.oldDoorKeys, ok = val.([]string)
 		case "timezone":
 			zone, ok = val.(string)
 		case "gas":
@@ -135,6 +145,11 @@ func loadPlan(dir string) (*plan, error) {
 	}
 	if !filepath.IsAbs(p.doorKey) {
 		p.doorKey = filepath.Join(dir, p.doorKey)
+	}
+	for i, k := range p.oldDoorKeys {
+		if !filepath.IsAbs(k) {
+			p.oldDoorKeys[i] = filepath.Join(dir, k)
+		}
 	}
 	if p.gnokeyHome != "" && !filepath.IsAbs(p.gnokeyHome) {
 		p.gnokeyHome = filepath.Join(dir, p.gnokeyHome)
@@ -272,7 +287,34 @@ func (p *plan) options(run bool) options {
 
 // publicDoorKey derives the hex SPKI that Publish pins from the private PEM.
 func (p *plan) publicDoorKey() (string, error) {
-	raw, err := os.ReadFile(p.doorKey)
+	return publicOf(p.doorKey)
+}
+
+// reviewKey is the plan's private key for a door that pins publicKey:
+// door_key, else the first of old_door_keys that matches. An unreadable key
+// is an error only when no other key matches.
+func (p *plan) reviewKey(publicKey string) (string, error) {
+	var errs error
+	for _, path := range append([]string{p.doorKey}, p.oldDoorKeys...) {
+		spki, err := publicOf(path)
+		if err != nil {
+			errs = errors.Join(errs, err)
+			continue
+		}
+		if spki == publicKey {
+			return path, nil
+		}
+	}
+	if errs != nil {
+		return "", errs
+	}
+	return "", errNoDoorKey
+}
+
+var errNoDoorKey = errors.New("no key in the plan matches the pinned key (door_key, old_door_keys)")
+
+func publicOf(path string) (string, error) {
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}

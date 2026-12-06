@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"gno.land/p/moul/addrset/v1"
 	"gno.land/p/moul/kit/tally/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
@@ -13,9 +14,11 @@ import (
 func reset() {
 	days = [Days]*challenge{}
 	board = tally.NewBoard()
-	oracle = organizer
-	publisher = organizer
-	carryingOver = false
+	publishers = addrset.Set{}
+	oracles = addrset.Set{}
+	seedRoles()
+	migrating = false
+	carriedDoors = 0
 	project = "advent"
 }
 
@@ -40,7 +43,7 @@ func TestCalendarAndReviews(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	Publish(cross(cur), 1, "The [hidden] seal", "One line\nTwo lines", key, next)
 	Publish(cross(cur), 3, "Snow", "Third clue", key, next)
-	SetOracle(cross(cur), checker)
+	AddOracle(cross(cur), checker)
 	uassert.AbortsWithMessage(t, cur, "invalid or already open door", func() {
 		Publish(cross(cur), 1, "New clue", "Follow the gnome.", key, next)
 	})
@@ -132,80 +135,76 @@ func TestUpdateClue(cur realm, t *testing.T) {
 	uassert.Equal(t, player.String()+"\t1\n", Leaders())
 }
 
-func TestPublisherDelegation(cur realm, t *testing.T) {
+// The fleet's two keys publish and review from the first block; a key the
+// organizer adds can too, and one it removes cannot.
+func TestPublisherAndOracleSets(cur realm, t *testing.T) {
 	reset()
 	defer reset()
 	agent := testutils.TestAddress("publisher")
 	key := strings.Repeat("a", 588)
 	next := time.Now().Unix() + 3600
 
-	testing.SetRealm(testing.NewUserRealm(agent))
+	uassert.Equal(t, fleetAgent, organizer)
+	uassert.Equal(t, "g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv\ng1p7lnpxdq2u7dff8pt3m69h2m53kqy2h8vr94et\n", Publishers())
+	uassert.Equal(t, Publishers(), Oracles())
+
+	testing.SetRealm(testing.NewUserRealm(fleetPeer))
+	Publish(cross(cur), 1, "Peer’s door", "Opened by the second fleet key", key, next)
 	uassert.AbortsWithMessage(t, cur, "organizer only", func() {
-		SetPublisher(cross(cur), agent)
+		AddPublisher(cross(cur), agent)
+	})
+
+	testing.SetRealm(testing.NewUserRealm(agent))
+	uassert.AbortsWithMessage(t, cur, "publisher only", func() {
+		Publish(cross(cur), 2, "Unlisted", "Not on the list", key, next)
+	})
+	uassert.AbortsWithMessage(t, cur, "organizer only", func() {
+		AddPublisher(cross(cur), agent)
 	})
 
 	testing.SetRealm(testing.NewUserRealm(organizer))
-	SetPublisher(cross(cur), agent)
-	uassert.Equal(t, agent, Publisher())
-	uassert.Equal(t, organizer, oracle)
-	uassert.AbortsWithMessage(t, cur, "publisher only", func() {
-		Publish(cross(cur), 2, "Old publisher", "Wrong account", key, next)
+	AddPublisher(cross(cur), agent)
+	uassert.True(t, strings.Contains(Publishers(), agent.String()))
+	uassert.False(t, strings.Contains(Oracles(), agent.String()), "publishing does not grant reviewing")
+	uassert.AbortsWithMessage(t, cur, "invalid address", func() {
+		AddPublisher(cross(cur), address("g1nope"))
 	})
 
 	testing.SetRealm(testing.NewUserRealm(agent))
 	Publish(cross(cur), 2, "Agent’s door", "Original body", key, next)
 	UpdateClue(cross(cur), 2, "Corrected body")
 	uassert.Equal(t, "Corrected body", doors(2).clue)
-}
-
-func TestReplaceCarriedSeal(cur realm, t *testing.T) {
-	reset()
-	defer reset()
-	player := testutils.TestAddress("legacy-player")
-	hash, ciphertext := strings.Repeat("a", 64), strings.Repeat("b", 512)
-	newHash := strings.Repeat("c", 64)
-	now := time.Now().Unix()
-	testing.SetRealm(testing.NewUserRealm(organizer))
-	Publish(cross(cur), 1, "The first door", "Clue", strings.Repeat("a", 588), now+3600)
-	carryingOver = true
-	CarryOver(cross(cur), player, hash, ciphertext)
-	uassert.True(t, strings.Contains(Attempts(1, 1), "/advent/v0"), "legacy seals keep their original commitment domain")
-
-	testing.SetRealm(testing.NewUserRealm(player))
-	uassert.AbortsWithMessage(t, cur, "the original seals are being carried over", func() {
-		ReplaceGuess(cross(cur), 1, newHash, ciphertext)
+	doors(2).reviewFrom = time.Now().Unix()
+	uassert.AbortsWithMessage(t, cur, "oracle only", func() {
+		Review(cross(cur), 2, 1, "1", "")
 	})
 
 	testing.SetRealm(testing.NewUserRealm(organizer))
-	FinishCarryOver(cross(cur))
-	d := doors(1)
-	d.reviewFrom = now
-	oldSnapshot := d.snapshot(1, 1)
-
-	testing.SetRealm(testing.NewUserRealm(player))
-	uassert.Equal(t, 1, ReplaceGuess(cross(cur), 1, newHash, ciphertext))
-	uassert.Equal(t, 1, d.submitted)
-	uassert.Equal(t, "", d.attempt(1).origin)
-	uassert.Equal(t, newHash, d.attempt(1).commitment)
-
-	testing.SetRealm(testing.NewUserRealm(organizer))
-	uassert.AbortsWithMessage(t, cur, "a seal changed; read the attempts again", func() {
-		Review(cross(cur), 1, 1, "1", oldSnapshot)
+	RemovePublisher(cross(cur), agent)
+	RemovePublisher(cross(cur), fleetPeer)
+	uassert.AbortsWithMessage(t, cur, "not a publisher", func() {
+		RemovePublisher(cross(cur), agent)
 	})
-	Review(cross(cur), 1, 1, "0", d.snapshot(1, 1))
+	uassert.Equal(t, fleetAgent.String()+"\n", Publishers())
+	AddOracle(cross(cur), agent)
+	RemoveOracle(cross(cur), fleetPeer)
+	uassert.Equal(t, fleetAgent.String()+"\n"+agent.String()+"\n", Oracles())
 
-	testing.SetRealm(testing.NewUserRealm(player))
-	uassert.AbortsWithMessage(t, cur, "only a pending guess can be replaced", func() {
-		ReplaceGuess(cross(cur), 1, hash, ciphertext)
+	testing.SetRealm(testing.NewUserRealm(agent))
+	uassert.AbortsWithMessage(t, cur, "publisher only", func() {
+		Publish(cross(cur), 3, "Removed", "No longer listed", key, next)
 	})
-	uassert.Equal(t, 2, Submit(cross(cur), 1, hash, ciphertext))
+	testing.SetRealm(testing.NewUserRealm(fleetPeer))
+	uassert.AbortsWithMessage(t, cur, "publisher only", func() {
+		UpdateClue(cross(cur), 1, "Removed too")
+	})
 }
 
 func ExampleRender_scores() {
 	reset()
 	print(Render("scores"))
 	// Output:
-	// [Gnoël calendar](/r/moul/advent/v2)
+	// [Gnoël calendar](/r/moul/advent/v3)
 	//
 	// ## 🏆 The Nice List
 	//
