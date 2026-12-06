@@ -24,11 +24,13 @@ import (
 
 // fakeChain answers vm/qeval like a Gno RPC serving r/moul/advent.
 type fakeChain struct {
-	mu       sync.Mutex
-	doors    []door
-	attempts map[int][]publicAttempt
-	status   []int // HTTP status per request, then 200
-	hits     int
+	mu        sync.Mutex
+	doors     []door
+	attempts  map[int][]publicAttempt
+	migration string     // what v3's Migration() answers
+	v1        *fakeChain // answers for an advent/v1 path, when set
+	status    []int      // HTTP status per request, then 200
+	hits      int
 }
 
 func (c *fakeChain) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -50,9 +52,15 @@ func (c *fakeChain) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _ := base64.StdEncoding.DecodeString(req.Params.Data)
-	_, expr, _ := strings.Cut(string(raw), "/advent/v1.")
+	_, versioned, _ := strings.Cut(string(raw), "/advent/")
+	version, expr, _ := strings.Cut(versioned, ".")
+	if version == "v1" && c.v1 != nil {
+		c = c.v1
+	}
 	var out strings.Builder
 	switch {
+	case expr == "Migration()":
+		out.WriteString(c.migration)
 	case expr == "Calendar()":
 		for _, d := range c.doors {
 			fmt.Fprintf(&out, "%d\t%d\t%d\t0\t%d\t%s\t%s\t%s\n", d.day, d.submitted, d.reviewed, d.reviewFrom, d.publicKey,
@@ -156,6 +164,7 @@ func TestDaily(t *testing.T) {
 		name      string
 		now       string
 		chain     func(key string) []door
+		rotate    bool     // rotate_door_key in plan.toml
 		wantCalls []string // "Func day"
 		wantHuman string   // substring of the needs-a-human line, "" for none
 	}{
@@ -220,6 +229,15 @@ func TestDaily(t *testing.T) {
 			wantCalls: nil,
 			wantHuman: "does not match the key pinned on day 1",
 		},
+		{
+			name: "rotate_door_key opens the next door with door_key",
+			now:  "2026-12-02T19:00:00+01:00",
+			chain: func(string) []door {
+				return []door{{day: 1, publicKey: hex.EncodeToString(otherSPKI), title: title1, clue: clue1}}
+			},
+			rotate:    true,
+			wantCalls: []string{"Publish 2"},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			calls := fakeGnokey(t)
@@ -227,6 +245,7 @@ func TestDaily(t *testing.T) {
 			srv := httptest.NewServer(chain)
 			defer srv.Close()
 			p, _, spki := testPlan(t, srv.URL)
+			p.rotateDoorKey = tt.rotate
 			if tt.chain != nil {
 				chain.doors = tt.chain(spki)
 			}
@@ -302,6 +321,72 @@ func TestDailyReview(t *testing.T) {
 	}
 	if len(*calls) != 1 || (*calls)[0].fn != "Review" || (*calls)[0].args[2] != "10" {
 		t.Fatalf("calls = %+v, want one Review with verdicts 10", *calls)
+	}
+}
+
+// TestDailyReviewKeys reviews each door with the plan key that matches the
+// key it pins: door 1 still pins the v1 key, kept in old_door_keys, door 2
+// pins door_key, and door 3 pins a key the plan does not hold.
+func TestDailyReviewKeys(t *testing.T) {
+	calls := fakeGnokey(t)
+	chain := &fakeChain{}
+	srv := httptest.NewServer(chain)
+	defer srv.Close()
+	p, key, spki := testPlan(t, srv.URL)
+	old, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldPath := filepath.Join(p.dir, "v1.pem")
+	if err := os.WriteFile(oldPath, pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(old)}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p.oldDoorKeys = []string{oldPath}
+	oldSPKI, _ := x509.MarshalPKIXPublicKey(&old.PublicKey)
+	stranger, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	strangerSPKI, _ := x509.MarshalPKIXPublicKey(&stranger.PublicKey)
+
+	opts := p.options(true)
+	player := "g1manfred47kzduec920z88wfr64ylksmdcedlf5"
+	first := paris(t, "2026-12-03T10:00:00+01:00")
+	chain.attempts = map[int][]publicAttempt{}
+	for _, d := range []struct {
+		day    int
+		pinned string
+		pub    *rsa.PublicKey
+		answer string
+	}{
+		{1, hex.EncodeToString(oldSPKI), &old.PublicKey, "fake answer one"},
+		{2, spki, &key.PublicKey, "fake answer two"},
+		{3, hex.EncodeToString(strangerSPKI), &stranger.PublicKey, "anything"},
+	} {
+		sum, salt, err := seal(opts, d.day, player, d.answer, d.pub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		chain.doors = append(chain.doors, door{day: d.day, submitted: 1, reviewFrom: first.Add(-time.Hour).Unix(), publicKey: d.pinned,
+			title: p.doors[d.day].title, clue: p.doors[d.day].clue})
+		chain.attempts[d.day] = []publicAttempt{{id: 1, player: player, commitment: sum, sealedSalt: salt, status: 1}}
+	}
+	state := filepath.Join(t.TempDir(), "observed.json")
+	var last error
+	for _, at := range []time.Time{first, first.Add(time.Hour)} {
+		clock = func() time.Time { return at }
+		last = daily(p, opts, at, state, io.Discard)
+	}
+	var human needsHuman
+	if !errors.As(last, &human) || !strings.Contains(last.Error(), "day 3 has 1 pending guess(es) and no key in the plan matches") {
+		t.Fatalf("err = %v, want a human for day 3", last)
+	}
+	var got []string
+	for _, c := range *calls {
+		got = append(got, c.fn+" "+c.args[0]+" "+c.args[2])
+	}
+	if strings.Join(got, ",") != "Review 1 1,Review 2 1" {
+		t.Fatalf("calls = %q, want doors 1 and 2 solved, each with its own key", got)
 	}
 }
 
