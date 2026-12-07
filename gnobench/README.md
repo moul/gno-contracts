@@ -26,7 +26,7 @@ _Every figure below is read out of `results/`. Do not edit: run `make report`._
 ### `digest`: Hashing and encoding a realm's bytes
 
 - **112** measured rows on `darwin-arm64-apple-m4-max-16c` (darwin/arm64, Apple M4 Max, 16 cores, 64 GB), Go 1.25.9, gno `1fc4c140e (2026-09-14)`, last updated 2026-09-29.
-- **112** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4f6104831 (2026-10-23)`, last updated 2026-10-26.
+- **112** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4c8ca191a (2026-12-04)`, last updated 2026-12-07.
 - **112** measured rows on `linux-amd64-amd-epyc-9v45-96-core-processor-4c` (linux/amd64, AMD EPYC 9V45 96-Core Processor, 4 cores), Go 1.25.9, gno `9f436b731 (2026-11-27)`, last updated 2026-11-30.
 - **112** measured rows on `linux-amd64-intel-r-xeon-r-6973p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6973P-C, 4 cores), Go 1.25.9, gno `156777e0d (2026-10-03)`, last updated 2026-10-05.
 - **112** measured rows on `linux-amd64-intel-r-xeon-r-6975p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6975P-C, 4 cores), Go 1.25.9, gno `855151c39 (2026-11-13)`, last updated 2026-11-16.
@@ -44,7 +44,7 @@ _Every figure below is read out of `results/`. Do not edit: run `make report`._
 ### `storage`: Where a realm puts its data
 
 - **1,698** measured rows on `darwin-arm64-apple-m4-max-16c` (darwin/arm64, Apple M4 Max, 16 cores, 64 GB), Go 1.25.9, gno `1fc4c140e (2026-09-14)`, last updated 2026-10-01.
-- **1,312** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4f6104831 (2026-10-23)`, last updated 2026-10-26.
+- **1,312** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4c8ca191a (2026-12-04)`, last updated 2026-12-07.
 - **1,312** measured rows on `linux-amd64-amd-epyc-9v45-96-core-processor-4c` (linux/amd64, AMD EPYC 9V45 96-Core Processor, 4 cores), Go 1.25.9, gno `9f436b731 (2026-11-27)`, last updated 2026-11-30.
 - **1,312** measured rows on `linux-amd64-intel-r-xeon-r-6973p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6973P-C, 4 cores), Go 1.25.9, gno `156777e0d (2026-10-03)`, last updated 2026-10-05.
 - **1,312** measured rows on `linux-amd64-intel-r-xeon-r-6975p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6975P-C, 4 cores), Go 1.25.9, gno `855151c39 (2026-11-13)`, last updated 2026-11-16.
@@ -88,7 +88,7 @@ _Every figure below is read out of `results/`. Do not edit: run `make report`._
 ### `wiring`: What it costs to write one change at a time
 
 - **258** measured rows on `darwin-arm64-apple-m4-max-16c` (darwin/arm64, Apple M4 Max, 16 cores, 64 GB), Go 1.25.9, gno `1fc4c140e (2026-09-14)`, last updated 2026-10-01.
-- **60** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4f6104831 (2026-10-23)`, last updated 2026-10-26.
+- **60** measured rows on `linux-amd64-amd-epyc-7763-64-core-processor-4c` (linux/amd64, AMD EPYC 7763 64-Core Processor, 4 cores), Go 1.25.9, gno `4c8ca191a (2026-12-04)`, last updated 2026-12-07.
 - **60** measured rows on `linux-amd64-amd-epyc-9v45-96-core-processor-4c` (linux/amd64, AMD EPYC 9V45 96-Core Processor, 4 cores), Go 1.25.9, gno `9f436b731 (2026-11-27)`, last updated 2026-11-30.
 - **60** measured rows on `linux-amd64-intel-r-xeon-r-6973p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6973P-C, 4 cores), Go 1.25.9, gno `156777e0d (2026-10-03)`, last updated 2026-10-05.
 - **60** measured rows on `linux-amd64-intel-r-xeon-r-6975p-c-4c` (linux/amd64, Intel(R) Xeon(R) 6975P-C, 4 cores), Go 1.25.9, gno `855151c39 (2026-11-13)`, last updated 2026-11-16.
