@@ -1,6 +1,6 @@
 // The gnokey commands the no-wallet modal prints: `node --test web/test/`.
-// The first command talks to the RPC that last answered the page; the other
-// RPC is printed beside it, the way out of a 429 on the first.
+// One block with a tab per RPC and one for gnotx; the tab shown by default is
+// the RPC that last answered the page, unless the viewer chose one before.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -24,31 +24,75 @@ const OPTS = {
   args: ["6", "a guess"], send: "", key: "mykey", gasWanted: 1000, gasFee: 2,
 };
 const remoteOf = (text) => text.match(/-remote (\S+)/)[1];
+const binOf = (text) => text.split("\n")[1].split(" ")[0];
 
-test("commands: last answering RPC first, the other one beside it", async (t) => {
+test("tabs: both RPCs in network order, then gnotx on the last answering one", async (t) => {
   const cases = [
-    { name: "nothing remembered", preferred: null, want: [CORE, ONBLOC] },
-    { name: "onbloc answered last", preferred: ONBLOC, want: [ONBLOC, CORE] },
-    { name: "core answered last", preferred: CORE, want: [CORE, ONBLOC] },
-    { name: "a stale RPC remembered", preferred: "https://gone.example:443", want: [CORE, ONBLOC] },
+    { name: "nothing remembered", preferred: null, gnotx: CORE },
+    { name: "onbloc answered last", preferred: ONBLOC, gnotx: ONBLOC },
+    { name: "a stale RPC remembered", preferred: "https://gone.example:443", gnotx: CORE },
   ];
   for (const c of cases) {
     await t.test(c.name, () => {
       store.clear();
       if (c.preferred) store.set("gno:rpc:onyx", JSON.stringify({ preferred: c.preferred }));
-      const cmds = gnokey.commands(OPTS);
-      assert.deepEqual(cmds.map((x) => x.remote), c.want);
-      assert.deepEqual(cmds.map((x) => remoteOf(x.text)), c.want);
-      for (const x of cmds) assert.match(x.text, /-func Submit/);
+      const list = gnokey.tabs(OPTS);
+      assert.deepEqual(list.map((x) => x.label), ["rpc.onyx.testnets.gno.land", "onyx.rpc.onbloc.xyz", "gnotx"]);
+      assert.deepEqual(list.map((x) => remoteOf(x.text)), [CORE, ONBLOC, c.gnotx]);
+      assert.deepEqual(list.map((x) => binOf(x.text)), ["gnokey", "gnokey", "gnotx"]);
+      for (const x of list) assert.match(x.text, /-pkgpath gno\.land\/r\/demo\/advent\/v3 \\\n {2}-func Submit/);
+      // gnotx is the same command with the binary swapped.
+      assert.equal(list[2].text.replace("gnotx maketx", "gnokey maketx"), gnokey.command({ ...OPTS, remote: c.gnotx }));
     });
   }
 });
 
-test("command: a network with a single rpc has no alternative", () => {
+test("pick: the viewer's choice, else the last answering RPC, else the first", async (t) => {
   store.clear();
-  const cmds = gnokey.commands({ ...OPTS, net: "mainnet", cfg: NETWORKS.mainnet });
-  assert.equal(cmds.length, 1);
-  assert.equal(remoteOf(cmds[0].text), NETWORKS.mainnet.rpc);
+  const list = gnokey.tabs(OPTS);
+  const cases = [
+    { name: "nothing chosen, core answered", chosen: null, preferred: CORE, want: CORE },
+    { name: "nothing chosen, onbloc answered", chosen: null, preferred: ONBLOC, want: ONBLOC },
+    { name: "gnotx chosen", chosen: "gnotx", preferred: ONBLOC, want: "gnotx" },
+    { name: "core chosen while onbloc answered", chosen: CORE, preferred: ONBLOC, want: CORE },
+    { name: "a stale choice", chosen: "https://gone.example:443", preferred: ONBLOC, want: ONBLOC },
+    { name: "nothing known", chosen: null, preferred: null, want: CORE },
+  ];
+  for (const c of cases) await t.test(c.name, () => assert.equal(gnokey.pick(list, c.chosen, c.preferred), c.want));
+});
+
+test("copy: the clipboard gets the visible tab's command, header dropped", async (t) => {
+  store.clear();
+  for (const tab of gnokey.tabs(OPTS)) {
+    await t.test(tab.label, () => {
+      const copied = gnokey.copyText(tab.text);
+      assert.equal(`# onyx\n${copied}`, tab.text);
+      assert.ok(copied.startsWith(`${binOf(tab.text)} maketx call`));
+      assert.equal(remoteOf(copied), tab.remote);
+    });
+  }
+});
+
+test("saved tab: remembered per viewer, and storage failing is not fatal", () => {
+  store.clear();
+  assert.equal(gnokey.savedTab(), null);
+  gnokey.saveTab("gnotx");
+  assert.equal(gnokey.savedTab(), "gnotx");
+  const real = globalThis.localStorage;
+  globalThis.localStorage = { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } };
+  try {
+    assert.equal(gnokey.savedTab(), null);
+    assert.doesNotThrow(() => gnokey.saveTab(CORE));
+  } finally {
+    globalThis.localStorage = real;
+  }
+});
+
+test("tabs: a network with a single rpc has it and gnotx", () => {
+  store.clear();
+  const list = gnokey.tabs({ ...OPTS, net: "mainnet", cfg: NETWORKS.mainnet });
+  assert.deepEqual(list.map((x) => x.id), [NETWORKS.mainnet.rpc, "gnotx"]);
+  assert.equal(remoteOf(list[1].text), NETWORKS.mainnet.rpc);
 });
 
 test("command: without a remote, the first listed RPC", () => {

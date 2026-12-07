@@ -2,7 +2,7 @@
 // needs, ready to paste. Gas is never guessed: once the visitor gives their
 // address, the call is simulated and the command carries the measured figure.
 
-import { Client } from "./gno.js";
+import { Client, endpointName } from "./gno.js";
 import * as identity from "./identity.js";
 
 const GAS_HEADROOM = 1.3; // gas_wanted over measured use; a ceiling, not charged
@@ -13,10 +13,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const sh = (s) => (/^[\w./:@=-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 
 // command is the whole paste. remote is the RPC gnokey talks to; it defaults
-// to the network's first one.
-export function command({ net, cfg, pkgPath, func, args, send, key, gasWanted, gasFee, remote }) {
+// to the network's first one. bin swaps the binary: gnotx takes the same flags.
+export function command({ net, cfg, pkgPath, func, args, send, key, gasWanted, gasFee, remote, bin = "gnokey" }) {
   const lines = [
-    "gnokey maketx call",
+    `${bin} maketx call`,
     `-pkgpath ${pkgPath}`,
     `-func ${func}`,
     ...args.map((a) => `-args ${sh(a)}`),
@@ -28,15 +28,36 @@ export function command({ net, cfg, pkgPath, func, args, send, key, gasWanted, g
   return `# ${net}\n` + lines.join(" \\\n  ");
 }
 
-// remotes orders a network's RPCs for a command: the one that last answered
-// this page first (the Client remembers it across reloads), then the others,
-// which the modal offers as the way out of a 429.
-export function remotes(net, client = new Client(net)) {
-  return [client.endpoint, ...client.endpoints.filter((u) => u !== client.endpoint)];
+export const GNOTX = "gnotx";
+export const GNOTX_REPO = "https://github.com/moul/gnotx";
+export const GNOTX_INSTALL = "go install github.com/moul/gnotx@latest";
+const TAB_KEY = "gnokey.tab";
+
+// tabs is one command per tab: gnokey on each of the network's RPCs, in the
+// network's order so the tabs never shuffle, then gnotx on the RPC that last
+// answered this page (the Client remembers it; gnotx falls back by itself).
+export function tabs(opts, client = new Client(opts.net)) {
+  return [
+    ...client.endpoints.map((remote) => ({ id: remote, label: endpointName(remote), remote, text: command({ ...opts, remote }) })),
+    { id: GNOTX, label: "gnotx", remote: client.endpoint, text: command({ ...opts, remote: client.endpoint, bin: "gnotx" }) },
+  ];
 }
 
-// commands is the command on each of remotes(), in that order.
-export const commands = (opts, client) => remotes(opts.net, client).map((remote) => ({ remote, text: command({ ...opts, remote }) }));
+// pick is the tab to show: the one this viewer chose last, else the RPC that
+// last answered the page, else the first.
+export const pick = (list, chosen, preferred) =>
+  (list.find((t) => t.id === chosen) || list.find((t) => t.id === preferred) || list[0]).id;
+
+// copyText is what the copy button puts on the clipboard: the visible
+// command without its "# network" header line.
+export const copyText = (text) => text.replace(/^# .*\n/, "");
+
+export function savedTab() {
+  try { return localStorage.getItem(TAB_KEY); } catch { return null; }
+}
+export function saveTab(id) {
+  try { localStorage.setItem(TAB_KEY, id); } catch { /* storage off: the choice lasts this modal */ }
+}
 
 // open shows the modal and resolves when the visitor says they sent it, or
 // rejects when they close it.
@@ -56,12 +77,11 @@ export function open({ net, cfg, pkgPath, func, args = [], send = "", address = 
           <input name="key" placeholder="key name" size="10" autocomplete="off" spellcheck="false">
         </div>
         <p class="muted" data-sim></p>
-        <pre data-cmd></pre>
-        <div data-alt hidden>
-          <p class="muted">Rate limited (429)? Use the other RPC:</p>
-          <pre data-cmd-alt></pre>
-          <div class="row"><button type="button" data-copy-alt>Copy this one</button></div>
-        </div>
+        <div class="cmd-tabs" role="tablist" aria-label="Send with" data-tabs></div>
+        <pre data-cmd role="tabpanel" tabindex="0"></pre>
+        <p class="muted" data-gnotx hidden>gnotx is a gnokey drop-in with RPC fallback and measured gas, a personal tool, not audited:
+          <a href="${GNOTX_REPO}" target="_blank" rel="noopener">github.com/moul/gnotx</a>, install with
+          <code>${GNOTX_INSTALL}</code></p>
         <div class="row">
           <button type="button" data-copy>Copy</button>
           <span class="spacer"></span>
@@ -80,12 +100,57 @@ export function open({ net, cfg, pkgPath, func, args = [], send = "", address = 
     // falls back to another RPC, the commands follow it.
     const client = new Client(net);
 
+    // The tab ids are fixed for this modal (the network's RPCs, then gnotx),
+    // so the buttons are built once and draw only moves the selection.
+    let chosen = savedTab();
+    let shown = "";
+    const list = () => tabs({ net, cfg, pkgPath, func, args, send, key: f.key.value.trim() || f.addr.value.trim(), ...gas }, client);
+    const buttons = list().map((t, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = `gnokey-tab-${i}`;
+      b.setAttribute("role", "tab");
+      b.dataset.tab = t.id;
+      b.title = t.id === GNOTX ? "gnotx, a gnokey drop-in with RPC fallback" : `gnokey on ${t.remote}`;
+      b.textContent = t.label;
+      return b;
+    });
+    $("[data-tabs]").append(...buttons);
     const draw = () => {
-      const [main, alt] = commands({ net, cfg, pkgPath, func, args, send, key: f.key.value.trim() || f.addr.value.trim(), ...gas }, client);
-      $("[data-cmd]").textContent = main.text;
-      $("[data-alt]").hidden = !alt;
-      $("[data-cmd-alt]").textContent = alt ? alt.text : "";
+      const all = list();
+      const id = pick(all, chosen, client.endpoint);
+      for (const b of buttons) {
+        const on = b.dataset.tab === id;
+        b.setAttribute("aria-selected", String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on) $("[data-cmd]").setAttribute("aria-labelledby", b.id);
+      }
+      if (id !== shown) $("[data-copy]").textContent = "Copy";
+      shown = id;
+      $("[data-cmd]").textContent = all.find((t) => t.id === id).text;
+      $("[data-gnotx]").hidden = id !== GNOTX;
     };
+    const choose = (b) => {
+      chosen = b.dataset.tab;
+      saveTab(chosen);
+      draw();
+      b.focus();
+    };
+    $("[data-tabs]").addEventListener("click", (e) => {
+      const b = e.target.closest("[role=tab]");
+      if (b) choose(b);
+    });
+    // Arrow keys, Home and End move between tabs (the WAI-ARIA tabs pattern);
+    // only the selected tab sits in the Tab order.
+    $("[data-tabs]").addEventListener("keydown", (e) => {
+      const i = buttons.indexOf(document.activeElement);
+      if (i < 0) return;
+      const n = buttons.length;
+      const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      choose(buttons[to]);
+    });
     const measure = async () => {
       const addr = f.addr.value.trim();
       gas = {};
@@ -111,12 +176,8 @@ export function open({ net, cfg, pkgPath, func, args = [], send = "", address = 
     f.addr.addEventListener("input", measure);
     f.key.addEventListener("input", () => { identity.setKey(f.key.value.trim()); draw(); });
     $("[data-copy]").addEventListener("click", async () => {
-      await navigator.clipboard.writeText($("[data-cmd]").textContent.replace(/^# .*\n/, ""));
+      await navigator.clipboard.writeText(copyText($("[data-cmd]").textContent));
       $("[data-copy]").textContent = "Copied";
-    });
-    $("[data-copy-alt]").addEventListener("click", async () => {
-      await navigator.clipboard.writeText($("[data-cmd-alt]").textContent.replace(/^# .*\n/, ""));
-      $("[data-copy-alt]").textContent = "Copied";
     });
     dlg.addEventListener("close", () => {
       dlg.remove();
