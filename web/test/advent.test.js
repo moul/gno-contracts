@@ -134,7 +134,35 @@ test("rate limited with a cached calendar: last good doors, marked stale, never 
   assert.match(load.chainStatus, /^Onyx RPC is rate limiting us \(HTTP 429\)\..* Showing the last calendar read, stale since \d\d:\d\d\.$/);
   assert.match(load.leaderStatus, /^Scoreboard as of \d\d:\d\d; Onyx RPC is rate limiting us \(HTTP 429\)\.$/);
   assert.match(load.progress, /Showing your last synced progress/);
-  assert.equal(load.leaders, 3);
+  assert.equal(load.leaderRows.filter((row) => row.className.startsWith("leader-row")).length, 3);
+});
+
+test("leaderboard: a short board shows everyone, the viewer marked in place, and the total", () => {
+  const rows = step(run("healthy", "--only-load"), "load").leaderRows;
+  assert.deepEqual(rows.map((row) => row.className), ["leader-row", "leader-row", "leader-row leader-you", "leader-total"]);
+  assert.equal(rows.at(-1).text, "3 players in total");
+});
+
+test("leaderboard: top ten only, then the viewer's own rank as an extra row", () => {
+  const rows = step(run("crowded", "--only-load"), "load").leaderRows;
+  const ranked = rows.filter((row) => row.className.startsWith("leader-row"));
+  assert.equal(ranked.length, 11);
+  assert.ok(ranked.slice(0, 10).every((row) => !row.className.includes("leader-extra") && !row.text.includes("you")));
+  assert.equal(ranked[10].className, "leader-row leader-you leader-extra");
+  assert.match(ranked[10].text, /^15g1manfred…dlf5 · you2 points$/);
+  assert.equal(rows.at(-1).className, "leader-total");
+  assert.equal(rows.at(-1).text, "15 players in total");
+});
+
+test("leaderboard: every address links to its Gnoscope profile on Onyx, in a new tab", () => {
+  const rows = step(run("crowded", "--only-load"), "load").leaderRows.filter((row) => row.className.startsWith("leader-row"));
+  for (const row of rows) {
+    assert.match(row.title, /^g1\w+$/);
+    assert.equal(row.href, `https://gnoscope.com/address/${row.title}?network=onyx`);
+    assert.equal(row.target, "_blank");
+    assert.equal(row.rel, "noopener");
+    assert.ok(row.text.includes(`${row.title.slice(0, 9)}…${row.title.slice(-4)}`), row.text);
+  }
 });
 
 test("a reload during a lockout does not ask the RPC at all", () => {

@@ -258,6 +258,36 @@ function drawCalendar() {
   if (focused && !dialog.open) grid.querySelector(`[data-day="${focused}"]`)?.focus({ preventScroll: true });
 }
 
+// An address prints short, full in its title, and on Onyx links to the
+// player's Gnoscope profile: Gnoscope indexes neither GnoDev network.
+function addressLink(address) {
+  if (net !== "onyx") {
+    const plain = node("code", "", short(address));
+    plain.title = address;
+    return plain;
+  }
+  const link = node("a", "player-link", short(address));
+  link.href = `https://gnoscope.com/address/${encodeURIComponent(address)}?network=onyx`;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = address;
+  return link;
+}
+
+const LEADERS_SHOWN = 10;
+
+function leaderRow({ address, points, solves: count, bonuses }, rank, you) {
+  const row = node("div", ["leader-row", you && "leader-you", rank > LEADERS_SHOWN && "leader-extra"].filter(Boolean).join(" "));
+  const name = node("code");
+  name.append(addressLink(address));
+  if (you) name.append(" · you");
+  const score = node("div", "leader-score", `${points} point${points === 1 ? "" : "s"}`);
+  if (bonuses) score.append(node("small", "", `${solves(count)} · +${bonuses} bonus`));
+  row.append(node("strong", "", prettyDay(rank)), name, score);
+  return row;
+}
+
+// The top ten, plus the viewer's own row, ranked, when it falls below them.
 function drawLeaders(leaders) {
   const board = $("leaders");
   if (!leaders.length) {
@@ -265,15 +295,11 @@ function drawLeaders(leaders) {
     return;
   }
   const who = identity.get()?.address;
-  board.replaceChildren(...leaders.map(({ address, points, solves: count, bonuses }, index) => {
-    const row = node("div", "leader-row");
-    const name = node("code", "", short(address) + (who === address ? " · you" : ""));
-    name.title = address;
-    const score = node("div", "leader-score", `${points} point${points === 1 ? "" : "s"}`);
-    if (bonuses) score.append(node("small", "", `${solves(count)} · +${bonuses} bonus`));
-    row.append(node("strong", "", prettyDay(index + 1)), name, score);
-    return row;
-  }));
+  const shown = leaders.slice(0, LEADERS_SHOWN).map((leader, index) => leaderRow(leader, index + 1, who === leader.address));
+  const mine = who ? leaders.findIndex(({ address }) => address === who) : -1;
+  if (mine >= LEADERS_SHOWN) shown.push(leaderRow(leaders[mine], mine + 1, true));
+  const total = node("p", "leader-total", `${leaders.length} player${leaders.length === 1 ? "" : "s"} in total`);
+  board.replaceChildren(...shown, total);
 }
 
 function updateLeaders(raw, rebuild = true) {
@@ -537,7 +563,7 @@ async function loadSeals(d) {
       link.href = `${realmURL}:seal/${d.day}/${id}`;
       link.target = "_blank";
       link.rel = "noopener";
-      entry.append(link, document.createTextNode(` · ${short(address)} · ${["", "sealed", "try again", "solved"][Number(result)]}`));
+      entry.append(link, document.createTextNode(" · "), addressLink(address), document.createTextNode(` · ${["", "sealed", "try again", "solved"][Number(result)]}`));
       return entry;
     }));
   } catch {
