@@ -113,6 +113,14 @@ const doors = [
   { day: 3, attempts: [[SOLVERS[0], 3], [SOLVERS[2], 1]] },
   { day: 4, attempts: [[SOLVERS[1], 2]] },
 ];
+// "crowded": twelve players solve doors 1 to 3 after everyone else, ranking
+// PLAYER (two solves) 15th of 15, below the board's top ten.
+if (scenario === "crowded") {
+  for (let i = 0; i < 12; i++) {
+    const solver = `g1crowd${String(i).padStart(2, "0")}`.padEnd(40, "0");
+    for (const d of doors.slice(0, 3)) d.attempts.push([solver, 3]);
+  }
+}
 const calendarRows = () => doors.map(({ day, attempts }) => {
   const reviewed = attempts.filter(([, s]) => s !== 1).length;
   const solves = attempts.filter(([, s]) => s === 3).length;
@@ -210,7 +218,13 @@ function webRoot() {
 
 const text = (id) => document.getElementById(id).textContent;
 const doorStats = () => document.getElementById("doors").children.map((b) => b.children.find((c) => c.className === "door-stat")?.textContent);
+const find = (e, pred) => (typeof e === "string" ? null : pred(e) ? e : e.children.map((c) => find(c, pred)).find(Boolean) || null);
+const leaderRowsOf = () => document.getElementById("leaders").children.map((row) => {
+  const link = find(row, (e) => e.tagName === "A");
+  return { className: row.className, text: row.textContent, href: link?.href || "", target: link?.target || "", rel: link?.rel || "", title: link?.title || "" };
+});
 const snapshot = (label) => ({
+  leaderRows: leaderRowsOf(),
   label, rpc: calls.rpc, refused: calls.refused, indexer: calls.indexer,
   a: calls.byRPC[RPC_A] || 0, b: calls.byRPC[RPC_B] || 0, stored: storage.get("gno:rpc:onyx") || "",
   chainStatus: text("chain-status"), open: text("open-count"), solves: text("solve-count"),
