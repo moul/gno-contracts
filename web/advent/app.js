@@ -266,7 +266,7 @@ function addressLink(address) {
     plain.title = address;
     return plain;
   }
-  const link = node("a", "player-link", short(address));
+  const link = node("a", "player-link ext-link", short(address));
   link.href = `https://gnoscope.com/address/${encodeURIComponent(address)}?network=onyx`;
   link.target = "_blank";
   link.rel = "noopener";

@@ -162,7 +162,25 @@ test("leaderboard: every address links to its Gnoscope profile on Onyx, in a new
     assert.equal(row.target, "_blank");
     assert.equal(row.rel, "noopener");
     assert.ok(row.text.includes(`${row.title.slice(0, 9)}…${row.title.slice(-4)}`), row.text);
+    assert.ok(row.linkClass.split(" ").includes("ext-link"), row.linkClass);
   }
+});
+
+// The owner's ask: an address link is blue like the gnotx repo link. Both carry
+// .ext-link, styled once in the shared sheet, and the advent sheet must not
+// override it back to its gold or inherited ink.
+test("links: player addresses and the gnotx repo share one link style", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const shared = await readFile(new URL("../style.css", import.meta.url), "utf8");
+  const advent = await readFile(new URL("../advent/style.css", import.meta.url), "utf8");
+  const gnokeySrc = await readFile(new URL("../lib/gnokey.js", import.meta.url), "utf8");
+  assert.match(gnokeySrc, /<a class="ext-link" href="\$\{GNOTX_REPO\}"/);
+  for (const state of ["", ":hover", ":focus-visible"]) {
+    const rule = shared.match(new RegExp(`\\.ext-link${state}[^{]*\\{([^}]*)\\}`))?.[1] || "";
+    assert.match(rule, /color: LinkText/, `.ext-link${state}`);
+  }
+  assert.match(shared.match(/\.ext-link:focus-visible \{([^}]*)\}/)[1], /outline: 2px solid/);
+  assert.doesNotMatch(advent, /\.(player|ext)-link[^{]*\{[^}]*color/);
 });
 
 test("a reload during a lockout does not ask the RPC at all", () => {

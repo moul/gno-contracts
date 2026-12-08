@@ -221,7 +221,7 @@ const doorStats = () => document.getElementById("doors").children.map((b) => b.c
 const find = (e, pred) => (typeof e === "string" ? null : pred(e) ? e : e.children.map((c) => find(c, pred)).find(Boolean) || null);
 const leaderRowsOf = () => document.getElementById("leaders").children.map((row) => {
   const link = find(row, (e) => e.tagName === "A");
-  return { className: row.className, text: row.textContent, href: link?.href || "", target: link?.target || "", rel: link?.rel || "", title: link?.title || "" };
+  return { className: row.className, text: row.textContent, href: link?.href || "", target: link?.target || "", rel: link?.rel || "", title: link?.title || "", linkClass: link?.className || "" };
 });
 const snapshot = (label) => ({
   leaderRows: leaderRowsOf(),

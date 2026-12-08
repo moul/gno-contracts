@@ -10,6 +10,12 @@
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* An outbound link that must read as a link wherever it sits (the gnotx repo
+   under the command block, a player's Gnoscope address): the browser's own
+   link blue, LinkText, which follows the page's color-scheme in both themes. */
+.ext-link, .ext-link:visited { color: LinkText; text-decoration: underline; text-underline-offset: .2em; }
+.ext-link:hover { color: LinkText; text-decoration-thickness: 2px; background: color-mix(in srgb, LinkText 14%, transparent); }
+.ext-link:focus-visible { color: LinkText; outline: 2px solid LinkText; outline-offset: 2px; border-radius: 2px; }
 code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .muted { color: var(--muted); }
 .err { color: var(--warn); }
