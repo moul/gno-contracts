@@ -13,16 +13,20 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const sh = (s) => (/^[\w./:@=-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 
 // command is the whole paste. remote is the RPC gnokey talks to; it defaults
-// to the network's first one. bin swaps the binary: gnotx takes the same flags.
+// to the network's first one. bin swaps the binary: gnotx takes the same
+// flags, but picks the RPC from its own list for -chainid and measures the gas
+// itself, so its command carries neither -remote nor -gas-wanted/-gas-fee.
 export function command({ net, cfg, pkgPath, func, args, send, key, gasWanted, gasFee, remote, bin = "gnokey" }) {
+  const gnotx = bin === GNOTX;
   const lines = [
     `${bin} maketx call`,
     `-pkgpath ${pkgPath}`,
     `-func ${func}`,
     ...args.map((a) => `-args ${sh(a)}`),
     ...(send ? [`-send ${send}`] : []),
-    gasWanted ? `-gas-wanted ${gasWanted} -gas-fee ${gasFee}ugnot` : "-gas-wanted <measure it: enter your address above> -gas-fee <same>",
-    `-broadcast -chainid ${cfg.chainId} -remote ${remote || cfg.rpcs?.[0] || cfg.rpc}`,
+    ...(gnotx ? []
+      : [gasWanted ? `-gas-wanted ${gasWanted} -gas-fee ${gasFee}ugnot` : "-gas-wanted <measure it: enter your address above> -gas-fee <same>"]),
+    `-broadcast -chainid ${cfg.chainId}` + (gnotx ? "" : ` -remote ${remote || cfg.rpcs?.[0] || cfg.rpc}`),
     sh(key || "mykey"),
   ];
   return `# ${net}\n` + lines.join(" \\\n  ");
@@ -34,12 +38,12 @@ export const GNOTX_INSTALL = "go install github.com/moul/gnotx@latest";
 const TAB_KEY = "gnokey.tab";
 
 // tabs is one command per tab: gnokey on each of the network's RPCs, in the
-// network's order so the tabs never shuffle, then gnotx on the RPC that last
-// answered this page (the Client remembers it; gnotx falls back by itself).
+// network's order so the tabs never shuffle, then gnotx, which names no RPC:
+// it knows the chain's list and falls back by itself.
 export function tabs(opts, client = new Client(opts.net)) {
   return [
     ...client.endpoints.map((remote) => ({ id: remote, label: endpointName(remote), remote, text: command({ ...opts, remote }) })),
-    { id: GNOTX, label: "gnotx", remote: client.endpoint, text: command({ ...opts, remote: client.endpoint, bin: "gnotx" }) },
+    { id: GNOTX, label: "gnotx", remote: "", text: command({ ...opts, bin: GNOTX }) },
   ];
 }
 
@@ -80,7 +84,7 @@ export function open({ net, cfg, pkgPath, func, args = [], send = "", address = 
         <div class="cmd-tabs" role="tablist" aria-label="Send with" data-tabs></div>
         <pre data-cmd role="tabpanel" tabindex="0"></pre>
         <p class="muted" data-gnotx hidden>gnotx is a gnokey drop-in with RPC fallback and measured gas, a personal tool, not audited:
-          <a href="${GNOTX_REPO}" target="_blank" rel="noopener">github.com/moul/gnotx</a>, install with
+          <a class="ext-link" href="${GNOTX_REPO}" target="_blank" rel="noopener">github.com/moul/gnotx</a>, install with
           <code>${GNOTX_INSTALL}</code></p>
         <div class="row">
           <button type="button" data-copy>Copy</button>
