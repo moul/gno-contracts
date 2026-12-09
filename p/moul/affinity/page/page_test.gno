@@ -49,6 +49,15 @@ func TestEverySectionChecksTheScope(t *testing.T) {
 	}
 }
 
+// A foreign Reader can return anything as an address: it never becomes a
+// link, and never live markdown (round-4 review).
+func TestLinkRefusesAForeignAddress(t *testing.T) {
+	got := Link(Options{Base: "/r/x"}, address("x)](javascript:alert(1)"))
+	if strings.Contains(got, "](javascript") || strings.Contains(got, "(/r/x:") {
+		t.Errorf("Link = %q", got)
+	}
+}
+
 func TestAddressLinksCarryTheScope(t *testing.T) {
 	g, _ := graph.NewRoot("", graph.Options{})
 	g.Set("dao:", alice, bob, 80, 1)

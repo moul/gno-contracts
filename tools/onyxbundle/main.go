@@ -466,6 +466,17 @@ func addpkgGas(size int) int {
 
 func fee(gas int) int { return int(math.Ceil(float64(gas) * gasPrice)) }
 
+// comment makes s safe on a "# ..." line of deploy.sh: a newline in a
+// directory name would otherwise end the comment and start a command.
+func comment(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return '?'
+		}
+		return r
+	}, s)
+}
+
 // shellQuote single-quotes s for sh, so no $, backtick or backslash in an
 // argument is ever expanded.
 func shellQuote(s string) string {
@@ -514,7 +525,7 @@ func (b *bundle) write(out string) (string, error) {
 		sub := fmt.Sprintf("%02d", i)
 		size := p.size()
 		gas := addpkgGas(size)
-		fmt.Fprintf(&sb, "\n# %s -> %s (%d source bytes)\n", p.dir, p.path, size)
+		fmt.Fprintf(&sb, "\n# %s -> %s (%d source bytes)\n", comment(p.dir), comment(p.path), size)
 		fmt.Fprintf(&sb, "gnokey maketx addpkg -pkgdir %s -pkgpath %s -gas-wanted %d -gas-fee %dugnot -max-deposit %dugnot -broadcast -chainid \"$CHAIN\" -remote \"$REMOTE\" \"$KEY\"\n",
 			sub, shellQuote(p.path), gas, fee(gas), deposit(size))
 	}
@@ -523,7 +534,7 @@ func (b *bundle) write(out string) (string, error) {
 		if p == nil {
 			return "", fmt.Errorf("-call %s: that package is not in the bundle", c.dir)
 		}
-		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", p.dir, c.fn, shellQuote(p.path), shellQuote(c.fn))
+		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", comment(p.dir), c.fn, shellQuote(p.path), shellQuote(c.fn))
 		for _, a := range c.args {
 			if strings.HasPrefix(a, "@") {
 				ref := b.byDir[filepath.Clean(a[1:])]

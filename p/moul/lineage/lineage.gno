@@ -238,9 +238,11 @@ func (m *Map) Parent() Reader { return m.parent }
 // the old one (typically the heir of a paused parent, which reads the same
 // rows before and after migrating them). This package cannot tell whether
 // the new parent holds the same data: the caller checks that, and the graph
-// package does. The depth bound is checked again; a map already attached to
-// this one keeps the depth it recorded then. Refused unless Live, and for a
-// root or a pinned map, whose parent is fixed by definition.
+// package does. The depth bound is checked again. A map already attached to
+// this one through View follows the move at once (View reads this map live,
+// parent included) and keeps the depth it recorded at attach time. Refused
+// unless Live, and for a root or a pinned map, whose parent is fixed by
+// definition.
 func (m *Map) Reparent(parent Reader) error {
 	if err := m.writable(); err != nil {
 		return err
@@ -260,6 +262,26 @@ func (m *Map) Reparent(parent Reader) error {
 			" layers deep, the limit is " + strconv.Itoa(MaxDepth))
 	}
 	m.parent, m.depth = parent, d+1
+	return nil
+}
+
+// Detach makes a Follow map a root once its parent holds nothing at all: the
+// heir that migrated every row stops reading through an empty ancestor, so
+// a read miss stops walking it and a chain of successive heirs never hits
+// MaxDepth. Its tombstones become dead weight (they masked rows that are
+// gone) and still read as absent. Refused unless Live and Follow, and while
+// the parent has any key: one seek decides.
+func (m *Map) Detach() error {
+	if err := m.writable(); err != nil {
+		return err
+	}
+	if m.mode != Follow {
+		return errors.New("lineage: only a follow map can detach (this one is " + m.mode.String() + ")")
+	}
+	if m.parent.Iterate("", "", func(string, string) bool { return true }) {
+		return errors.New("lineage: the parent still holds entries; migrate them first")
+	}
+	m.parent, m.depth, m.mode = nil, 1, Root
 	return nil
 }
 
@@ -297,8 +319,25 @@ func (m *Map) IterateLocal(start, end string, cb func(e Entry) bool) bool {
 }
 
 // View is a live, read-only handle on the merged map: what a child realm
-// passes to NewChild to Follow this one.
-func (m *Map) View() Reader { return m.layer() }
+// passes to NewChild to Follow this one. Live all the way: it reads this
+// map's current layer on every call, so a later Reparent or Detach of this
+// map is followed by everything attached to it. Two Views of one map are
+// equal (==), which is how the graph package recognises an heir's parent.
+func (m *Map) View() Reader { return view{m: m} }
+
+// view is the live handle View returns. Its one field is unexported, so a
+// holder can read through it and never reach the *Map's write methods.
+type view struct{ m *Map }
+
+func (v view) Get(key string) (string, bool) { return v.m.layer().Get(key) }
+func (v view) Has(key string) bool           { return v.m.layer().Has(key) }
+func (v view) Iterate(start, end string, cb func(key, value string) bool) bool {
+	return v.m.layer().Iterate(start, end, cb)
+}
+func (v view) ReverseIterate(start, end string, cb func(key, value string) bool) bool {
+	return v.m.layer().ReverseIterate(start, end, cb)
+}
+func (v view) Depth() int { return v.m.depth }
 
 // Set writes key in this layer. Refused unless Live, and for an empty key.
 func (m *Map) Set(key, value string) error {

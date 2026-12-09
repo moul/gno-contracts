@@ -114,6 +114,10 @@ func main(cur realm) {
 //       {
 //         "key": "score",
 //         "value": "60"
+//       },
+//       {
+//         "key": "via",
+//         "value": ""
 //       }
 //     ],
 //     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
@@ -162,6 +166,10 @@ func main(cur realm) {
 //       {
 //         "key": "reason",
 //         "value": "dissolved"
+//       },
+//       {
+//         "key": "via",
+//         "value": ""
 //       }
 //     ],
 //     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"

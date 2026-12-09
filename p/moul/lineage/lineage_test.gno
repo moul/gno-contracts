@@ -344,6 +344,31 @@ func TestReparent(t *testing.T) {
 	if child.Parent() == nil || child.Depth() != 3 {
 		t.Errorf("depth after reparent = %d, want 3", child.Depth())
 	}
+	// A map built over the child follows the move too (round-4 review: View
+	// used to copy the parent pointer, so a grandchild kept the old parent).
+	grand, _ := NewChild(child.View(), Follow)
+	batch, _ = parent.Migrate("heir", 64)
+	heir.Absorb(batch)
+	if v, ok := grand.Get("b"); !ok || v != "2" {
+		t.Errorf("a grandchild reads through the reparented child: %q %v", v, ok)
+	}
+	if child.View() != child.View() {
+		t.Errorf("two Views of one map are equal")
+	}
+
+	// The heir, its parent now empty, detaches: a root, depth 1, same reads.
+	if err := heir.Detach(); err != nil {
+		t.Fatal(err.Error())
+	}
+	if heir.Mode() != Root || heir.Depth() != 1 || dump(child, "", "", false) != before {
+		t.Errorf("detached heir: mode %s depth %d, child reads %q", heir.Mode(), heir.Depth(), dump(child, "", "", false))
+	}
+	full := New()
+	mustSet(t, full, "x", "1")
+	notEmpty, _ := NewChild(full.View(), Follow)
+	if notEmpty.Detach() == nil || New().Detach() == nil {
+		t.Errorf("Detach needs a follow map over an empty parent")
+	}
 
 	cases := []struct {
 		name string

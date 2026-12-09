@@ -659,6 +659,14 @@ func TestReparent(t *testing.T) {
 	if child.Depth() != 3 {
 		t.Errorf("parent, heir, child: depth %d", child.Depth())
 	}
+	// The parent is empty now: the heir detaches, the child keeps reading it.
+	if child.Detach() == nil {
+		t.Errorf("a child that owns its scopes never detaches")
+	}
+	must(t, heir.Detach())
+	if heir.Depth() != 1 || child.Mutual("", alice, bob) != 70 || child.Mutual("", alice, erin) != 30 {
+		t.Errorf("after Detach: heir depth %d, child reads %d %d", heir.Depth(), child.Mutual("", alice, bob), child.Mutual("", alice, erin))
+	}
 }
 
 func TestSnapshotView(t *testing.T) {

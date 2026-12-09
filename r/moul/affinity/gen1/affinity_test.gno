@@ -71,7 +71,8 @@ func TestOwnerPowersAreTheOwners(cur realm, t *testing.T) {
 }
 
 // Only the named heir of a paused graph registers a reader, and only the
-// View of its own heir graph over this one; once it has, Resume is refused.
+// View of its own heir graph over this one; only once; and the owner can no
+// longer name another heir.
 func TestHeirReader(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -101,8 +102,10 @@ func TestHeirReader(cur realm, t *testing.T) {
 	uassert.True(t, ok)
 	e, _ := r.Edge("", alice, bob)
 	uassert.Equal(t, 80, e.Weight)
+	testing.SetRealm(testing.NewCodeRealm(testHeir))
+	uassert.AbortsContains(t, cur, "registered already", func() { SetHeirReader(cross(cur), heir.View()) })
 	testing.SetRealm(testing.NewUserRealm(Owner()))
-	uassert.AbortsContains(t, cur, "registered its reader", func() { Resume(cross(cur)) })
+	uassert.AbortsContains(t, cur, "already acted", func() { Pause(cross(cur), otherPath) })
 }
 
 func TestPausedHeirMigratesOnly(cur realm, t *testing.T) {
@@ -137,9 +140,9 @@ func TestPausedHeirMigratesOnly(cur realm, t *testing.T) {
 	uassert.Equal(t, 3, len(got))
 	uassert.Equal(t, rows-3, Rows())
 
-	// Once the heir has acted, the owner cannot take it back.
+	// Once the heir has acted, the owner cannot name another one.
 	testing.SetRealm(testing.NewUserRealm(Owner()))
-	uassert.AbortsContains(t, cur, "already taken", func() { Resume(cross(cur)) })
+	uassert.AbortsContains(t, cur, "already acted", func() { Pause(cross(cur), otherPath) })
 }
 
 // In-edges past one page are reachable from the page itself.
@@ -158,16 +161,22 @@ func TestInPages(cur realm, t *testing.T) {
 	uassert.Equal(t, 3, strings.Count(next, "| 10 |"), next)
 }
 
-func TestPauseThenResume(cur realm, t *testing.T) {
+// Pause is one way (round-4 review: an heir may write the moment it is
+// named, and a parent written again after a Resume had its later edges
+// shadowed by the heir's older copies). Pausing again only renames the heir,
+// while the first has done nothing, and the graph never turns writable.
+func TestPauseIsOneWay(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	Pause(cross(cur), testHeir)
 	testing.SetRealm(testing.NewUserRealm(Owner()))
-	Resume(cross(cur))
-	uassert.Equal(t, "live", State())
+	Pause(cross(cur), otherPath)
+	uassert.Equal(t, "paused", State())
+	uassert.Equal(t, otherPath, Heir())
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), "", bob, 5)
-	uassert.Equal(t, 5, Reader().Out("", alice, 1)[0].Weight)
+	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), "", bob, 5) })
+	testing.SetRealm(testing.NewCodeRealm(testHeir))
+	uassert.AbortsContains(t, cur, "is not the heir", func() { Migrate(cross(cur), 1) })
 }
 
 func TestFrozenNobodyWrites(cur realm, t *testing.T) {

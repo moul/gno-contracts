@@ -6,9 +6,10 @@ per scope); only mutual ties count for suggestions, clusters and matches. Demo o
 per edge (DESIGN.md, "Storage layout and bounds").
 
 - Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`.
-- Owner (the deployer): `Pause(heir)`, `Resume`, `Freeze`, `AllowExtension(path)`,
+- Owner (the deployer): `Pause(heir)` (one way; calling it again renames the heir
+  until the first has acted), `Freeze`, `AllowExtension(path)`,
   `TransferOwnership`.
-- Heir only, while paused: `Migrate(n)`, and `SetHeirReader(view)` to register its own
+- Heir only, while paused: `Migrate(n)`, and `SetHeirReader(view)` (once) to register its own
   graph (an heir built over `Reader()`) for followers (`graph.Reparent`) and generation 2.
   Nothing else (no single-row `Free`: it would leave an edge's twin index row behind).
   The heir realm must be public: this realm stores a reference to its graph.

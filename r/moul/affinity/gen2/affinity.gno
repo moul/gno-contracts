@@ -25,9 +25,9 @@
 // # Its own exit
 //
 // The same lifecycle as generation 1, for the rows it owns: the owner (the
-// deployer) may Pause(heir), after which that heir may only Migrate this
-// realm's tag and profile rows, Resume while the heir has taken nothing, or
-// Freeze for good.
+// deployer) may Pause(heir), for good, after which that heir may only Migrate
+// this realm's tag and profile rows and register where they went
+// (SetHeirExt), so Reader() keeps showing them; or Freeze for good.
 package gen2
 
 import (
@@ -50,6 +50,11 @@ var (
 	// owner holds the lifecycle powers over ext, set to the deployer in init
 	// and kept unexported: an exported *Ownable is a mutation handle on it.
 	owner *ownable.Ownable
+
+	// heirExt is where this realm's heir keeps the rows it migrated, once
+	// it registered it: Reader() joins it in, so tags and profiles survive.
+	heirExt    lineage.Reader
+	hasHeirExt bool
 )
 
 // fallbackOwner owns the realm when init runs with no transaction around it,
@@ -102,8 +107,12 @@ func baseOpen() {
 	case "live":
 		return
 	case "paused":
-		panic("affinity generation 1 is paused and hands over to " + gen1.Heir() +
-			": declare edges there; generation 2 keeps serving reads and profiles")
+		if _, ok := gen1.HeirReader(); ok {
+			panic("affinity generation 1 is paused and handed over to " + gen1.Heir() +
+				": declare edges there; generation 2 keeps serving reads and profiles")
+		}
+		panic("affinity generation 1 is paused; its heir " + gen1.Heir() +
+			" has not taken over yet; generation 2 keeps serving reads and profiles")
 	default:
 		panic("affinity generation 1 is " + gen1.State() +
 			": nobody declares edges there again; generation 2 keeps serving reads and profiles")
@@ -209,19 +218,21 @@ func assertOwner(cur realm) {
 	}
 }
 
-// Pause stops every write here and names heir, a realm path, as the one
-// realm that may migrate this realm's tag and profile rows.
+// Pause stops every write here, for good, and names heir, a realm path, as
+// the one realm that may migrate this realm's tag and profile rows. Calling
+// it again names another heir, only while the first has neither migrated a
+// row nor registered its map (generation 1's Pause says why there is no
+// Resume).
 func Pause(cur realm, heir string) {
 	assertOwner(cur)
+	if ext.State() == lineage.Paused {
+		if ext.HeirActed() || hasHeirExt {
+			panic("the heir " + ext.Heir() + " has already acted: it cannot be replaced")
+		}
+		must(ext.Resume()) // re-designation: Resume and Pause in one call
+	}
 	must(ext.Pause(heir))
 	chain.Emit("Paused", "heir", heir)
-}
-
-// Resume reopens a paused realm, while the heir has taken nothing yet.
-func Resume(cur realm) {
-	assertOwner(cur)
-	must(ext.Resume())
-	chain.Emit("Resumed")
 }
 
 // Freeze makes this realm's rows immutable forever.
@@ -243,16 +254,43 @@ func Migrate(cur realm, n int) []lineage.Entry {
 	return entries
 }
 
+// SetHeirExt registers r, the map where this realm's heir keeps the rows it
+// migrated, so Reader() and the pages keep showing tags and profiles after
+// they leave. Only the heir named by Pause, from its own realm, once. r is
+// read instead of this realm's map once every row has left (mid-migration a
+// tag may be missing for the few blocks the batches take); the heir is the
+// realm the owner chose, which is the whole check (a lineage map carries no
+// proof of where its rows came from). The heir realm must be public.
+//
+//gnovet:ignore uncallable-crossing-arg only the heir realm calls this, from its own code, passing its map's View; no wallet ever should
+func SetHeirExt(cur realm, r lineage.Reader) {
+	path := caller(cur).PkgPath()
+	if ext.State() != lineage.Paused || path != ext.Heir() {
+		panic("unauthorized: only the heir of a paused generation 2 registers its map (" + path + " is not it)")
+	}
+	if hasHeirExt || r == nil {
+		panic("the heir map is registered already, or nil")
+	}
+	heirExt, hasHeirExt = r, true
+	chain.Emit("HeirReader", "heir", path)
+}
+
 // Reads.
 
 // Reader is the base graph joined with this realm's fields: a rich.Reader,
 // returned as its concrete graph.Rich. The base is generation 1, or its heir
-// once the heir registered its reader there.
+// once the heir registered its reader there; the fields are this realm's,
+// then, once all of them migrated, its own heir's map if registered.
 func Reader() graph.Rich { return joined() }
 
 var _ rich.Reader = graph.Rich{}
 
-func joined() graph.Rich { return graph.Enrich(base(), ext.View()) }
+func joined() graph.Rich {
+	if hasHeirExt && ext.LocalSize() == 0 {
+		return graph.Enrich(base(), heirExt)
+	}
+	return graph.Enrich(base(), ext.View())
+}
 
 // base is where edges are read: generation 1's heir once it has registered
 // (gen1 checked it is an heir built over generation 1, so it reads the same

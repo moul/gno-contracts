@@ -56,9 +56,21 @@ func (o Options) query() string {
 	return "?scope=" + o.Scope
 }
 
-// Link is x's short form, linking to x's page in o.Scope.
+// Link is x's short form, linking to x's page in o.Scope. A Reader from
+// anywhere may hand back anything as an address, so only a lowercase
+// alphanumeric string becomes a link; anything else is shown escaped, with
+// no link to carry it.
 func Link(o Options, x address) string {
-	return md.Link(ui.AddrText(x), o.Base+":"+x.String()+o.query())
+	s := x.String()
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+			return ui.Inline(s)
+		}
+	}
+	if s == "" {
+		return ui.Inline("(none)")
+	}
+	return md.Link(ui.AddrText(x), o.Base+":"+s+o.query())
 }
 
 // Address is the whole page: Header, People, Suggested, Matches, Declared

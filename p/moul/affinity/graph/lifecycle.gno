@@ -21,6 +21,18 @@ func (g *Graph) Snapshots() int       { return g.kv.Snapshots() }
 func (g *Graph) CanSnapshot() bool    { return g.kv.CanSnapshot() }
 
 func (g *Graph) Pause(heir string) error { return g.kv.Pause(heir) }
+
+// Detach makes an heir a root once its parent holds nothing at all
+// (lineage.Map.Detach): after a full migration a read miss stops walking the
+// empty ancestor, and successive heirs never reach lineage.MaxDepth. Refused
+// on a child that owns its scopes, which reads the rest of its parent for
+// good. Followers that reparented onto this graph keep reading it.
+func (g *Graph) Detach() error {
+	if g.owns {
+		return errors.New("graph: a child that owns its scopes reads its parent for good; only an heir detaches")
+	}
+	return g.kv.Detach()
+}
 func (g *Graph) Resume() error           { return g.kv.Resume() }
 func (g *Graph) Freeze() error           { return g.kv.Freeze() }
 

@@ -19,7 +19,8 @@ import (
 //  2. This realm, generation 1's heir, migrates every row and registers its
 //     reader: generation 2 reads edges from it, so tags still show.
 //  3. Generation 2 paused naming this realm: its tag and profile rows migrate
-//     here too, and nothing is stranded.
+//     here too, and once this realm registers its map there, generation 2's
+//     own Reader shows them again: nothing is stranded.
 var (
 	heir *graph.Graph
 	ext  = lineage.New()
@@ -76,6 +77,9 @@ func main(cur realm) {
 	testing.SetRealm(testing.NewCodeRealm(me))
 	gen1.SetHeirReader(cross(cur), heir.View())
 	println("gen2 after register: mutual", gen2.Reader().Mutual("", alice, bob), "| tags", strings.Join(gen2.Reader().Tags("", alice, bob), ","))
+	testing.SetOriginCaller(alice)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	println("set:", revive(func() { gen2.Set(cross(cur), "", bob, 10, "") }))
 
 	// 3. Generation 2's own exit: its rows come here, nothing stranded.
 	testing.SetRealm(testing.NewUserRealm(gen2.Owner()))
@@ -90,14 +94,18 @@ func main(cur realm) {
 			panic(err.Error())
 		}
 	}
-	joined := graph.Enrich(heir.View(), ext.View())
-	p, _ := joined.Profile(alice)
-	println("gen2 rows:", gen2.Rows(), "| here:", ext.LocalSize(), "| tags", strings.Join(joined.Tags("", alice, bob), ","), "| bio", p.Bio)
+	_, had := gen2.Reader().Profile(alice)
+	testing.SetRealm(testing.NewCodeRealm(me))
+	gen2.SetHeirExt(cross(cur), ext.View())
+	p, _ := gen2.Reader().Profile(alice)
+	println("gen2 rows:", gen2.Rows(), "| here:", ext.LocalSize(), "| profile before register:", had,
+		"| gen2 reads, after: tags", strings.Join(gen2.Reader().Tags("", alice, bob), ","), "| bio", p.Bio)
 }
 
 // Output:
-// set: affinity generation 1 is paused and hands over to gno.land/r/moul/main: declare edges there; generation 2 keeps serving reads and profiles
+// set: affinity generation 1 is paused; its heir gno.land/r/moul/main has not taken over yet; generation 2 keeps serving reads and profiles
 // propose refused: true
 // gen1 rows: 0 | gen2 tags before register:
 // gen2 after register: mutual 70 | tags climbing
-// gen2 rows: 0 | here: 2 | tags climbing | bio still here
+// set: affinity generation 1 is paused and handed over to gno.land/r/moul/main: declare edges there; generation 2 keeps serving reads and profiles
+// gen2 rows: 0 | here: 2 | profile before register: false | gen2 reads, after: tags climbing | bio still here

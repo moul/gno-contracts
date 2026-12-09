@@ -95,7 +95,8 @@ dissolved on that write; a changed score is updated at both ends.
 - **Events** rebuild everything derived: `AffinitySet{from,to,scope,weight,via}`,
   `Matched{a,b,scope,score}`, `Unmatched{a,b,scope,reason}` (unmatch, dissolved,
   bumped), `Relabeled{addr,scope,label}`, plus the lifecycle (`Extension`, `Paused`,
-  `Resumed`, `Frozen`, `Migrated`, round 4 `HeirReader{heir}`); v2 adds `TagsSet`,
+  `Frozen`, `Migrated`, round 4 `HeirReader{heir}`; round 4 also adds `via` to
+  `Matched` and `Unmatched`, the extension path or "", as `AffinitySet` had); v2 adds `TagsSet`,
   `ProfileSet`, `ProfileCleared` and the same lifecycle events for its own rows;
   examples/scoped emits `Reparented{heir}`. Pinned in
   `gen1/filetests/z_events_filetest.gno`.
@@ -185,11 +186,24 @@ Live ---------------> Paused     Live -----------> Frozen (forever)
   +------ Resume() -----+  only until the heir has acted
 ```
 
-- **Paused can return to Live, until the heir acts.** Once the heir has freed or
-  migrated a row, the map is partly emptied and the heir holds the rest; resuming
-  would silently lose data, so it is refused. Freeze needs Live, so a map handed to an
-  heir can only be frozen after a resume, which is only possible while the heir did
-  nothing.
+- **Paused can return to Live, until the heir acts** (the lineage map). Once the heir
+  has freed or migrated a row, the map is partly emptied and the heir holds the rest;
+  resuming would silently lose data, so it is refused. Freeze needs Live, so a map
+  handed to an heir can only be frozen after a resume, which is only possible while the
+  heir did nothing. **The realms do not offer Resume** (round-4 review, High): an heir
+  graph may take writes the moment it is named, before it migrates anything, and a
+  parent written again after a Resume had its later edges shadowed by the heir's older
+  copies, for good once migrated (the reviewer's scenario: a veto in v1 after a resume
+  vanished in the heir). So v1's and v2's `Pause` is one way; calling it again names
+  another heir, only while the first has neither migrated nor registered, and the data
+  never becomes writable in between.
+- **Detach** (round 4): an heir whose parent holds nothing at all becomes a root (one
+  seek decides), so a read miss stops walking empty ancestors and successive heirs never
+  reach `MaxDepth`. Followers that reparented onto it keep reading it.
+- **Views are live all the way** (round 4): `Map.View()` reads the map's current layer
+  on every call, parent included, so a map built over a child follows that child's
+  `Reparent` or `Detach`. It used to copy the parent pointer, and a grandchild of a
+  reparented follower kept reading the emptying old parent.
 - **The heir's powers.** The lineage map offers two: `Free(key)` deletes one row, for
   maps whose rows stand alone. The graph's rows do not (an edge has an index twin and a
   copy of its weight on the other side), so v1 exposes only Migrate (round 3: the heir
@@ -271,16 +285,20 @@ maps.
    migrates rows in bounded batches into a graph built with `Options{Heir: true}` over
    `gen1.Reader()`, which reads the same answers before, during and after.
 2. The heir registers that graph's View in v1 (`SetHeirReader`): only the named heir,
-   only while paused, and only a View for which `HeirOf(gen1.Reader())` holds. From then
-   on v1 refuses `Resume` (followers may have moved; resuming would split them).
+   only while paused, only once (a second heir graph would strand every follower that
+   moved to the first), and only a View for which `HeirOf(gen1.Reader())` holds. The heir
+   should take writes only from then on; v1 can no longer change by then anyway.
 3. Followers move with `graph.Reparent(gen1.HeirReader())`. examples/scoped exposes it
    as a permissionless `Reparent()`: the target is not a parameter, it is what v1's own
    heir registered, and `graph.Reparent` checks the heir relation again.
 4. v2 reads edges from `gen1.HeirReader()` once registered, with no call at all, so its
    tags (keyed and stamped like the edges, which migrate unchanged) keep showing. Its
    base writes are refused while v1 is not live, with the heir's path in the message;
-   profiles, its own rows, stay writable. v2 has the same exit for its own rows: owner
-   `Pause(heir)`, `Resume`, `Freeze`, heir-only `Migrate`.
+   profiles, its own rows, stay writable. Its refusal names the heir as the place to
+   write only once the heir has registered. v2 has the same exit for its own rows: owner
+   `Pause(heir)` (one way), `Freeze`, heir-only `Migrate`, and `SetHeirExt` so its
+   `Reader()` reads the heir's map once every row has left.
+5. When the migration is complete the heir may `Detach` and become a root.
 
 **The heir realm must be public**, measured: v1 stores a reference to the heir's
 graph, and gno refuses to persist an object of a private realm from another realm
@@ -376,6 +394,10 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 14. **Not renamed: `gen1/filetests/z_stranger_free_filetest.gno`** (round-3 item 12,
     it tests that a stranger cannot `Migrate`). This round's sandbox refuses `git mv`,
     `mv` and `git rm` without approval; the rename is one command for the next round.
+15. **The review's leftovers, decided**: page links render only a lowercase
+    alphanumeric address as a link (a foreign Reader can return anything), and
+    onyxbundle replaces control characters in the `#` lines of deploy.sh.
+
 
 ## Limits, said plainly
 
@@ -401,6 +423,18 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 - A child that follows a paused v1 loses the global rows as they migrate, until it
   reparents onto the heir; it can only do so once the heir has registered its reader.
   A child of a frozen v1 never needs to move.
+- **One succession per registry.** v1's `HeirReader` names one heir, once. When that
+  heir retires in turn, its followers move again only if the heir offers the same
+  registry (v2 and examples/scoped read v1's alone, and would need a successor). Each
+  heir generation should expose `SetHeirReader`/`HeirReader` like v1.
+- **The upgrade path is typed on `graph/v0`** (round-4 review, kept): `Reader()`,
+  `HeirReader()` and `SetHeirReader` take and return `graph.View` of v0, and `HeirOf`
+  compares v0's own fields, so an heir must build on `graph/v0`; a fixed `graph/v1` can
+  read v1's rows only through a v0 heir. Inherent: `graph.NewChild` takes its own
+  package's View, and verifying an heir needs fields only that package sees. Typing the
+  registry as `lineage.Reader` would loosen the type and lose the verification.
+- An heir's tombstones over inherited rows it removed stay after the parent is empty
+  (deposit only, reads are right); `Detach` makes them inert, not free.
 - Addresses are lowercase bech32 only (`graph.ValidAddress`): bech32 also accepts the
   all-uppercase spelling, which would have been a second identity.
 - **Tags, the accepted behaviour.** A tag row carries the height and weight of the edge

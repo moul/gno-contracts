@@ -56,8 +56,8 @@ func TestProfile(cur realm, t *testing.T) {
 }
 
 // This realm's own exit: the owner pauses it naming an heir, writes to its
-// rows stop, only that heir migrates them, and resuming is refused once it
-// has taken any.
+// rows stop, only that heir migrates them, and no other heir can be named
+// once it has taken any.
 func TestOwnLifecycle(cur realm, t *testing.T) {
 	const heir = "gno.land/r/moul/affinity/gen3test"
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -87,7 +87,9 @@ func TestOwnLifecycle(cur realm, t *testing.T) {
 	uassert.Equal(t, 2, len(got))
 	uassert.Equal(t, 0, Rows())
 	testing.SetRealm(testing.NewUserRealm(Owner()))
-	uassert.AbortsContains(t, cur, "already taken", func() { Resume(cross(cur)) })
+	uassert.AbortsContains(t, cur, "already acted", func() { Pause(cross(cur), "gno.land/r/moul/affinity/other") })
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/moul/affinity/other"))
+	uassert.AbortsContains(t, cur, "unauthorized", func() { SetHeirExt(cross(cur), lineage.New().View()) })
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	uassert.AbortsContains(t, cur, "only a live map can be frozen", func() { Freeze(cross(cur)) })
 

@@ -118,20 +118,20 @@ func must(err error) {
 // Events. Everything the graph derives can be rebuilt from them alone:
 //
 //	AffinitySet  from to scope weight via    via is the extension path, or ""
-//	Matched      a b scope score
-//	Unmatched    a b scope reason            a lost b; reason: unmatch, dissolved, bumped
+//	Matched      a b scope score via
+//	Unmatched    a b scope reason via        a lost b; reason: unmatch, dissolved, bumped
 //	Relabeled    addr scope label
-//	Extension, Paused, Resumed, Frozen, Migrated, HeirReader: the lifecycle
+//	Extension, Paused, Frozen, Migrated, HeirReader: the lifecycle
 
-func emitChange(scope string, ch graph.Change) {
+func emitChange(scope string, ch graph.Change, via string) {
 	for _, u := range ch.Unmatched {
-		emitUnmatched(scope, u.A, u.B, "dissolved")
+		emitUnmatched(scope, u.A, u.B, "dissolved", via)
 	}
 	emitLabels(scope, ch.Relabeled)
 }
 
-func emitUnmatched(scope string, a, b address, reason string) {
-	chain.Emit("Unmatched", "a", a.String(), "b", b.String(), "scope", scope, "reason", reason)
+func emitUnmatched(scope string, a, b address, reason, via string) {
+	chain.Emit("Unmatched", "a", a.String(), "b", b.String(), "scope", scope, "reason", reason, "via", via)
 }
 
 func emitLabels(scope string, who []address) {
@@ -148,7 +148,7 @@ func write(scope string, from, to address, weight int, via string) {
 	}
 	chain.Emit("AffinitySet", "from", from.String(), "to", to.String(), "scope", scope,
 		"weight", strconv.Itoa(weight), "via", via)
-	emitChange(scope, ch)
+	emitChange(scope, ch, via)
 }
 
 // Set declares the caller's affinity for to in scope, -100..100. Zero removes
@@ -167,27 +167,27 @@ func Remove(cur realm, scope string, to address) {
 // slot or a weakest match this pair's mutual affinity beats; the displaced
 // match is dissolved. Refused, with the reason, otherwise.
 func Propose(cur realm, scope string, to address) {
-	propose(scope, caller(cur).Address(), to)
+	propose(scope, caller(cur).Address(), to, "")
 }
 
-func propose(scope string, from, to address) {
+func propose(scope string, from, to address, via string) {
 	out, err := g.Propose(scope, from, to, runtime.ChainHeight())
 	must(err)
 	for _, u := range out.Bumped {
-		emitUnmatched(scope, u.A, u.B, "bumped")
+		emitUnmatched(scope, u.A, u.B, "bumped", via)
 	}
 	chain.Emit("Matched", "a", from.String(), "b", to.String(), "scope", scope,
-		"score", strconv.Itoa(out.Score))
+		"score", strconv.Itoa(out.Score), "via", via)
 }
 
 // Unmatch dissolves the caller's match with other.
 func Unmatch(cur realm, scope string, other address) {
-	unmatch(scope, caller(cur).Address(), other)
+	unmatch(scope, caller(cur).Address(), other, "")
 }
 
-func unmatch(scope string, a, b address) {
+func unmatch(scope string, a, b address, via string) {
 	must(g.Unmatch(scope, a, b))
-	emitUnmatched(scope, a, b, "unmatch")
+	emitUnmatched(scope, a, b, "unmatch", via)
 }
 
 // Refresh recomputes the caller's cluster label from their ties' current
@@ -228,12 +228,12 @@ func ExtSet(cur realm, scope string, to address, weight int) {
 
 // ExtPropose is Propose, called by the registered extension for the signer.
 func ExtPropose(cur realm, scope string, to address) {
-	propose(scope, signer(cur), to)
+	propose(scope, signer(cur), to, extension)
 }
 
 // ExtUnmatch is Unmatch, called by the registered extension for the signer.
 func ExtUnmatch(cur realm, scope string, other address) {
-	unmatch(scope, signer(cur), other)
+	unmatch(scope, signer(cur), other, extension)
 }
 
 // Owner powers.
@@ -252,23 +252,23 @@ func AllowExtension(cur realm, realmPath string) {
 	chain.Emit("Extension", "path", realmPath)
 }
 
-// Pause stops every write and names heir, a realm path, as the one realm that
-// may migrate rows. Resume undoes it until the heir has acted.
+// Pause stops every write, for good, and names heir, a realm path, as the
+// one realm that may migrate rows. There is no way back to live: an heir
+// may start taking writes on its own graph the moment it is named, and a
+// parent that changed after that would have its later writes shadowed by the
+// heir's older copies (round-4 review). Calling Pause again names another
+// heir, only while the first has neither migrated a row nor registered its
+// reader; the data never becomes writable in between.
 func Pause(cur realm, heir string) {
 	assertOwner(cur)
+	if g.State() == lineage.Paused {
+		if g.HeirActed() || hasHeir {
+			panic("the heir " + g.Heir() + " has already acted: it cannot be replaced")
+		}
+		must(g.Resume()) // re-designation: Resume and Pause in one call
+	}
 	must(g.Pause(heir))
 	chain.Emit("Paused", "heir", heir)
-}
-
-// Resume reopens a paused graph, while the heir has taken nothing yet and
-// has not registered its Reader (followers may already read through it).
-func Resume(cur realm) {
-	assertOwner(cur)
-	if hasHeir {
-		panic("the heir registered its reader, and followers may have moved to it: resuming would split them")
-	}
-	must(g.Resume())
-	chain.Emit("Resumed")
 }
 
 // Freeze makes the graph immutable forever. Nobody writes again, the owner
@@ -298,16 +298,22 @@ func Migrate(cur realm, n int) []lineage.Entry {
 
 // SetHeirReader registers r, the heir's own live graph, as where this one's
 // readers go next. Only the heir named by Pause may call it, from its own
-// realm, and only while this graph is paused; r must be the View of a graph
-// built with graph.Options{Heir: true} directly over Reader() (View.HeirOf),
-// so nothing but the heir's own graph is ever registered. A follower then
-// moves with graph.Reparent(HeirReader()), and generation 2 reads it.
+// realm, only while this graph is paused, and only once: a second heir graph
+// would strand every follower that already moved to the first. r must be the
+// View of a graph built with graph.Options{Heir: true} directly over
+// Reader() (View.HeirOf), so nothing but the heir's own graph is ever
+// registered. A follower then moves with graph.Reparent(HeirReader()), and
+// generation 2 reads it. The heir realm must be public: this realm keeps a
+// reference to its graph, which gno refuses for a private realm's object.
 //
 //gnovet:ignore uncallable-crossing-arg only the heir realm calls this, from its own code, passing its graph's View; no wallet ever should
 func SetHeirReader(cur realm, r graph.View) {
 	path := heirPath(cur)
 	if g.State() != lineage.Paused || path != g.Heir() {
 		panic("unauthorized: only the heir of a paused graph registers its reader (" + path + " is not it)")
+	}
+	if hasHeir {
+		panic("the heir reader is registered already, and followers may have moved to it")
 	}
 	if !r.HeirOf(g.View()) {
 		panic("not an heir: register the View of a graph built with graph.Options{Heir: true} over gen1.Reader()")

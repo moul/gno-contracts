@@ -226,6 +226,14 @@ func TestOutIsNeverAStrangersDirectory(t *testing.T) {
 	}
 }
 
+// A newline in a directory name must not end a deploy.sh comment and start
+// a command (round-4 review).
+func TestCommentNeverBreaksTheLine(t *testing.T) {
+	if got := comment("r/moul/x\nrm -rf ~\r"); strings.ContainsAny(got, "\n\r") {
+		t.Errorf("comment = %q", got)
+	}
+}
+
 func TestDeposit(t *testing.T) {
 	tests := []struct {
 		size, want int
