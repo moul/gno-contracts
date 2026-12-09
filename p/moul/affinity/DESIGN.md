@@ -15,12 +15,14 @@ Measured 2026-12-09 against `gnolang/gno` master `4c8ca19` and the `chain/onyx` 
 p/moul/cow/v0            copy-on-write AVL (existing)
 p/nt/bptree/v0           B+ tree (upstream)
 p/moul/lineage/v0        smart map: layers, lifecycle, heir, Join; snapshots on request  <- bptree, cow
-p/moul/affinity/v0       ABI only: Edge, Reader, Rich, ValidateScope, MutualOf (stdlib only)
-p/moul/affinity/graph/v0 the implementation                                    <- lineage, affinity
-r/moul/affinity/gen1/v0  generation 1, the canonical graph ("v1" below)        <- graph
-r/moul/affinity/gen2/v0  generation 2, the richer successor ("v2" below)       <- gen1, graph
+p/moul/affinity/v0       ABI only: Edge, Reader, ValidateScope, MutualOf (stdlib only)
+p/moul/affinity/rich/v0  the optional ABI: rich.Reader (Tags, Profile), Profile  <- affinity
+p/moul/affinity/graph/v0 the implementation                                    <- lineage, affinity, rich
+p/moul/affinity/page/v0  an address page from any affinity.Reader              <- affinity
+r/moul/affinity/gen1/v0  generation 1, the canonical graph ("v1" below)        <- graph, page
+r/moul/affinity/gen2/v0  generation 2, the richer successor ("v2" below)       <- gen1, graph, page, rich
 r/moul/affinity/examples/reader    imports v1 only, zero state
-r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope
+r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope, Reparent
 r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
 r/moul/affinity/examples/iface     imports the ABI only, takes any Reader
 ```
@@ -80,19 +82,30 @@ dissolved on that write; a changed score is updated at both ends.
   ends with `:`, or `dao` would also claim `daoist`.
 - **The ABI** (`p/moul/affinity`, round 2): `Edge`, `Out`, `In(scope, to, after,
   limit)` with a cursor so every in-edge is reachable, `Mutual`, `Mutuals` (a's
-  people), `Suggest`, `Cluster`, `Matches`; a limit of 0 means the implementation's
-  cap everywhere. Realm writes take the scope first, like every read:
-  `Set(cur, scope, to, weight)`.
+  people), `Suggest`, `Cluster`, `Matches(scope, a, limit)` (round 4: the one list
+  that had no limit); a limit of 0 means the implementation's cap everywhere. Realm
+  writes take the scope first, like every read: `Set(cur, scope, to, weight)`.
+- **Tags and profiles are a separate ABI** (`p/moul/affinity/rich`, round 4):
+  `rich.Reader` is an `affinity.Reader` plus `Tags` and `Profile`. A profile field is
+  a new major of that small package, never of the base every consumer imports.
+- **The graph's write API** (round 4): `Set` returns `(Change, error)`, the one write
+  call, where there were `Set` and `Write`. A dissolved match is an `Unmatch{A, B}`
+  ("A lost B", exactly the `Unmatched` event's `a`/`b`), in `Change.Unmatched` and in
+  `Outcome.Bumped`, which replaced the parallel `Bumped`/`Lost` lists.
 - **Events** rebuild everything derived: `AffinitySet{from,to,scope,weight,via}`,
   `Matched{a,b,scope,score}`, `Unmatched{a,b,scope,reason}` (unmatch, dissolved,
-  bumped), `Relabeled{addr,scope,label}`, plus the lifecycle; v2 adds `TagsSet`,
-  `ProfileSet`, `ProfileCleared`. Pinned in `gen1/filetests/z_events_filetest.gno`.
+  bumped), `Relabeled{addr,scope,label}`, plus the lifecycle (`Extension`, `Paused`,
+  `Resumed`, `Frozen`, `Migrated`, round 4 `HeirReader{heir}`); v2 adds `TagsSet`,
+  `ProfileSet`, `ProfileCleared` and the same lifecycle events for its own rows;
+  examples/scoped emits `Reparented{heir}`. Pinned in
+  `gen1/filetests/z_events_filetest.gno`.
 - **A child owns its scopes.** v1's prefix is `""`, so anybody can write `example:`
   there. A child graph over v1 with prefix `example:` hides v1's rows under its prefix
   and reads every other scope live. Reading both was a real defect (round-1 review):
   a parent write changed an edge under the child's derived rows, so a veto left a match
   standing and a list could hold one person twice (`TestChildOwnsItsScopes`). An heir
-  of a paused or frozen parent passes `Options{Heir: true}` and reads everything.
+  of a paused or frozen parent passes `Options{Heir: true}`, reads everything, and
+  takes its parent's prefix exactly (round 4, below).
 - **Weight 0** removes the edge (a tombstone when a parent layer holds it).
 - **Negative** means keep away: excluded from suggestions (both directions),
   clusters and matches, and it vetoes the pair.
@@ -136,6 +149,22 @@ round-1 reviewer's scratch filetests measured the per-row costs):
 avl would have saved 0.5%: the cost is the tree's nodes, not the keys, so the backend
 had to change, and only a map that takes snapshots stays on cow (`lineage.Options`).
 
+**Gas, same filetests, gno master `4c8ca19`** (`gno test -v -print-runtime-metrics`;
+the marginal column runs the scale filetest at 20 and 40 pairs, which cancels the cost
+of loading the realm's code, a share that grows with the code and not with the graph):
+
+| | 4 edges | 20 pairs | 40 pairs | marginal per edge |
+|---|--:|--:|--:|--:|
+| round 2 (`51128b7`) | 15.49M | 262.7M | 529.1M | 6.66M |
+| round 3 (`053e5df`) | 17.68M | 284.5M | 572.9M | 7.21M |
+| round 4 | **15.57M** | **263.4M** | **530.7M** | **6.68M**, 1,977 B |
+
+Round 3's +8% was `graph.ValidAddress` walking both 40-byte addresses
+(`strings.ToLower`); a plain byte loop got back only 1%, because the interpreter
+charges the loop, not the allocation. Round 4 reads one byte: bech32 refuses a
+mixed-case string, so once `IsValid` holds the first byte says the case of all of
+them (`TestValidAddress` pins the refusal this relies on).
+
 Gas bounds: a `Set` writes at most five rows (both edge rows, the other side's edge,
 two person rows), reads two edges and two person rows, and per relabel scans one
 person's edges (at most `MaxOut`) and reads `HopFanout = 16` labels. A `Propose`
@@ -172,6 +201,15 @@ Live ---------------> Paused     Live -----------> Frozen (forever)
   a chain over several bounded transactions.
 - **Values are strings.** Values cross realms (Migrate, Snapshot), and a cross-realm
   pointer is a mutation handle (gno borrow rules); an immutable string is not.
+- **Reparent** (round 4): a FOLLOW map may swap its parent for a successor, with the
+  depth bound checked again. The map cannot know whether the new parent holds the same
+  data, so the rule lives a layer up: `graph.Reparent` takes only a View for which
+  `HeirOf(current parent)` holds, i.e. a graph built with `Options{Heir: true}`
+  directly over the very layer the child follows (an interface comparison of the
+  layer value, so a copy, a pin or a lookalike is refused).
+- **A FOLLOW tombstone hides a later parent re-add** (round 4, documented on `Delete`
+  and pinned by `TestFollowTombstoneHidesParentReAdd`): the child said "not this key"
+  and a newer parent write does not overrule it, just as a child value keeps winning.
 - **Depth bound**: `MaxDepth = 8` layers, checked at attach time. A miss reads through
   every layer, so it is the worst-case read multiplier.
 - **Reader is minimal**: `Get`, `Has`, `Iterate`, `ReverseIterate` over `[start, end)`.
@@ -221,9 +259,33 @@ maps.
 | path | parent | child's power over it | data moves | tested in |
 |---|---|---|---|---|
 | **Extend** (requirement 4) | v1 live, keeps receiving writes | none: v1 accepts base writes from the ONE realm its owner registered, attributed to the signer | never | `gen2/filetests/z_extend_filetest.gno` |
-| **Paused + heir** | v1 paused, names an heir | Migrate, nothing else | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno` |
+| **Paused + heir** | v1 paused, names an heir | Migrate, and register its own reader (`SetHeirReader`) | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno`, `TestHeirReader` |
 | **Frozen + many heirs** | v1 frozen | none | never | `gen1/filetests/z_frozen*.gno` |
 | Follow | v1 live | none | never | `gen1/filetests/z_follow_vs_snapshot_filetest.gno`, `examples/scoped` tests |
+| Follow, then Reparent | v1 paused, heir registered | none: the follower moves itself, to that heir only | never (the heir took them) | `examples/scoped/filetests/z_reparent_filetest.gno`, `graph.TestReparent` |
+| v2 when v1 retires | v1 paused or frozen | none | v2's own rows, to v2's heir | `gen2/filetests/z_gen1_retires_filetest.gno`, `gen2.TestOwnLifecycle` |
+
+### Paused v1: who moves, and how
+
+1. The owner pauses v1 naming the heir realm. v1 refuses every write; the heir
+   migrates rows in bounded batches into a graph built with `Options{Heir: true}` over
+   `gen1.Reader()`, which reads the same answers before, during and after.
+2. The heir registers that graph's View in v1 (`SetHeirReader`): only the named heir,
+   only while paused, and only a View for which `HeirOf(gen1.Reader())` holds. From then
+   on v1 refuses `Resume` (followers may have moved; resuming would split them).
+3. Followers move with `graph.Reparent(gen1.HeirReader())`. examples/scoped exposes it
+   as a permissionless `Reparent()`: the target is not a parameter, it is what v1's own
+   heir registered, and `graph.Reparent` checks the heir relation again.
+4. v2 reads edges from `gen1.HeirReader()` once registered, with no call at all, so its
+   tags (keyed and stamped like the edges, which migrate unchanged) keep showing. Its
+   base writes are refused while v1 is not live, with the heir's path in the message;
+   profiles, its own rows, stay writable. v2 has the same exit for its own rows: owner
+   `Pause(heir)`, `Resume`, `Freeze`, heir-only `Migrate`.
+
+**The heir realm must be public**, measured: v1 stores a reference to the heir's
+graph, and gno refuses to persist an object of a private realm from another realm
+("cannot persist object from the private realm"). A private follower is fine: it only
+holds a reference to the heir's objects.
 
 ### Extend, and why OriginCaller is acceptable there and nowhere else
 
@@ -287,6 +349,33 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
    chain's own paths move to the signer's namespace, shared deps resolve from their
    gnomod.toml `[[deployment]]` record, max-deposit is 0.85 x 100 ugnot per source byte
    plus 1 GNOT, a call gets 30,000,000 gas, and any chain id but onyx-1 is refused.
+   Round 4: every path and function name in deploy.sh is single-quoted, a `-call`
+   function must be an exported identifier, and `-out` is replaced only when it holds
+   the `.onyxbundle` marker this tool wrote (a deploy.sh alone is not proof).
+
+### Round 4
+
+8. **`rich.Reader`, not `rich.Rich`**: the package name already says rich, and
+   `rich.Reader` reads as what it is, a Reader with more.
+9. **`Unmatch{A, B}` everywhere a match dissolves**, `Change.Unmatched` included, not
+   only `Outcome`: one shape for the one event (`Unmatched{a,b}`), so a realm emits both
+   with the same loop.
+10. **The Reparent rule is "the heir the parent registered"**, enforced twice: v1
+    accepts a reader only from its named heir's own frame and only if `HeirOf` holds,
+    and `graph.Reparent` checks `HeirOf` against the child's own parent again. Because
+    the target comes from v1 and is verified, examples/scoped's `Reparent()` takes no
+    argument and needs no owner.
+11. **v2 follows the heir by reading, not by state**: `base()` returns
+    `gen1.HeirReader()` when set. Nothing to call, nothing to get wrong, nothing stored.
+12. **examples/scoped is public now.** It was private so it could be redeployed over
+    the heir; Reparent removed that reason, a redeploy would wipe its users' `example:`
+    edges, and the end-to-end Reparent filetest has to import it next to a public heir.
+13. **Page sections are separate functions**, so v2 puts its profile under the header
+    and its tagged Declared table in place of the plain one, instead of appending a
+    second page below the first.
+14. **Not renamed: `gen1/filetests/z_stranger_free_filetest.gno`** (round-3 item 12,
+    it tests that a stranger cannot `Migrate`). This round's sandbox refuses `git mv`,
+    `mv` and `git rm` without approval; the rename is one command for the next round.
 
 ## Limits, said plainly
 
@@ -303,13 +392,28 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
   its rows are partly gone (`i/` before `o/` before `u/`), so v1's answers are
   inconsistent until it is empty: that is what retiring means. Consumers move to the
   heir, which reads the same answers before and after (tested).
-- An heir built with `Options{Heir: true}` may take over only scopes under its
-  parent's own prefix, and `Absorb` keeps only rows under the heir's prefix (anything
-  else it could never write or free).
-- A child's parent is fixed at construction. If v1 is paused and migrated, a child
-  that follows it loses the global rows; examples/scoped is private, so it moves by
-  redeploying over the heir. A `Reparent` was proposed (round 3) and not built.
+- An heir built with `Options{Heir: true}` takes its parent's prefix exactly
+  (round 4). Round 3 accepted a narrower one: `NewChild("x:", v1, {Heir: true})`, then
+  v1's `Migrate` deleted every row and `Absorb` kept only `x:`, and the rest was gone.
+  Now `NewChild` refuses it, and `Absorb` refuses a whole batch holding any row
+  outside its prefix, so the realm's panic reverts the `Migrate` that handed it over
+  (`TestHeirTakesItsParentsPrefixExactly`).
+- A child that follows a paused v1 loses the global rows as they migrate, until it
+  reparents onto the heir; it can only do so once the heir has registered its reader.
+  A child of a frozen v1 never needs to move.
 - Addresses are lowercase bech32 only (`graph.ValidAddress`): bech32 also accepts the
   all-uppercase spelling, which would have been a second identity.
-- Tags carry the height and weight of the edge they were written for; a removal and a
-  re-declaration of the very same weight in one block would keep them (accepted).
+- **Tags, the accepted behaviour.** A tag row carries the height and weight of the edge
+  it was written for, and is shown only while the edge still has both. An edge removed
+  or rewritten through v1 directly therefore drops its tags from every read, and a
+  re-declaration does not pick them back up, except in one case: removed and declared
+  again with the very same weight in the very same block, which is indistinguishable
+  from the original and keeps them. Accepted: it needs the same person to restore the
+  same edge inside one block. The orphaned tag row itself stays in v2's storage until
+  its author writes that edge through v2 again or v2 migrates it; reads never walk it
+  (`OutTagged` reads `Out`, then one tag row per edge returned, round 4:
+  `TestOutTaggedIgnoresStaleTagRows`).
+- The address page is `p/moul/affinity/page`, a pure library (round 4), so gen2 and
+  examples/scoped no longer import v1 to render, and a layout fix is a new version of
+  `page`. A realm still renders with the version it was published with: v1's own page
+  changes only with a successor or a redeploy of a private realm.

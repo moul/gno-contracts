@@ -54,7 +54,8 @@ func must(err error) {
 func Set(cur realm, to address, weight int) {
 	// audit current_guard: safe, cur is this crossing function's own parameter,
 	// which the runtime makes current on entry (gno AGENTS.md, interrealm).
-	must(g.Set("", cur.Previous().Address(), to, weight, runtime.ChainHeight()))
+	_, err := g.Set("", cur.Previous().Address(), to, weight, runtime.ChainHeight())
+	must(err)
 }
 
 // Close ends the current round: its standings are pinned as they are now.

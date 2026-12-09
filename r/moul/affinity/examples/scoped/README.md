@@ -13,5 +13,7 @@ g.Mutual("", a, b)                                        // generation 1's, liv
 ```
 
 If generation 1 is paused and migrated to an heir, the global rows leave with the
-migration. A graph's parent is fixed when it is built, so this realm, being private,
-moves by being redeployed over the heir (its own `example:` rows start over).
+migration. Once the heir registers its reader in generation 1 (`gen1.SetHeirReader`),
+anybody may call `Reparent`: this graph then reads through the heir, its own `example:`
+rows untouched, without a redeploy. Only the heir generation 1 registered is accepted,
+and `graph.Reparent` checks again that it was built directly over generation 1.

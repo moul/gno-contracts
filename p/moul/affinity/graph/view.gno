@@ -16,8 +16,24 @@ import (
 // realm can hand it to anybody.
 type View struct {
 	kv     lineage.Reader
-	pinned bool   // read off a snapshot: a child attaches as Pinned
-	prefix string // the scopes the graph behind it writes, which an heir may take over
+	pinned bool           // read off a snapshot: a child attaches as Pinned
+	prefix string         // the scopes the graph behind it writes, which an heir may take over
+	over   lineage.Reader // for an heir's View, the parent it was built over
+}
+
+// HeirOf reports whether v is the live View of a graph built with
+// Options.Heir directly over parent: the one successor a FOLLOW child of
+// parent may move to (Graph.Reparent), and what a paused realm checks before
+// it registers a View as its heir's. It compares the very layer the heir
+// reads through, so an heir over a copy, a snapshot or another graph with
+// the same rows is not one.
+func (v View) HeirOf(parent View) bool { return v.heirOf(parent.kv) }
+
+func (v View) heirOf(parent lineage.Reader) bool {
+	if v.kv == nil || v.pinned || v.over == nil || parent == nil {
+		return false
+	}
+	return v.over == parent
 }
 
 func (v View) edge(scope string, from, to address) (edgeVal, bool) {
@@ -206,9 +222,14 @@ func (v View) Cluster(scope string, a address) address {
 	return a
 }
 
-// Matches is a's match list, strongest first.
-func (v View) Matches(scope string, a address) []affinity.Match {
-	return v.person(scope, a).list
+// Matches is a's match list, strongest first, at most limit (MatchSlots,
+// the whole list, when 0 or more).
+func (v View) Matches(scope string, a address, limit int) []affinity.Match {
+	list := v.person(scope, a).list
+	if limit > 0 && len(list) > limit {
+		list = list[:limit]
+	}
+	return list
 }
 
 func clampLimit(limit int) int {

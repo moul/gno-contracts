@@ -2,10 +2,10 @@ package graph
 
 import (
 	"errors"
-	"sort"
 	"strconv"
 	"strings"
 
+	"gno.land/p/moul/affinity/rich/v0"
 	"gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/lineage/v0"
 )
@@ -100,12 +100,12 @@ func EncodeProfile(interests, bio string) (string, error) {
 	return strings.Join(words, ",") + "\n" + bio, nil
 }
 
-func decodeProfile(raw string) affinity.Profile {
+func decodeProfile(raw string) rich.Profile {
 	i := strings.Index(raw, "\n")
 	if i < 0 {
-		return affinity.Profile{}
+		return rich.Profile{}
 	}
-	var p affinity.Profile
+	var p rich.Profile
 	if raw[:i] != "" {
 		p.Interests = strings.Split(raw[:i], ",")
 	}
@@ -113,7 +113,7 @@ func decodeProfile(raw string) affinity.Profile {
 	return p
 }
 
-// Rich is a base graph View joined with an extension map: affinity.Rich.
+// Rich is a base graph View joined with an extension map: a rich.Reader.
 // The base is read live, so every write the base receives, through whatever
 // path, is visible here at once.
 type Rich struct {
@@ -141,10 +141,10 @@ func (r Rich) Tags(scope string, from, to address) []string {
 }
 
 // Profile is a's self-description.
-func (r Rich) Profile(a address) (affinity.Profile, bool) {
+func (r Rich) Profile(a address) (rich.Profile, bool) {
 	raw, ok := r.ext.Get(ProfileKey(a))
 	if !ok {
-		return affinity.Profile{}, false
+		return rich.Profile{}, false
 	}
 	return decodeProfile(raw), true
 }
@@ -155,43 +155,26 @@ type TaggedEdge struct {
 	Tags []string
 }
 
-// OutTagged is from's edges with their tags, in Out's order (strongest
-// first), at most limit (MaxList when 0 or more), so the two never list
-// different people. It walks the base and the extension as one with
-// lineage.Join, so a tag whose edge is gone or was rewritten through the
-// base directly is skipped rather than shown dangling.
+// OutTagged is from's edges with their tags, exactly Out's list (strongest
+// first, at most limit, MaxList when 0 or more), so the two never show
+// different people.
+//
+// Bounded by the base alone: it reads Out (at most MaxOut rows), then one
+// extension row per edge it returns. It never walks the extension, so tag
+// rows left behind by edges removed through the base directly (stale rows,
+// which nothing bounds) cost nothing here; a tag whose edge was rewritten
+// through the base is skipped by its height and weight.
 func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
-	limit = clampLimit(limit)
-	var out []TaggedEdge
-	start, end := prefixRange(outPrefix(scope, from))
-	lineage.Join(r.View.kv, r.ext).Iterate(start, end, func(k string, p lineage.Pair) bool {
-		if !p.HasBase {
-			return false
-		}
-		e := decodeEdge(p.Base)
-		te := TaggedEdge{Edge: affinity.Edge{From: from, To: lastSegment(k), Weight: e.w, Height: e.h, Scope: scope}}
-		if p.HasExt {
-			te.Tags = tagsFor(p.Ext, e)
+	edges := r.View.Out(scope, from, limit)
+	out := make([]TaggedEdge, 0, len(edges))
+	for _, e := range edges {
+		te := TaggedEdge{Edge: e}
+		if raw, ok := r.ext.Get(edgeKey(scope, from, e.To)); ok {
+			te.Tags = tagsFor(raw, edgeVal{w: e.Weight, h: e.Height})
 		}
 		out = append(out, te)
-		return len(out) >= MaxOut
-	})
-	sort.Sort(byTaggedWeight(out))
-	if len(out) > limit {
-		out = out[:limit]
 	}
 	return out
 }
 
-type byTaggedWeight []TaggedEdge
-
-func (s byTaggedWeight) Len() int      { return len(s) }
-func (s byTaggedWeight) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s byTaggedWeight) Less(i, j int) bool {
-	if s[i].Weight != s[j].Weight {
-		return s[i].Weight > s[j].Weight
-	}
-	return s[i].To < s[j].To
-}
-
-var _ affinity.Rich = Rich{}
+var _ rich.Reader = Rich{}

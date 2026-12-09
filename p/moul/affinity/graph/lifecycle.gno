@@ -2,6 +2,7 @@ package graph
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	"gno.land/p/moul/lineage/v0"
@@ -43,15 +44,20 @@ func (g *Graph) Absorb(entries []lineage.Entry) (int, error) {
 	if g.owns {
 		return 0, errors.New("graph: this child owns its scopes and hides its parent's rows there; an heir that absorbs is built with Options.Heir")
 	}
-	// Rows outside the prefix are left behind: this graph could never write
-	// or remove them, so their deposit would be stuck here for good.
-	kept := make([]lineage.Entry, 0, len(entries))
+	// A row outside the prefix is an error, not a skip: the parent already
+	// deleted it, so dropping it here would lose it, and keeping it would
+	// strand its deposit in a graph that can never write or remove it. The
+	// panic the realm turns this into reverts the Migrate that handed it
+	// over. NewChild makes it unreachable (an heir takes its parent's prefix
+	// exactly, and a graph only ever stores rows under its own); this is the
+	// second lock.
 	for _, e := range entries {
-		if s, ok := scopeOf(e.Key); ok && strings.HasPrefix(s, g.prefix) {
-			kept = append(kept, e)
+		if s, ok := scopeOf(e.Key); !ok || !strings.HasPrefix(s, g.prefix) {
+			return 0, errors.New("graph: " + strconv.Quote(e.Key) + " is outside this graph's prefix " +
+				strconv.Quote(g.prefix) + "; refusing the whole batch so the migration reverts")
 		}
 	}
-	return g.kv.Absorb(kept)
+	return g.kv.Absorb(entries)
 }
 
 // Snapshot pins the graph and returns the pin's id. Needs Options.Snapshots.

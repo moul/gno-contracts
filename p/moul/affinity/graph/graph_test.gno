@@ -37,11 +37,22 @@ func must(t *testing.T, err error) {
 	}
 }
 
+// set is Set for a test that only cares that it worked.
+func set(t *testing.T, g *Graph, scope string, from, to address, w int, h int64) Change {
+	t.Helper()
+	ch, err := g.Set(scope, from, to, w, h)
+	must(t, err)
+	return ch
+}
+
+// errOf keeps the error of a Set.
+func errOf(_ Change, err error) error { return err }
+
 // both sets a mutual pair in one line.
 func both(t *testing.T, g *Graph, scope string, a, b address, ab, ba int) {
 	t.Helper()
-	must(t, g.Set(scope, a, b, ab, 1))
-	must(t, g.Set(scope, b, a, ba, 1))
+	set(t, g, scope, a, b, ab, 1)
+	set(t, g, scope, b, a, ba, 1)
 }
 
 func TestSetValidation(t *testing.T) {
@@ -64,7 +75,7 @@ func TestSetValidation(t *testing.T) {
 		{"invalid address", "example:", alice, address("nope"), 50, false},
 	}
 	for _, c := range cases {
-		err := g.Set(c.scope, c.from, c.to, c.weight, 1)
+		_, err := g.Set(c.scope, c.from, c.to, c.weight, 1)
 		if (err == nil) != c.ok {
 			t.Errorf("%s: err = %v, want ok=%v", c.name, err, c.ok)
 		}
@@ -73,22 +84,22 @@ func TestSetValidation(t *testing.T) {
 
 func TestMutualAndVeto(t *testing.T) {
 	g := newRoot(t)
-	must(t, g.Set("", alice, bob, 80, 10))
+	set(t, g, "", alice, bob, 80, 10)
 	if g.Mutual("", alice, bob) != 0 {
 		t.Errorf("a one-sided edge is worth nothing")
 	}
-	must(t, g.Set("", bob, alice, 30, 11))
+	set(t, g, "", bob, alice, 30, 11)
 	if got := g.Mutual("", alice, bob); got != 30 {
 		t.Errorf("Mutual = %d, want min(80,30)=30", got)
 	}
 	if m := g.Mutuals("", alice, 0); len(m) != 1 || m[0].Addr != bob || m[0].Score != 30 {
 		t.Errorf("the mutual index must follow the edges, got %v", m)
 	}
-	must(t, g.Set("", bob, alice, -5, 12))
+	set(t, g, "", bob, alice, -5, 12)
 	if g.Mutual("", alice, bob) != 0 || len(g.Mutuals("", alice, 0)) != 0 {
 		t.Errorf("a negative weight vetoes the pair")
 	}
-	must(t, g.Set("", bob, alice, 0, 13))
+	set(t, g, "", bob, alice, 0, 13)
 	if _, ok := g.Edge("", bob, alice); ok {
 		t.Errorf("weight 0 removes the edge")
 	}
@@ -99,10 +110,10 @@ func TestMutualAndVeto(t *testing.T) {
 
 func TestOutAndIn(t *testing.T) {
 	g := newRoot(t)
-	must(t, g.Set("", alice, bob, 10, 1))
-	must(t, g.Set("", alice, carol, 90, 1))
-	must(t, g.Set("", alice, dave, -20, 1))
-	must(t, g.Set("", alice, erin, 90, 1))
+	set(t, g, "", alice, bob, 10, 1)
+	set(t, g, "", alice, carol, 90, 1)
+	set(t, g, "", alice, dave, -20, 1)
+	set(t, g, "", alice, erin, 90, 1)
 	var got []string
 	for _, e := range g.Out("", alice, 0) {
 		got = append(got, strconv.Itoa(e.Weight))
@@ -113,13 +124,13 @@ func TestOutAndIn(t *testing.T) {
 	if out := g.Out("", alice, 2); len(out) != 2 {
 		t.Errorf("Out limit, got %d", len(out))
 	}
-	must(t, g.Set("", bob, carol, 5, 1))
+	set(t, g, "", bob, carol, 5, 1)
 	if in := g.In("", carol, "", 0); len(in) != 2 {
 		t.Errorf("In(carol) = %v", in)
 	}
 	// Paging: every in-edge is reachable past MaxList, one page at a time.
 	for i := 0; i < MaxList+5; i++ {
-		must(t, g.Set("", who(i), erin, 1+i%90, 1))
+		set(t, g, "", who(i), erin, 1+i%90, 1)
 	}
 	seen, after := 0, address("")
 	for {
@@ -140,6 +151,25 @@ func TestOutAndIn(t *testing.T) {
 	}
 }
 
+func TestValidAddress(t *testing.T) {
+	lower := alice.String()
+	cases := []struct {
+		a  address
+		ok bool
+	}{
+		{alice, true},
+		{address(strings.ToUpper(lower)), false}, // the same key, a second spelling
+		{address(lower[:10] + "Q" + lower[11:]), false},
+		{address(lower[:len(lower)-1]), false},
+		{"", false},
+	}
+	for _, c := range cases {
+		if ValidAddress(c.a) != c.ok {
+			t.Errorf("ValidAddress(%q) = %v", c.a, !c.ok)
+		}
+	}
+}
+
 func TestPrefixEndsWithColon(t *testing.T) {
 	if _, err := NewRoot("dao", Options{}); err == nil {
 		t.Errorf(`prefix "dao" would also own "daoist", and must be refused`)
@@ -153,13 +183,12 @@ func TestPrefixEndsWithColon(t *testing.T) {
 	}
 }
 
-// Write reports what a realm needs to emit: a dissolved match, moved labels.
-func TestWriteReportsChanges(t *testing.T) {
+// Set reports what a realm needs to emit: a dissolved match, moved labels.
+func TestSetReportsChanges(t *testing.T) {
 	g := newRoot(t)
-	must(t, g.Set("", alice, bob, 60, 1))
-	ch, err := g.Write("", bob, alice, 60, 1)
-	must(t, err)
-	if ch.Unmatched || len(ch.Relabeled) == 0 {
+	set(t, g, "", alice, bob, 60, 1)
+	ch := set(t, g, "", bob, alice, 60, 1)
+	if len(ch.Unmatched) != 0 || len(ch.Relabeled) == 0 {
 		t.Errorf("a new mutual tie relabels somebody and dissolves nothing: %v", ch)
 	}
 	out, err := g.Propose("", alice, bob, 1)
@@ -167,22 +196,24 @@ func TestWriteReportsChanges(t *testing.T) {
 	if out.Score != 60 {
 		t.Errorf("Outcome.Score = %d", out.Score)
 	}
-	ch, err = g.Write("", alice, bob, -10, 2)
-	must(t, err)
-	if !ch.Unmatched {
-		t.Errorf("a veto dissolves the match, and Write must say so")
+	ch = set(t, g, "", alice, bob, -10, 2)
+	if len(ch.Unmatched) != 1 || ch.Unmatched[0] != (Unmatch{A: alice, B: bob}) {
+		t.Errorf("a veto dissolves the match, and Set must say which: %v", ch.Unmatched)
+	}
+	if ch := set(t, g, "", carol, dave, 0, 3); ch.Changed {
+		t.Errorf("removing an edge that never existed changes nothing")
 	}
 }
 
 func TestOutDegreeCap(t *testing.T) {
 	g := newRoot(t)
 	for i := 0; i < MaxOut; i++ {
-		must(t, g.Set("", alice, who(i), 1, 1))
+		set(t, g, "", alice, who(i), 1, 1)
 	}
-	if g.Set("", alice, who(MaxOut), 1, 1) == nil {
+	if errOf(g.Set("", alice, who(MaxOut), 1, 1)) == nil {
 		t.Errorf("edge %d must be refused", MaxOut+1)
 	}
-	if err := g.Set("", alice, who(0), 50, 2); err != nil {
+	if err := errOf(g.Set("", alice, who(0), 50, 2)); err != nil {
 		t.Errorf("updating an existing edge at the cap must work: %s", err.Error())
 	}
 }
@@ -195,8 +226,8 @@ func TestSuggest(t *testing.T) {
 	both(t, g, "", bob, erin, 70, 70)
 	both(t, g, "", alice, frank, 100, 100)
 	both(t, g, "", frank, carol, 60, 60)
-	must(t, g.Set("", alice, dave, 10, 1))  // alice already knows dave
-	must(t, g.Set("", erin, alice, -10, 1)) // erin keeps alice away
+	set(t, g, "", alice, dave, 10, 1)  // alice already knows dave
+	set(t, g, "", erin, alice, -10, 1) // erin keeps alice away
 
 	got := g.Suggest("", alice, 10)
 	// carol: via bob 80*50/100=40, via frank 100*60/100=60 -> 100, two paths
@@ -207,11 +238,11 @@ func TestSuggest(t *testing.T) {
 		t.Errorf("n=0 means the cap, as every other limit does")
 	}
 	// A one-sided crush never surfaces anybody.
-	must(t, g.Set("", carol, alice, 0, 1))
+	set(t, g, "", carol, alice, 0, 1)
 	g2 := newRoot(t)
-	must(t, g2.Set("", alice, bob, 100, 1))
-	must(t, g2.Set("", bob, carol, 100, 1))
-	must(t, g2.Set("", carol, bob, 100, 1))
+	set(t, g2, "", alice, bob, 100, 1)
+	set(t, g2, "", bob, carol, 100, 1)
+	set(t, g2, "", carol, bob, 100, 1)
 	if len(g2.Suggest("", alice, 5)) != 0 {
 		t.Errorf("without reciprocity there is no discovery")
 	}
@@ -244,8 +275,8 @@ func TestClusters(t *testing.T) {
 		t.Errorf("unconnected groups must not share a label")
 	}
 	// Vetoing every tie makes you your own cluster again.
-	must(t, g.Set("", alice, bob, -1, 2))
-	must(t, g.Set("", alice, carol, -1, 2))
+	set(t, g, "", alice, bob, -1, 2)
+	set(t, g, "", alice, carol, -1, 2)
 	if g.Cluster("", alice) != alice {
 		t.Errorf("no mutual tie, no cluster: got %s", g.Cluster("", alice))
 	}
@@ -263,7 +294,7 @@ func TestMatching(t *testing.T) {
 	if _, err := g.Propose("", bob, alice, 1); err == nil {
 		t.Errorf("a pair matches once")
 	}
-	if m := g.Matches("", bob); len(m) != 1 || m[0].Addr != alice || m[0].Score != 60 {
+	if m := g.Matches("", bob, 0); len(m) != 1 || m[0].Addr != alice || m[0].Score != 60 {
 		t.Errorf("Matches(bob) = %v", m)
 	}
 
@@ -274,7 +305,7 @@ func TestMatching(t *testing.T) {
 			t.Fatalf("filling slot %d: %s", i, err.Error())
 		}
 	}
-	if len(g.Matches("", bob)) != MatchSlots {
+	if len(g.Matches("", bob, 0)) != MatchSlots {
 		t.Fatalf("bob should be full")
 	}
 	// A weaker proposal is refused and changes nothing.
@@ -288,29 +319,32 @@ func TestMatching(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	if len(out.Bumped) != 1 || out.Bumped[0] != who(0) {
-		t.Errorf("Bumped = %v, want person 0", out.Bumped)
+	if len(out.Bumped) != 1 || out.Bumped[0] != (Unmatch{A: who(0), B: bob}) {
+		t.Errorf("Bumped = %v, want person 0 losing bob", out.Bumped)
 	}
-	if len(g.Matches("", who(0))) != 0 {
+	if m := g.Matches("", bob, 3); len(m) != 3 || m[0].Addr != dave {
+		t.Errorf("Matches with a limit keeps the strongest: %v", m)
+	}
+	if len(g.Matches("", who(0), 0)) != 0 {
 		t.Errorf("the bumped side is unlinked too")
 	}
-	if m := g.Matches("", bob); m[0].Addr != dave || len(m) != MatchSlots {
+	if m := g.Matches("", bob, 0); m[0].Addr != dave || len(m) != MatchSlots {
 		t.Errorf("strongest first, still k slots: %v", m)
 	}
 
 	// A veto dissolves the match at both ends.
-	must(t, g.Set("", alice, bob, -50, 2))
-	if indexOf(g.Matches("", bob), alice) >= 0 || len(g.Matches("", alice)) != 0 {
+	set(t, g, "", alice, bob, -50, 2)
+	if indexOf(g.Matches("", bob, 0), alice) >= 0 || len(g.Matches("", alice, 0)) != 0 {
 		t.Errorf("a vetoed pair must be unmatched")
 	}
 	// A rescore keeps the match and updates both ends.
-	must(t, g.Set("", dave, bob, 70, 3))
-	if m := g.Matches("", dave); len(m) != 1 || m[0].Score != 70 {
+	set(t, g, "", dave, bob, 70, 3)
+	if m := g.Matches("", dave, 0); len(m) != 1 || m[0].Score != 70 {
 		t.Errorf("rescored match = %v", m)
 	}
 	// Unmatch, from either side.
 	must(t, g.Unmatch("", bob, dave))
-	if len(g.Matches("", dave)) != 0 {
+	if len(g.Matches("", dave, 0)) != 0 {
 		t.Errorf("Unmatch must reach both ends")
 	}
 	if g.Unmatch("", bob, dave) == nil {
@@ -374,7 +408,7 @@ func TestChildGraph(t *testing.T) {
 	if child.Mutual("", alice, bob) != 80 {
 		t.Errorf("the child inherits the parent's edges at once")
 	}
-	if child.Set("", alice, carol, 50, 1) == nil {
+	if errOf(child.Set("", alice, carol, 50, 1)) == nil {
 		t.Errorf("the child cannot write the parent's scope")
 	}
 	both(t, child, "example:", alice, carol, 70, 70)
@@ -408,16 +442,16 @@ func TestChildOwnsItsScopes(t *testing.T) {
 	must(t, err)
 
 	// A veto written in the parent must not leave a match standing in the child.
-	must(t, parent.Set("example:", bob, alice, 50, 1))
-	must(t, child.Set("example:", alice, bob, 50, 1))
+	set(t, parent, "example:", bob, alice, 50, 1)
+	set(t, child, "example:", alice, bob, 50, 1)
 	if child.Mutual("example:", alice, bob) != 0 {
 		t.Errorf("the parent's edge in the child's scope must be invisible to the child")
 	}
-	must(t, child.Set("example:", bob, alice, 50, 1))
+	set(t, child, "example:", bob, alice, 50, 1)
 	_, err = child.Propose("example:", alice, bob, 1)
 	must(t, err)
-	must(t, parent.Set("example:", bob, alice, -100, 2))
-	if child.Mutual("example:", alice, bob) != 50 || len(child.Matches("example:", alice)) != 1 {
+	set(t, parent, "example:", bob, alice, -100, 2)
+	if child.Mutual("example:", alice, bob) != 50 || len(child.Matches("example:", alice, 0)) != 1 {
 		t.Errorf("the child's match stands on the child's own edges")
 	}
 
@@ -428,14 +462,14 @@ func TestChildOwnsItsScopes(t *testing.T) {
 	both(t, child, "example:", carol, erin, 70, 70)
 	_, err = child.Propose("example:", carol, erin, 1)
 	must(t, err)
-	if m := child.Matches("example:", carol); len(m) != 1 || m[0].Addr != erin {
+	if m := child.Matches("example:", carol, 0); len(m) != 1 || m[0].Addr != erin {
 		t.Errorf("child's carol holds only the child's match, got %v", m)
 	}
 	must(t, parent.Unmatch("example:", dave, carol))
 	both(t, child, "example:", dave, carol, 40, 40)
 	_, err = child.Propose("example:", dave, carol, 1)
 	must(t, err)
-	if m := child.Matches("example:", carol); len(m) != 2 || indexOf(m, dave) < 0 || indexOf(m, erin) < 0 {
+	if m := child.Matches("example:", carol, 0); len(m) != 2 || indexOf(m, dave) < 0 || indexOf(m, erin) < 0 {
 		t.Errorf("no duplicate, no ghost: %v", m)
 	}
 	// Scopes outside the prefix still read through, live.
@@ -454,7 +488,7 @@ func TestSuccessorInherits(t *testing.T) {
 	must(t, parent.Pause("gno.land/r/heir"))
 	heir, err := NewChild("", parent.View(), Options{Heir: true})
 	must(t, err)
-	if heir.Mutual("", alice, bob) != 80 || len(heir.Matches("", bob)) != 1 {
+	if heir.Mutual("", alice, bob) != 80 || len(heir.Matches("", bob, 0)) != 1 {
 		t.Errorf("a successor inherits rows and derived rows alike")
 	}
 	both(t, heir, "", alice, carol, 60, 60)
@@ -471,7 +505,7 @@ func TestHeirsTakeOnlyWhatTheirParentOwned(t *testing.T) {
 	c, err := NewChild("x:", p.View(), Options{})
 	must(t, err)
 	both(t, p, "x:", alice, bob, 80, 80)
-	must(t, c.Set("x:", alice, carol, 50, 1))
+	set(t, c, "x:", alice, carol, 50, 1)
 	must(t, p.Pause("gno.land/r/heir"))
 	rows, err := p.Migrate("gno.land/r/heir", MaxOut)
 	must(t, err)
@@ -491,6 +525,142 @@ func TestHeirsTakeOnlyWhatTheirParentOwned(t *testing.T) {
 	}
 }
 
+// Round-3 review, blocker: an heir with a narrower prefix than its parent was
+// accepted, the parent's Migrate deleted every row, and Absorb kept only the
+// heir's prefix, so the rest was gone. Two locks now: NewChild refuses the
+// heir, and Absorb errors on any row outside its prefix, so the realm's
+// panic reverts the Migrate that handed it over.
+func TestHeirTakesItsParentsPrefixExactly(t *testing.T) {
+	root := newRoot(t) // prefix ""
+	both(t, root, "", alice, bob, 80, 80)
+	both(t, root, "x:", alice, bob, 50, 50)
+	if _, err := NewChild("x:", root.View(), Options{Heir: true}); err == nil {
+		t.Errorf("an heir narrower than its parent must be refused: Migrate would hand it rows it drops")
+	}
+	x, err := NewRoot("x:", Options{})
+	must(t, err)
+	if _, err := NewChild("x:sub:", x.View(), Options{Heir: true}); err == nil {
+		t.Errorf("x:sub: is narrower than x:, refused too")
+	}
+	heir, err := NewChild("x:", x.View(), Options{Heir: true})
+	must(t, err)
+	cases := []struct {
+		name string
+		key  string
+	}{
+		{"global row", "o//" + alice.String() + "/" + bob.String()},
+		{"other scope", "u/y:/" + alice.String()},
+		{"no scope at all", "junk"},
+	}
+	for _, c := range cases {
+		batch := []lineage.Entry{
+			{Key: "o/x:/" + alice.String() + "/" + bob.String(), Value: "1:1"},
+			{Key: c.key, Value: "1:1"},
+		}
+		if n, err := heir.Absorb(batch); err == nil {
+			t.Errorf("%s: Absorb must refuse the whole batch, stored %d", c.name, n)
+		}
+		if heir.LocalSize() != 0 {
+			t.Errorf("%s: a refused batch stores nothing, has %d", c.name, heir.LocalSize())
+		}
+	}
+	// The whole round trip still works for an heir with the right prefix.
+	root2 := newRoot(t)
+	both(t, root2, "", alice, bob, 80, 70)
+	must(t, root2.Pause("gno.land/r/heir"))
+	heir2, err := NewChild("", root2.View(), Options{Heir: true})
+	must(t, err)
+	for {
+		rows, err := root2.Migrate("gno.land/r/heir", 3)
+		must(t, err)
+		if len(rows) == 0 {
+			break
+		}
+		_, err = heir2.Absorb(rows)
+		must(t, err)
+	}
+	if root2.LocalSize() != 0 || heir2.Mutual("", alice, bob) != 70 {
+		t.Errorf("full migration: parent rows %d, heir mutual %d", root2.LocalSize(), heir2.Mutual("", alice, bob))
+	}
+}
+
+// A FOLLOW child moves onto its paused parent's heir and reads what it read
+// before the migration started; nothing but that heir is accepted.
+func TestReparent(t *testing.T) {
+	parent := newRoot(t)
+	both(t, parent, "", alice, bob, 80, 70)
+	both(t, parent, "", bob, carol, 60, 60)
+	both(t, parent, "example:", alice, carol, 90, 90) // hidden from the child, which owns example:
+	child, err := NewChild("example:", parent.View(), Options{})
+	must(t, err)
+	both(t, child, "example:", alice, dave, 40, 40)
+	heir, err := NewChild("", parent.View(), Options{Heir: true})
+	must(t, err)
+	if !heir.View().HeirOf(parent.View()) || child.View().HeirOf(parent.View()) {
+		t.Errorf("HeirOf: only the heir is one")
+	}
+
+	// Refused: anything that is not an heir built directly over this parent.
+	stranger := newRoot(t)
+	strangerHeir, err := NewChild("", stranger.View(), Options{Heir: true})
+	must(t, err)
+	snapRoot, err := NewRoot("", Options{Snapshots: true})
+	must(t, err)
+	pin, err := snapRoot.Pin()
+	must(t, err)
+	refused := []struct {
+		name string
+		next View
+	}{
+		{"the parent itself", parent.View()},
+		{"a non-heir child of the parent", child.View()},
+		{"an heir of another graph", strangerHeir.View()},
+		{"a pin", pin},
+		{"the zero View", View{}},
+	}
+	for _, c := range refused {
+		if child.Reparent(c.next) == nil {
+			t.Errorf("%s: Reparent must be refused", c.name)
+		}
+	}
+	if parent.Reparent(heir.View()) == nil {
+		t.Errorf("a root has no parent to replace")
+	}
+
+	// Pause, migrate part of the parent into the heir: the child, still on
+	// the parent, loses rows; reparented, it reads them again.
+	must(t, parent.Pause("gno.land/r/heir"))
+	rows, err := parent.Migrate("gno.land/r/heir", 6)
+	must(t, err)
+	_, err = heir.Absorb(rows)
+	must(t, err)
+	must(t, child.Reparent(heir.View()))
+	for {
+		rows, err := parent.Migrate("gno.land/r/heir", lineage.MaxMigrate)
+		must(t, err)
+		if len(rows) == 0 {
+			break
+		}
+		_, err = heir.Absorb(rows)
+		must(t, err)
+	}
+	if child.Mutual("", alice, bob) != 70 || child.Mutual("", bob, carol) != 60 {
+		t.Errorf("after reparent and full migration the child reads the global rows: %d %d",
+			child.Mutual("", alice, bob), child.Mutual("", bob, carol))
+	}
+	if child.Mutual("example:", alice, carol) != 0 || child.Mutual("example:", alice, dave) != 40 {
+		t.Errorf("the child still owns example: outright")
+	}
+	// The heir keeps writing; the child follows it live.
+	both(t, heir, "", alice, erin, 30, 30)
+	if child.Mutual("", alice, erin) != 30 {
+		t.Errorf("the child follows the heir live")
+	}
+	if child.Depth() != 3 {
+		t.Errorf("parent, heir, child: depth %d", child.Depth())
+	}
+}
+
 func TestSnapshotView(t *testing.T) {
 	if _, err := newRoot(t).Snapshot(); err == nil {
 		t.Errorf("a graph built without Options.Snapshots cannot snapshot")
@@ -504,7 +674,7 @@ func TestSnapshotView(t *testing.T) {
 	must(t, err)
 	pin, err := g.Pin()
 	must(t, err)
-	must(t, g.Set("", alice, bob, -1, 2))
+	set(t, g, "", alice, bob, -1, 2)
 	if snap.Mutual("", alice, bob) != 80 || pin.Mutual("", alice, bob) != 80 {
 		t.Errorf("a snapshot keeps the old graph")
 	}

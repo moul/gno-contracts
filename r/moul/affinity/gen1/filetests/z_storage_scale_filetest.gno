@@ -11,8 +11,9 @@ import (
 
 // The cost of a graph that has grown: Pairs mutual pairs in a ring, so every
 // person has two ties and a cluster label. `gno test -v` prints the storage
-// this took; DESIGN.md quotes it per pair. Measured on gno master 4c8ca19:
-// 73,147 B at 20 pairs, 152,222 B at 40, so 3,954 B per pair at the margin
+// this took; DESIGN.md quotes it per pair. Measured on gno master 4c8ca19
+// (round 4): 73,184 B and 263.4M gas at 20 pairs, 152,261 B and 530.7M gas
+// at 40, so 3,954 B and 13.4M gas per pair at the margin
 // (5 rows: two o/, two i/, one u/).
 const Pairs = 20
 

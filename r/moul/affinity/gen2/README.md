@@ -8,4 +8,11 @@ escaped when shown).
 
 Callable only straight from a wallet: generation 1 attributes forwarded writes to the
 signer, which is only guaranteed to be this realm's caller with nothing in between.
-`Reader()` is an `affinity.Rich`. Map of the chain: [`../README.md`](../README.md).
+`Reader()` is a `rich.Reader` (`p/moul/affinity/rich`).
+
+When generation 1 is paused or frozen, `Set`, `Remove`, `Propose` and `Unmatch` are
+refused with the reason and the heir to write to; profiles (this realm's own rows) stay
+writable, and reads continue, through generation 1's heir once it registered its reader.
+Its own exit mirrors generation 1's: the owner (the deployer) may `Pause(heir)`,
+`Resume`, `Freeze`; that heir may only `Migrate(n)` the tag and profile rows. Map of the
+chain: [`../README.md`](../README.md).

@@ -31,10 +31,10 @@ func main(cur realm) {
 		if err != nil {
 			panic(err.Error())
 		}
-		if err := k.Set(prefix, alice, bob, 10*(i+1), 1); err != nil {
+		if _, err := k.Set(prefix, alice, bob, 10*(i+1), 1); err != nil {
 			panic(err.Error())
 		}
-		if err := k.Set(prefix, bob, alice, 10*(i+1), 1); err != nil {
+		if _, err := k.Set(prefix, bob, alice, 10*(i+1), 1); err != nil {
 			panic(err.Error())
 		}
 		kids[i] = k

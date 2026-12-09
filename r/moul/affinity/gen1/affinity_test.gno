@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"gno.land/p/moul/affinity/graph/v0"
+	"gno.land/p/moul/affinity/page/v0"
 	"gno.land/p/nt/ownable/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
@@ -31,6 +33,7 @@ var admin = testutils.TestAddress("admin")
 func reset() {
 	g = mustGraph()
 	extension = ""
+	heirReader, hasHeir = graph.View{}, false
 	owner = ownable.NewWithAddress(admin)
 }
 
@@ -49,11 +52,11 @@ func TestSetIsAlwaysTheCaller(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Propose(cross(cur), "", bob)
-	uassert.Equal(t, 1, len(r.Matches("", bob)))
+	uassert.Equal(t, 1, len(r.Matches("", bob, 0)))
 
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Remove(cross(cur), "", alice)
-	uassert.Equal(t, 0, len(r.Matches("", alice)), "removing the edge dissolves the match")
+	uassert.Equal(t, 0, len(r.Matches("", alice, 0)), "removing the edge dissolves the match")
 }
 
 func TestOwnerPowersAreTheOwners(cur realm, t *testing.T) {
@@ -65,6 +68,41 @@ func TestOwnerPowersAreTheOwners(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	uassert.AbortsContains(t, cur, "unauthorized", func() { AllowExtension(cross(cur), extPath) })
 	uassert.Equal(t, "live", State())
+}
+
+// Only the named heir of a paused graph registers a reader, and only the
+// View of its own heir graph over this one; once it has, Resume is refused.
+func TestHeirReader(cur realm, t *testing.T) {
+	reset()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Set(cross(cur), "", bob, 80)
+	heir, err := graph.NewChild("", Reader(), graph.Options{Heir: true})
+	uassert.NoError(t, err)
+	other, _ := graph.NewRoot("", graph.Options{})
+	notHeir, _ := graph.NewChild("x:", Reader(), graph.Options{})
+
+	testing.SetRealm(testing.NewCodeRealm(testHeir))
+	uassert.AbortsContains(t, cur, "unauthorized", func() { SetHeirReader(cross(cur), heir.View()) })
+
+	testing.SetRealm(testing.NewUserRealm(Owner()))
+	Pause(cross(cur), testHeir)
+	testing.SetRealm(testing.NewCodeRealm(otherPath))
+	uassert.AbortsContains(t, cur, "unauthorized", func() { SetHeirReader(cross(cur), heir.View()) })
+	for _, v := range []graph.View{other.View(), notHeir.View(), Reader()} {
+		testing.SetRealm(testing.NewCodeRealm(testHeir))
+		uassert.AbortsContains(t, cur, "not an heir", func() { SetHeirReader(cross(cur), v) })
+	}
+	_, ok := HeirReader()
+	uassert.False(t, ok)
+
+	testing.SetRealm(testing.NewCodeRealm(testHeir))
+	SetHeirReader(cross(cur), heir.View())
+	r, ok := HeirReader()
+	uassert.True(t, ok)
+	e, _ := r.Edge("", alice, bob)
+	uassert.Equal(t, 80, e.Weight)
+	testing.SetRealm(testing.NewUserRealm(Owner()))
+	uassert.AbortsContains(t, cur, "registered its reader", func() { Resume(cross(cur)) })
 }
 
 func TestPausedHeirMigratesOnly(cur realm, t *testing.T) {
@@ -107,14 +145,14 @@ func TestPausedHeirMigratesOnly(cur realm, t *testing.T) {
 // In-edges past one page are reachable from the page itself.
 func TestInPages(cur realm, t *testing.T) {
 	reset()
-	for i := 0; i < PageRows+3; i++ {
+	for i := 0; i < page.Rows+3; i++ {
 		testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("fan" + strconv.Itoa(i))))
 		Set(cross(cur), "", alice, 10)
 	}
-	page := Render(alice.String())
-	uassert.True(t, strings.Contains(page, "?in="), "a full page links to the next")
-	i := strings.Index(page, "?in=")
-	after := page[i+4 : i+4+40]
+	pg := Render(alice.String())
+	uassert.True(t, strings.Contains(pg, "?in="), "a full page links to the next")
+	i := strings.Index(pg, "?in=")
+	after := pg[i+4 : i+4+40]
 	next := Render(alice.String() + "?in=" + after)
 	uassert.True(t, strings.Contains(next, "# Declared about"), next)
 	uassert.Equal(t, 3, strings.Count(next, "| 10 |"), next)
@@ -211,7 +249,7 @@ func ExampleRender() {
 	// ```go
 	// r := gen1.Reader() // affinity.Reader, read-only
 	// r.Suggest("", addr, 5)   // people addr may like
-	// r.Matches("", addr)      // addr's matches
+	// r.Matches("", addr, 0)   // addr's matches
 	// ```
 	// ## Build on it
 	// - **Follow**: `graph.NewChild("yours:", gen1.Reader(), graph.Options{})` reads every other scope live from here and owns yours.

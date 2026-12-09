@@ -104,27 +104,7 @@ type Reader interface {
 	// is a's own address until a has mutual ties.
 	Cluster(scope string, a address) address
 	// Matches is a's current match list, strongest first.
-	Matches(scope string, a address) []Match
-}
-
-// Profile is what a person says about themselves, in an implementation that
-// stores one. Bio is raw caller text: escape it before rendering it.
-type Profile struct {
-	Interests []string
-	Bio       string
-}
-
-// Rich is a Reader that also carries per-edge context and per-person
-// profiles. A consumer that can use them type-asserts for it and falls back
-// to the plain Reader when it is absent.
-type Rich interface {
-	Reader
-	// Tags is the context from attached to its edge to to; nil when there is
-	// none or the edge itself is gone.
-	Tags(scope string, from, to address) []string
-	// Profile is a's self-description, if a wrote one. Profiles are global
-	// on purpose: a person describes themselves once, not per scope.
-	Profile(a address) (Profile, bool)
+	Matches(scope string, a address, limit int) []Match
 }
 
 // ValidateScope accepts "" (global) and any name of at most MaxScopeLen bytes

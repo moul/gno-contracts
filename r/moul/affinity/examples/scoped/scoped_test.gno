@@ -34,11 +34,11 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Propose(cross(cur), bob)
 	uassert.Equal(t, 1, len(Matches(bob)))
-	uassert.Equal(t, 0, len(gen1.Reader().Matches(Scope, bob)))
+	uassert.Equal(t, 0, len(gen1.Reader().Matches(Scope, bob, 0)))
 
 	// Somebody writing "example:" in generation 1, which accepts any scope,
 	// reaches nothing here: this realm owns its scope outright.
-	carol := testutils.TestAddress("carol")
+	carol := carolAddr()
 	testing.SetRealm(testing.NewUserRealm(carol))
 	gen1.Set(cross(cur), Scope, alice, 100)
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -49,13 +49,24 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	Unmatch(cross(cur), bob)
 	uassert.Equal(t, 0, len(Matches(bob)))
 
-	err := g.Set("", alice, bob, 1, 1)
+	_, err := g.Set("", alice, bob, 1, 1)
 	uassert.True(t, err != nil && strings.Contains(err.Error(), "writes only scopes"), "the global scope is the parent's")
 	uassert.True(t, strings.Contains(Render(alice.String()), "## People"), "the address page renders both layers")
 	// The links the own-scope section builds land on a page, not "Not found"
 	// (round-2 review: the query string was read as part of the address).
 	uassert.True(t, strings.Contains(Render(alice.String()+"?scope="+Scope), "Our own"), "a scoped link resolves")
 }
+
+// Reparent before generation 1 has an heir reader is refused. The move
+// itself is filetests/z_reparent_filetest.gno: the heir has to be a realm of
+// its own, and a public one, since generation 1 stores a reference to its
+// graph.
+func TestReparentNeedsARegisteredHeir(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(carolAddr()))
+	uassert.AbortsContains(t, cur, "no registered heir", func() { Reparent(cross(cur)) })
+}
+
+func carolAddr() address { return testutils.TestAddress("carol") }
 
 func ExampleRender() {
 	print(Render(""))

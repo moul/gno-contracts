@@ -6,7 +6,7 @@
 // caller it verified, and hands everyone else a [View]:
 //
 //	var g, _ = graph.NewRoot("", graph.Options{})        // a canonical graph
-//	g.Set("", caller, to, 50, runtime.ChainHeight())      // for the verified caller
+//	ch, err := g.Set("", caller, to, 50, runtime.ChainHeight()) // for the verified caller
 //	func Reader() graph.View { return g.View() }          // an affinity.Reader
 //
 // Any realm can run its own graph attached to somebody else's:
@@ -61,7 +61,9 @@ type Options struct {
 	// instead of owning them outright. It is for an heir taking over a
 	// parent that can no longer write those scopes (paused or frozen): with
 	// a live parent writing them, the child's matches, labels and counts
-	// would go stale under the parent's writes.
+	// would go stale under the parent's writes. An heir takes the parent's
+	// prefix exactly: a narrower one would let a migration delete rows the
+	// heir cannot keep, a wider one would claim scopes the parent never had.
 	Heir bool
 }
 
@@ -118,12 +120,13 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 			return nil, errors.New("graph: a child owns the scopes under its prefix, and \"\" would hide its whole parent; pass a prefix, or Options.Heir for an heir")
 		}
 		src = masked{r: src, prefix: prefix}
-	} else if !strings.HasPrefix(prefix, parent.prefix) {
-		// The parent's rows outside its own prefix come from further up, from a
-		// graph that may still be live: an heir may take over only what its
-		// parent itself owned.
-		return nil, errors.New("graph: an heir of a graph that writes " + strconv.Quote(parent.prefix) +
-			" may only take over scopes under it, not " + strconv.Quote(prefix))
+	} else if prefix != parent.prefix {
+		// An heir takes over exactly what its parent owned. Narrower, a
+		// Migrate would delete rows from the parent that Absorb cannot keep;
+		// wider, it would claim scopes whose rows come from further up, from a
+		// graph that may still be live.
+		return nil, errors.New("graph: an heir takes its parent's prefix exactly: " +
+			strconv.Quote(parent.prefix) + ", not " + strconv.Quote(prefix))
 	}
 	mode := lineage.Follow
 	if parent.pinned {
@@ -137,9 +140,52 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 }
 
 // View is the read-only, live handle to give other realms.
-func (g *Graph) View() View { return View{kv: g.kv.View(), prefix: g.prefix} }
+func (g *Graph) View() View {
+	return View{kv: g.kv.View(), prefix: g.prefix, over: g.heirOver()}
+}
 
 func (g *Graph) read() View { return View{kv: g.kv, prefix: g.prefix} }
+
+// heirOver is, for an heir, the parent it was built over; nil otherwise.
+func (g *Graph) heirOver() lineage.Reader {
+	if g.owns {
+		return nil
+	}
+	return g.kv.Parent()
+}
+
+// parentReader is the parent this graph reads through, without the mask a
+// child that owns its scopes puts over it; nil for a root.
+func (g *Graph) parentReader() lineage.Reader {
+	p := g.kv.Parent()
+	if m, ok := p.(masked); ok {
+		return m.r
+	}
+	return p
+}
+
+// Reparent moves a FOLLOW child onto next, the heir of the graph it follows,
+// so it keeps reading the rows its paused parent migrates away. next must be
+// the View of a graph built with Options.Heir directly over this child's
+// current parent ([View.HeirOf]); anything else is refused, so a child can
+// never be pointed at unrelated data. The child's own rows and its own
+// scopes are untouched. Who may trigger it is the owning realm's call: the
+// rule it should apply is that next is the heir the parent itself
+// registered.
+func (g *Graph) Reparent(next View) error {
+	old := g.parentReader()
+	if old == nil {
+		return errors.New("graph: a root has no parent to replace")
+	}
+	if !next.heirOf(old) {
+		return errors.New("graph: Reparent takes only an heir built directly over this graph's parent")
+	}
+	var src lineage.Reader = next.kv
+	if g.owns {
+		src = masked{r: src, prefix: g.prefix}
+	}
+	return g.kv.Reparent(src)
+}
 
 // Prefix is the scope prefix this graph may write.
 func (g *Graph) Prefix() string { return g.prefix }
@@ -163,8 +209,8 @@ func (g *Graph) Suggest(scope string, a address, n int) []affinity.Suggestion {
 	return g.read().Suggest(scope, a, n)
 }
 func (g *Graph) Cluster(scope string, a address) address { return g.read().Cluster(scope, a) }
-func (g *Graph) Matches(scope string, a address) []affinity.Match {
-	return g.read().Matches(scope, a)
+func (g *Graph) Matches(scope string, a address, limit int) []affinity.Match {
+	return g.read().Matches(scope, a, limit)
 }
 
 func (g *Graph) checkScope(scope string) error {
@@ -181,9 +227,16 @@ func (g *Graph) checkScope(scope string) error {
 // ValidAddress is IsValid, lowercase only: bech32 accepts an all-uppercase
 // spelling of the same address, which would otherwise be a second identity
 // (a self-edge, a separate page, a separate In list).
+//
+// One byte, not a loop over all of them: bech32 refuses a mixed-case string,
+// so once IsValid holds the address is all lowercase or all uppercase, and
+// its first byte says which. It runs twice per write, and the 40-byte loops
+// (strings.ToLower in round 3, a byte loop after) cost up to 8% of a write's
+// gas in the interpreter. TestValidAddress pins the mixed-case refusal this
+// relies on.
 func ValidAddress(a address) bool {
-	s := a.String()
-	return a.IsValid() && s == strings.ToLower(s)
+	s := string(a)
+	return len(s) > 0 && (s[0] < 'A' || s[0] > 'Z') && a.IsValid()
 }
 
 func checkPair(from, to address) error {
@@ -196,35 +249,35 @@ func checkPair(from, to address) error {
 	return nil
 }
 
-// Set records from's affinity for to in scope, at block height. Weight 0
-// removes the edge (a tombstone when a parent layer holds it). The caller is
-// responsible for from being the verified caller: this package cannot see
-// who is asking.
-//
-// One Set writes at most five rows: the edge in both indexes, the other
-// side's edge (its copy of this weight), and both people's rows. It reads
-// two edges and two person rows, and for each of the two relabels scans one
-// person's edges (at most MaxOut) and reads HopFanout labels.
-func (g *Graph) Set(scope string, from, to address, weight int, height int64) error {
-	_, err := g.Write(scope, from, to, weight, height)
-	return err
-}
-
 // Change is what a write did beyond the edge itself: what a realm emits so an
 // indexer can rebuild matches and clusters from events alone.
 type Change struct {
 	// Changed reports that the edge itself changed: false for removing an
 	// edge that did not exist, which is then nothing to announce.
 	Changed bool
-	// Unmatched reports that the pair's match dissolved: its mutual affinity
-	// fell to zero (one side lowered, removed or vetoed).
-	Unmatched bool
+	// Unmatched lists the matches the write dissolved: the pair's own, when
+	// its mutual affinity fell to zero (one side lowered, removed or vetoed).
+	Unmatched []Unmatch
 	// Relabeled lists whose cluster label moved, in the order relabelled.
 	Relabeled []address
 }
 
-// Write is Set, reporting what changed besides the edge.
-func (g *Graph) Write(scope string, from, to address, weight int, height int64) (Change, error) {
+// Unmatch is one dissolved match: A lost B. The match is gone at both ends;
+// A is the side the event is about (the one displaced, for a bump).
+type Unmatch struct {
+	A, B address
+}
+
+// Set records from's affinity for to in scope, at block height, and reports
+// what changed besides the edge. Weight 0 removes the edge (a tombstone when
+// a parent layer holds it). The caller is responsible for from being the
+// verified caller: this package cannot see who is asking.
+//
+// One Set writes at most five rows: the edge in both indexes, the other
+// side's edge (its copy of this weight), and both people's rows. It reads
+// two edges and two person rows, and for each of the two relabels scans one
+// person's edges (at most MaxOut) and reads HopFanout labels.
+func (g *Graph) Set(scope string, from, to address, weight int, height int64) (Change, error) {
 	if err := g.checkScope(scope); err != nil {
 		return Change{}, err
 	}
@@ -286,7 +339,7 @@ func (g *Graph) Write(scope string, from, to address, weight int, height int64) 
 }
 
 // Remove is Set with weight 0.
-func (g *Graph) Remove(scope string, from, to address, height int64) error {
+func (g *Graph) Remove(scope string, from, to address, height int64) (Change, error) {
 	return g.Set(scope, from, to, 0, height)
 }
 

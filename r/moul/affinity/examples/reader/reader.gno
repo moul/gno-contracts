@@ -11,6 +11,7 @@ package reader
 import (
 	"strconv"
 
+	"gno.land/p/moul/affinity/graph/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
 	gen1 "gno.land/r/moul/affinity/gen1/v0"
@@ -24,7 +25,9 @@ func Render(path string) string {
 			" to this page to see who that address may like, from mutual ties two hops out.\n"
 	}
 	a := address(path)
-	if !a.IsValid() {
+	// graph.ValidAddress, not IsValid: bech32 also accepts the all-uppercase
+	// spelling, which would render a page for a second identity nobody writes.
+	if !graph.ValidAddress(a) {
 		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
 	}
 	r := gen1.Reader()

@@ -2,14 +2,15 @@
 // nothing else: not on the graph package, not on any realm. It takes any
 // affinity.Reader and forms teams from clusters and mutual ties.
 //
-// Hand it the first generation's Reader, the second generation's (an
-// affinity.Rich, which it also accepts and uses for interests when present),
+// Hand it the first generation's Reader, the second generation's (a
+// rich.Reader, which it also accepts and uses for interests when present),
 // a scoped ecosystem's, or an implementation written by somebody else: it
 // cannot tell, and does not need to. That is what an interface-only package
 // buys.
 //
 // It holds no state. The team functions are plain reads a realm or a
-// maketx run script calls with whichever Reader it has.
+// maketx run script calls with whichever Reader it has. Besides the ABI it
+// imports the optional rich ABI, interfaces only, to show interests.
 package iface
 
 import (
@@ -17,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gno.land/p/moul/affinity/rich/v0"
 	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
@@ -92,17 +94,17 @@ func vetoedWith(r abi.Reader, scope string, a address, members []address) bool {
 	return false
 }
 
-// RenderTeams is Teams as markdown, with interests when r is an
-// affinity.Rich.
+// RenderTeams is Teams as markdown, with interests when r is a
+// rich.Reader.
 func RenderTeams(r abi.Reader, scope string, people []address, size int) string {
-	rich, isRich := r.(abi.Rich)
+	rr, isRich := r.(rich.Reader)
 	t := ui.NewTable("team", "members", "cohesion")
 	for i, team := range Teams(r, scope, people, size) {
 		names := make([]string, 0, len(team.Members))
 		for _, m := range team.Members {
 			name := ui.Addr(m)
 			if isRich {
-				if p, ok := rich.Profile(m); ok && len(p.Interests) > 0 {
+				if p, ok := rr.Profile(m); ok && len(p.Interests) > 0 {
 					name += " (" + ui.Cell(strings.Join(p.Interests, ", ")) + ")"
 				}
 			}

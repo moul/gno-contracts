@@ -34,7 +34,7 @@ func (t toy) Cluster(_ string, a address) address {
 	}
 	return a
 }
-func (t toy) Matches(string, address) []abi.Match { return nil }
+func (t toy) Matches(string, address, int) []abi.Match { return nil }
 
 func (t toy) pair(a, b address, ab, ba int) {
 	t.w[a.String()+">"+b.String()] = ab

@@ -25,7 +25,10 @@ child.Delete("k")                                          // a tombstone if the
 ```
 
 Reads look locally, then up the chain (at most `MaxDepth = 8` layers). Iteration
-merges every layer in key order, local winning, tombstones hiding. The parent is any
+merges every layer in key order, local winning, tombstones hiding. A tombstone keeps
+hiding a key the parent removes and adds back later, as a local value keeps winning.
+`Reparent(r)` moves a FOLLOW map onto a successor of its parent (the caller checks it
+is one; the graph package does). The parent is any
 `Reader`: a live `View` (FOLLOW: later parent writes stay visible unless overridden)
 or a `SnapshotReader(id)` (pinned at that moment, O(1) via a cow clone; ids are never
 reused, and a frozen map refuses a snapshot because it is already its own).

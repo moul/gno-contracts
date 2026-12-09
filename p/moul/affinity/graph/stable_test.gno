@@ -33,7 +33,7 @@ type rank struct {
 func (a rank) beats(b rank) bool { return stronger(a.score, a.pair, b.score, b.pair) }
 
 func weakest(g *Graph, a address) (rank, bool) {
-	ms := g.Matches("", a)
+	ms := g.Matches("", a, 0)
 	if len(ms) < MatchSlots {
 		return rank{}, false
 	}
@@ -47,7 +47,7 @@ func weakest(g *Graph, a address) (rank, bool) {
 }
 
 func matched(g *Graph, a, b address) bool {
-	for _, m := range g.Matches("", a) {
+	for _, m := range g.Matches("", a, 0) {
 		if m.Addr == b {
 			return true
 		}
@@ -81,7 +81,7 @@ func blockingPairs(g *Graph, people []address) [][2]address {
 func potential(g *Graph, people []address) []rank {
 	var out []rank
 	for _, a := range people {
-		for _, m := range g.Matches("", a) {
+		for _, m := range g.Matches("", a, 0) {
 			if a < m.Addr {
 				out = append(out, rank{m.Score, pairKey(a, m.Addr)})
 			}
@@ -109,13 +109,13 @@ func lexGreater(a, b []rank) bool {
 // symmetric checks that every match is listed at both ends with one score.
 func symmetric(t *testing.T, g *Graph, people []address, seed int) {
 	for _, a := range people {
-		ms := g.Matches("", a)
+		ms := g.Matches("", a, 0)
 		if len(ms) > MatchSlots {
 			t.Fatalf("seed %d: %s holds %d matches", seed, a, len(ms))
 		}
 		for _, m := range ms {
 			back := -1
-			for _, r := range g.Matches("", m.Addr) {
+			for _, r := range g.Matches("", m.Addr, 0) {
 				if r.Addr == a {
 					back = r.Score
 				}
@@ -143,7 +143,7 @@ func randomGraph(t *testing.T, r *rng, n int) (*Graph, []address) {
 				continue
 			}
 			if w := choices[r.intn(len(choices))]; w != 0 {
-				must(t, g.Set("", a, b, w, 1))
+				set(t, g, "", a, b, w, 1)
 			}
 		}
 	}
@@ -211,7 +211,7 @@ func TestMatchingStableUpToTheCap(t *testing.T) {
 				for i := 0; i < 12; i++ {
 					a, b := people[r.intn(len(people))], people[r.intn(len(people))]
 					if a != b {
-						must(t, g.Set("", a, b, choices[r.intn(len(choices))], 1))
+						set(t, g, "", a, b, choices[r.intn(len(choices))], 1)
 					}
 				}
 			}

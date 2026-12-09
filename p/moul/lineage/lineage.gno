@@ -230,6 +230,39 @@ func (m *Map) HeirActed() bool { return m.heirActed }
 // Mode is how the map is attached.
 func (m *Map) Mode() Mode { return m.mode }
 
+// Parent is the Reader this map reads through, nil for a root. It is the
+// value passed at construction or to Reparent, read-only like every Reader.
+func (m *Map) Parent() Reader { return m.parent }
+
+// Reparent swaps the Reader a Follow map reads through, for a successor of
+// the old one (typically the heir of a paused parent, which reads the same
+// rows before and after migrating them). This package cannot tell whether
+// the new parent holds the same data: the caller checks that, and the graph
+// package does. The depth bound is checked again; a map already attached to
+// this one keeps the depth it recorded then. Refused unless Live, and for a
+// root or a pinned map, whose parent is fixed by definition.
+func (m *Map) Reparent(parent Reader) error {
+	if err := m.writable(); err != nil {
+		return err
+	}
+	if m.mode != Follow {
+		return errors.New("lineage: only a follow map can change parent (this one is " + m.mode.String() + ")")
+	}
+	if parent == nil {
+		return errors.New("lineage: a follow map needs a parent")
+	}
+	d := 1
+	if dd, ok := parent.(depther); ok {
+		d = dd.Depth()
+	}
+	if d+1 > MaxDepth {
+		return errors.New("lineage: chain would be " + strconv.Itoa(d+1) +
+			" layers deep, the limit is " + strconv.Itoa(MaxDepth))
+	}
+	m.parent, m.depth = parent, d+1
+	return nil
+}
+
 // Depth is how many layers a read can traverse, this one included.
 func (m *Map) Depth() int { return m.depth }
 
@@ -282,6 +315,13 @@ func (m *Map) Set(key, value string) error {
 // Delete removes key from the merged view. When the parent still holds it, a
 // tombstone is written here instead of removing anything. It reports whether
 // the merged view changed.
+//
+// Under FOLLOW the tombstone stays until this layer writes the key again: if
+// the parent later removes the key and adds it back, the re-added value stays
+// hidden here. This layer said "not this key", and a later parent write does
+// not overrule it, the same way a local value keeps winning over a newer
+// parent value. Write the key here, or Delete it once the parent no longer
+// holds it (which drops the tombstone), to read through again.
 func (m *Map) Delete(key string) (bool, error) {
 	if err := m.writable(); err != nil {
 		return false, err

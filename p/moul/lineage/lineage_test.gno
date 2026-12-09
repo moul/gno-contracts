@@ -294,6 +294,89 @@ func TestMigrateIntoFollowingHeir(t *testing.T) {
 	}
 }
 
+// A FOLLOW child's tombstone keeps hiding a key the parent removes and adds
+// back later: the child's "not this key" is not overruled by a newer parent
+// write, just as a child value keeps winning over one (Delete's doc).
+func TestFollowTombstoneHidesParentReAdd(t *testing.T) {
+	parent := New()
+	mustSet(t, parent, "k", "old")
+	child, _ := NewChild(parent.View(), Follow)
+	if changed, _ := child.Delete("k"); !changed {
+		t.Fatal("deleting a parent key from a child must change its view")
+	}
+	parent.Delete("k")
+	mustSet(t, parent, "k", "new")
+	if v, ok := child.Get("k"); ok {
+		t.Errorf("the child's tombstone must hide the parent's re-add, got %q", v)
+	}
+	if got := dump(child, "", "", false); got != "" {
+		t.Errorf("iteration must hide it too, got %q", got)
+	}
+	// Writing the key in the child is the way back.
+	mustSet(t, child, "k", "mine")
+	if v, _ := child.Get("k"); v != "mine" {
+		t.Errorf("a child write replaces its tombstone, got %q", v)
+	}
+}
+
+// Reparent moves a FOLLOW map onto a successor of its parent: the heir that
+// migrated the old parent's rows reads the same, so the child does too.
+func TestReparent(t *testing.T) {
+	parent := New()
+	mustSet(t, parent, "a", "1", "b", "2")
+	heir, _ := NewChild(parent.View(), Follow)
+	child, _ := NewChild(parent.View(), Follow)
+	mustSet(t, child, "c", "3")
+	before := dump(child, "", "", false)
+
+	parent.Pause("heir")
+	batch, _ := parent.Migrate("heir", 1) // half migrated: "a" left the parent
+	heir.Absorb(batch)
+	if child.Has("a") {
+		t.Fatal("the old parent lost a, so a child still reading it does too")
+	}
+	if err := child.Reparent(heir.View()); err != nil {
+		t.Fatal(err.Error())
+	}
+	if got := dump(child, "", "", false); got != before {
+		t.Errorf("reparented onto the heir: got %q, want %q", got, before)
+	}
+	if child.Parent() == nil || child.Depth() != 3 {
+		t.Errorf("depth after reparent = %d, want 3", child.Depth())
+	}
+
+	cases := []struct {
+		name string
+		m    *Map
+		p    Reader
+	}{
+		{"root", New(), heir.View()},
+		{"nil parent", child, nil},
+	}
+	for _, c := range cases {
+		if c.m.Reparent(c.p) == nil {
+			t.Errorf("%s: Reparent must be refused", c.name)
+		}
+	}
+	// Too deep: a chain at MaxDepth cannot take a child under a deeper parent.
+	deep := New()
+	var r Reader = deep.View()
+	for i := 1; i < MaxDepth; i++ {
+		m, err := NewChild(r, Follow)
+		if err != nil {
+			t.Fatal(err.Error())
+		}
+		r = m.View()
+	}
+	if child.Reparent(r) == nil {
+		t.Errorf("a parent at MaxDepth leaves no room for this map")
+	}
+	child.Freeze()
+	if child.Reparent(heir.View()) == nil {
+		t.Errorf("a frozen map keeps its parent")
+	}
+}
+
 func TestFrozenManyChildren(t *testing.T) {
 	root := New()
 	mustSet(t, root, "a", "1")

@@ -8,11 +8,14 @@ per edge (DESIGN.md, "Storage layout and bounds").
 - Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`.
 - Owner (the deployer): `Pause(heir)`, `Resume`, `Freeze`, `AllowExtension(path)`,
   `TransferOwnership`.
-- Heir only, while paused: `Migrate(n)`. Nothing else (no single-row `Free`: it would
-  leave an edge's twin index row behind).
+- Heir only, while paused: `Migrate(n)`, and `SetHeirReader(view)` to register its own
+  graph (an heir built over `Reader()`) for followers (`graph.Reparent`) and generation 2.
+  Nothing else (no single-row `Free`: it would leave an edge's twin index row behind).
+  The heir realm must be public: this realm stores a reference to its graph.
 - Registered extension only: `ExtSet`, `ExtPropose`, `ExtUnmatch`, attributed to the
   signer (why that is safe here: DESIGN.md, "Extend").
-- Reads for other realms: `Reader()`, a `graph.View`; `RenderAddress` to reuse the page.
+- Reads for other realms: `Reader()`, a `graph.View`; `HeirReader()` once the heir
+  registered. The address page is `p/moul/affinity/page`, reusable over any Reader.
 
 No snapshots: a realm that wants the graph as it was runs its own snapshotting graph
 (see `examples/snapshot`) or reads a frozen generation.

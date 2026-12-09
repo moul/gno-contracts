@@ -1,3 +1,8 @@
 module = "gno.land/r/moul/affinity/examples/scoped/v0"
 gno = "0.9"
-private = true
+
+# public: it was private so it could be redeployed over generation 1's heir;
+# Reparent moves it there in place now, so redeploying would only wipe the
+# "example:" edges its users declared. Its reparent filetest also imports it,
+# with a public heir beside it, which a private realm forbids (a private
+# realm "cannot be imported", and another realm cannot persist its objects).

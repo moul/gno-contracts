@@ -8,16 +8,19 @@
 // them rather than mix somebody else's edges under its own matches and
 // clusters. Nothing it writes ever reaches the first generation, and it has
 // no power over it. If the first generation is frozen, this realm keeps
-// reading it; if it is paused and migrated to an heir, the global rows it
-// inherited leave with the migration; a graph's parent is fixed when it is
-// built, so this private realm would be redeployed over the heir.
+// reading it. If it is paused and migrated to an heir, the global rows it
+// inherited leave with the migration; once the heir has registered its
+// reader there, anybody may call Reparent and this graph reads through the
+// heir instead, its own "example:" rows untouched, no redeploy needed.
 package scoped
 
 import (
+	"chain"
 	"chain/runtime"
 	"strings"
 
 	"gno.land/p/moul/affinity/graph/v0"
+	"gno.land/p/moul/affinity/page/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/realmpath/v0"
@@ -55,7 +58,24 @@ func must(err error) {
 // Set declares the caller's affinity for to, in this ecosystem only. Zero
 // removes it.
 func Set(cur realm, to address, weight int) {
-	must(g.Set(Scope, caller(cur), to, weight, runtime.ChainHeight()))
+	_, err := g.Set(Scope, caller(cur), to, weight, runtime.ChainHeight())
+	must(err)
+}
+
+// Reparent moves this graph from the first generation, paused, onto the
+// heir it registered (gen1.SetHeirReader). Anybody may call it: the target is
+// not a parameter, it is whatever the first generation's own heir put there,
+// and graph.Reparent checks again that it is an heir built directly over the
+// parent this graph follows. Without it, a paused parent's global rows would
+// vanish from here as they migrate.
+func Reparent(cur realm) {
+	caller(cur)
+	next, ok := gen1.HeirReader()
+	if !ok {
+		panic("generation 1 has no registered heir reader to move to")
+	}
+	must(g.Reparent(next))
+	chain.Emit("Reparented", "heir", gen1.Heir())
 }
 
 // Propose asks to match the caller with to, in this ecosystem only.
@@ -76,7 +96,7 @@ func Mutual(scope string, a, b address) int { return g.Mutual(scope, a, b) }
 // Matches is a's match list in this ecosystem.
 func Matches(a address) []address {
 	var out []address
-	for _, m := range g.Matches(Scope, a) {
+	for _, m := range g.Matches(Scope, a, 0) {
 		out = append(out, m.Addr)
 	}
 	return out
@@ -100,6 +120,6 @@ func Render(path string) string {
 		return md.H1("Not found") + "No such address: " + ui.Inline(req.Path) + "\n"
 	}
 	base := strings.TrimPrefix(realmPath, "gno.land")
-	return md.H1("Inherited, global") + gen1.RenderAddress(g.View(), base, "", "", a) +
-		md.H1("Our own, "+Scope) + gen1.RenderAddress(g.View(), base, "", Scope, a)
+	return md.H1("Inherited, global") + page.Address(g.View(), page.Options{Base: base}, a) +
+		md.H1("Our own, "+Scope) + page.Address(g.View(), page.Options{Base: base, Scope: Scope}, a)
 }
