@@ -52,6 +52,8 @@ func must(err error) {
 
 // Set declares the caller's affinity for to in the contest. Zero removes it.
 func Set(cur realm, to address, weight int) {
+	// audit current_guard: safe, cur is this crossing function's own parameter,
+	// which the runtime makes current on entry (gno AGENTS.md, interrealm).
 	must(g.Set("", cur.Previous().Address(), to, weight, runtime.ChainHeight()))
 }
 

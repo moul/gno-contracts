@@ -17,6 +17,10 @@
 
 current_guard p/moul/pilot 2
 current_guard p/moul/x/pair 3
+current_guard r/moul/affinity/examples/scoped 1
+current_guard r/moul/affinity/examples/snapshot 1
+current_guard r/moul/affinity/gen1 1
+current_guard r/moul/affinity/gen2 1
 current_guard r/moul/agents/capwallet 3
 current_guard r/moul/agents/gnomem 5
 current_guard r/moul/agents/maintainer 3

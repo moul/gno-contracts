@@ -40,6 +40,8 @@ func followV1() *graph.Graph {
 }
 
 func caller(cur realm) address {
+	// audit current_guard: safe, cur is the crossing function's own parameter,
+	// which the runtime makes current on entry (gno AGENTS.md, interrealm).
 	return cur.Previous().Address()
 }
 

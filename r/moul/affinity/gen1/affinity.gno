@@ -95,7 +95,11 @@ func TransferOwnership(cur realm, newOwner address) {
 // caller is the realm that called us. No cur.IsCurrent() guard: the runtime
 // makes cur the current realm on entry, so it is always true here (gno's
 // AGENTS.md, interrealm section).
-func caller(cur realm) realm { return cur.Previous() }
+func caller(cur realm) realm {
+	// audit current_guard: safe, cur is this crossing function's own parameter,
+	// which the runtime makes current on entry (gno AGENTS.md, interrealm).
+	return cur.Previous()
+}
 
 func must(err error) {
 	if err != nil {
