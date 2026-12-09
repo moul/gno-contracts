@@ -1,4 +1,4 @@
-package affinity
+package gen1
 
 import (
 	"strconv"
@@ -73,12 +73,12 @@ func renderHome() string {
 		" to this one, and " + md.InlineCode("?scope=<scope>") + " for a scope other than the global one.\n\n"
 
 	out += md.H2("Read it from your realm")
-	out += md.LanguageCodeBlock("go", `r := affinity.Reader() // affinity.Reader, read-only
+	out += md.LanguageCodeBlock("go", `r := gen1.Reader() // affinity.Reader, read-only
 r.Suggest("", addr, 5)   // people addr may like
 r.Matches("", addr)      // addr's matches`)
 	out += md.H2("Build on it")
 	out += md.BulletList([]string{
-		md.Bold("Follow") + ": `graph.NewChild(\"yours:\", affinity.Reader(), graph.Options{})` reads every other scope live from here and owns yours.",
+		md.Bold("Follow") + ": `graph.NewChild(\"yours:\", gen1.Reader(), graph.Options{})` reads every other scope live from here and owns yours.",
 		md.Bold("Extend") + ": a successor registered by the owner writes base edges here for its users, and adds what this generation lacks.",
 	})
 	return out

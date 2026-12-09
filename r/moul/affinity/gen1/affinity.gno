@@ -1,4 +1,4 @@
-// Package affinity is the canonical affinity graph, first generation: a web
+// Package gen1 is the canonical affinity graph, first generation: a web
 // of AFFINITY, not of trust, that any realm can read instantly, attach its own
 // scoped copy to, or succeed.
 //
@@ -10,14 +10,14 @@
 //
 // # Reading it, from another realm
 //
-//	r := affinity.Reader()        // an affinity.Reader, read-only
+//	r := gen1.Reader()        // an affinity.Reader, read-only
 //	r.Suggest("", addr, 5)        // people addr may like
 //
 // # Building on it
 //
 // Two ways, each tested (DESIGN.md beside the affinity package):
 //
-//   - FOLLOW: graph.NewChild("yours:", affinity.Reader(), graph.Options{})
+//   - FOLLOW: graph.NewChild("yours:", gen1.Reader(), graph.Options{})
 //     reads every scope outside "yours:" live from here and owns "yours:"
 //     outright.
 //   - EXTEND: the owner registers a richer successor with AllowExtension;
@@ -31,7 +31,7 @@
 //
 // And the owner's two exits: Pause(heir), after which the heir may only
 // migrate rows, and Freeze(), after which nobody writes anything, ever.
-package affinity
+package gen1
 
 import (
 	"chain"

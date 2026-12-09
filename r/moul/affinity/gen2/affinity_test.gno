@@ -1,4 +1,4 @@
-package affinity
+package gen2
 
 import (
 	"strings"
@@ -66,7 +66,7 @@ func ExampleRender() {
 	//
 	// ## Read it from your realm
 	// ```go
-	// r := affinity.Reader()      // affinity.Rich: a Reader, plus
+	// r := gen2.Reader()      // affinity.Rich: a Reader, plus
 	// r.Tags("", from, to)        // the context on an edge
 	// r.Profile(addr)             // a self-description
 	// ```

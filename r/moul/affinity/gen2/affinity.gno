@@ -1,4 +1,4 @@
-// Package affinity is the canonical affinity graph, second generation: the
+// Package gen2 is the canonical affinity graph, second generation: the
 // RICHER successor that never takes over.
 //
 // The first generation keeps running and keeps owning every edge. This realm
@@ -12,7 +12,7 @@
 // Reader() is an affinity.Rich: the first generation's live graph joined with
 // this realm's fields. A consumer of the plain affinity.Reader takes it
 // unchanged; one that knows about Rich gets the tags and profiles too.
-package affinity
+package gen2
 
 import (
 	"chain"

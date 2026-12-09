@@ -1,4 +1,4 @@
-package affinity
+package gen1
 
 import (
 	"strconv"
@@ -209,12 +209,12 @@ func ExampleRender() {
 	//
 	// ## Read it from your realm
 	// ```go
-	// r := affinity.Reader() // affinity.Reader, read-only
+	// r := gen1.Reader() // affinity.Reader, read-only
 	// r.Suggest("", addr, 5)   // people addr may like
 	// r.Matches("", addr)      // addr's matches
 	// ```
 	// ## Build on it
-	// - **Follow**: `graph.NewChild("yours:", affinity.Reader(), graph.Options{})` reads every other scope live from here and owns yours.
+	// - **Follow**: `graph.NewChild("yours:", gen1.Reader(), graph.Options{})` reads every other scope live from here and owns yours.
 	// - **Extend**: a successor registered by the owner writes base edges here for its users, and adds what this generation lacks.
 }
 

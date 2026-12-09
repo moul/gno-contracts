@@ -1,4 +1,4 @@
-package affinity
+package gen2
 
 import (
 	"strconv"
@@ -46,7 +46,7 @@ func renderHome() string {
 	out += t.String() + "\n"
 
 	out += md.H2("Read it from your realm")
-	out += md.LanguageCodeBlock("go", `r := affinity.Reader()      // affinity.Rich: a Reader, plus
+	out += md.LanguageCodeBlock("go", `r := gen2.Reader()      // affinity.Rich: a Reader, plus
 r.Tags("", from, to)        // the context on an edge
 r.Profile(addr)             // a self-description`)
 	out += md.H2("Take part")
