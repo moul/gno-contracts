@@ -17,6 +17,14 @@ module = "gno.land/p/moul/addrset/v1"
 source = { dir = "p/moul/addrset" }
 
 [[module]]
+module = "gno.land/p/moul/affinity/graph/v0"
+source = { dir = "p/moul/affinity/graph" }
+
+[[module]]
+module = "gno.land/p/moul/affinity/v0"
+source = { dir = "p/moul/affinity" }
+
+[[module]]
 module = "gno.land/p/moul/agents/commit/v0"
 source = { dir = "p/moul/agents/commit" }
 
@@ -127,6 +135,10 @@ source = { dir = "p/moul/kit/tally" }
 [[module]]
 module = "gno.land/p/moul/kit/ui/v0"
 source = { dir = "p/moul/kit/ui" }
+
+[[module]]
+module = "gno.land/p/moul/lineage/v0"
+source = { dir = "p/moul/lineage" }
 
 [[module]]
 module = "gno.land/p/moul/md/v0"
@@ -646,6 +658,30 @@ hash = "h1:8nLwpGsmiHmCKToCV2d+NWZAZNZLuzF+hAbh7azrcYM="
 [[module]]
 module = "gno.land/r/moul/advent/v3"
 source = { dir = "r/moul/advent" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/examples/iface/v0"
+source = { dir = "r/moul/affinity/examples/iface" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/examples/reader/v0"
+source = { dir = "r/moul/affinity/examples/reader" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/examples/scoped/v0"
+source = { dir = "r/moul/affinity/examples/scoped" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/examples/snapshot/v0"
+source = { dir = "r/moul/affinity/examples/snapshot" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/v1"
+source = { dir = "r/moul/affinity/gen1" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/v2"
+source = { dir = "r/moul/affinity/gen2" }
 
 [[module]]
 module = "gno.land/r/moul/agents/capwallet/v0"

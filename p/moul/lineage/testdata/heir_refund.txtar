@@ -1,0 +1,170 @@
+# Measures, on a real node, the two things p/moul/lineage's design depends on:
+#
+#  1. When the heir of a Paused map frees or migrates its rows, who gets the
+#     storage deposit back: the signer, the heir realm, or the parent realm?
+#  2. Can another realm keep a Pin (an O(1) cow clone whose nodes the parent
+#     realm owns) across transactions, while the parent keeps writing?
+#
+# Not run by this repo's CI (it needs gno.land/pkg/integration). To run it:
+#   cp p/moul/lineage/testdata/heir_refund.txtar $GNOROOT/gno.land/pkg/integration/testdata/
+#   (cd $GNOROOT && go test ./gno.land/pkg/integration -run TestTestdata/heir_refund -count=1 -v)
+# The paths below assume $GNOROOT is .gno/ at this repository's root.
+
+adduser payer 100000000ugnot
+
+loadpkg gno.land/p/moul/cow/v0 ../../p/moul/cow
+loadpkg gno.land/p/moul/lineage/v0 ../../p/moul/lineage
+loadpkg gno.land/r/probe/parent $WORK/parent
+loadpkg gno.land/r/probe/heir $WORK/heir
+loadpkg gno.land/r/probe/holder $WORK/holder
+
+gnoland start
+
+gnokey maketx call -pkgpath gno.land/r/probe/parent -func Put -args 20 -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test test1
+stdout OK!
+
+gnokey query vm/qstorage --data gno.land/r/probe/parent
+stdout 'storage:'
+
+# 2. a holder realm pins the parent and keeps the pin
+gnokey maketx call -pkgpath gno.land/r/probe/holder -func Take -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test test1
+stdout OK!
+
+gnokey maketx call -pkgpath gno.land/r/probe/parent -func Overwrite -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test test1
+stdout OK!
+
+gnokey query vm/qeval --data 'gno.land/r/probe/holder.Read()'
+stdout 'pinned=old'
+gnokey query vm/qeval --data 'gno.land/r/probe/parent.Live()'
+stdout 'live=new'
+
+# 1. pause with an heir; a third account pays for the heir's transactions
+gnokey maketx call -pkgpath gno.land/r/probe/parent -func Pause -args gno.land/r/probe/heir -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test test1
+stdout OK!
+
+gnokey query vm/qstorage --data gno.land/r/probe/parent
+stdout 'storage:'
+gnokey query vm/qstorage --data gno.land/r/probe/heir
+stdout 'storage:'
+gnokey query bank/balances/${payer_user_addr}
+stdout 'ugnot'
+
+gnokey maketx call -pkgpath gno.land/r/probe/heir -func FreeOne -args k005 -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test payer
+stdout OK!
+gnokey query bank/balances/${payer_user_addr}
+stdout 'ugnot'
+gnokey query vm/qstorage --data gno.land/r/probe/parent
+stdout 'storage:'
+
+gnokey maketx call -pkgpath gno.land/r/probe/heir -func MigrateN -args 10 -gas-fee 1000000ugnot -gas-wanted 50_000_000 -max-deposit 100000000ugnot -chainid=tendermint_test payer
+stdout OK!
+gnokey query bank/balances/${payer_user_addr}
+stdout 'ugnot'
+gnokey query vm/qstorage --data gno.land/r/probe/parent
+stdout 'storage:'
+gnokey query vm/qstorage --data gno.land/r/probe/heir
+stdout 'storage:'
+
+# the pin still reads after the parent shrank
+gnokey query vm/qeval --data 'gno.land/r/probe/holder.Read()'
+stdout 'pinned=old'
+
+-- parent/gnomod.toml --
+module = "gno.land/r/probe/parent"
+gno = "0.9"
+-- parent/parent.gno --
+package parent
+
+import (
+	"strconv"
+	"strings"
+
+	"gno.land/p/moul/lineage/v0"
+)
+
+var m = lineage.New()
+
+func key(i int) string {
+	s := strconv.Itoa(i)
+	for len(s) < 3 {
+		s = "0" + s
+	}
+	return "k" + s
+}
+
+func must(err error) {
+	if err != nil {
+		panic(err.Error())
+	}
+}
+
+func Put(cur realm, n int) {
+	for i := 0; i < n; i++ {
+		must(m.Set(key(i), "old"+strings.Repeat("x", 100)))
+	}
+}
+
+func Overwrite(cur realm) {
+	for i := 0; i < m.LocalSize(); i++ {
+		must(m.Set(key(i), "new"+strings.Repeat("y", 100)))
+	}
+}
+
+func Pause(cur realm, heir string) { must(m.Pause(heir)) }
+
+func Free(cur realm, k string) { must(m.Free(cur.Previous().PkgPath(), k)) }
+
+func Migrate(cur realm, n int) []lineage.Entry {
+	e, err := m.Migrate(cur.Previous().PkgPath(), n)
+	must(err)
+	return e
+}
+
+func Pin() lineage.Reader { return m.Pin() }
+
+func Live() string {
+	v, _ := m.Get("k000")
+	return "live=" + v[:3]
+}
+-- heir/gnomod.toml --
+module = "gno.land/r/probe/heir"
+gno = "0.9"
+-- heir/heir.gno --
+package heir
+
+import (
+	"gno.land/p/moul/lineage/v0"
+	"gno.land/r/probe/parent"
+)
+
+var h = lineage.New()
+
+func FreeOne(cur realm, k string) { parent.Free(cross(cur), k) }
+
+func MigrateN(cur realm, n int) {
+	if _, err := h.Absorb(parent.Migrate(cross(cur), n)); err != nil {
+		panic(err.Error())
+	}
+}
+-- holder/gnomod.toml --
+module = "gno.land/r/probe/holder"
+gno = "0.9"
+-- holder/holder.gno --
+package holder
+
+import (
+	"gno.land/p/moul/lineage/v0"
+	"gno.land/r/probe/parent"
+)
+
+var pin lineage.Reader
+
+func Take(cur realm) { pin = parent.Pin() }
+
+func Read() string {
+	v, ok := pin.Get("k000")
+	if !ok {
+		return "pinned=missing"
+	}
+	return "pinned=" + v[:3]
+}
