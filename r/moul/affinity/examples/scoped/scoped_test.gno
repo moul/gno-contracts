@@ -33,18 +33,32 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Propose(cross(cur), bob)
-	uassert.Equal(t, 1, Matches(bob))
+	uassert.Equal(t, 1, len(Matches(bob)))
 	uassert.Equal(t, 0, len(v1.Reader().Matches(Scope, bob)))
+
+	// Somebody writing "example:" in generation 1, which accepts any scope,
+	// reaches nothing here: this realm owns its scope outright.
+	carol := testutils.TestAddress("carol")
+	testing.SetRealm(testing.NewUserRealm(carol))
+	v1.Set(cross(cur), alice, Scope, 100)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	v1.Set(cross(cur), carol, Scope, 100)
+	uassert.Equal(t, 100, v1.Reader().Mutual(Scope, alice, carol))
+	uassert.Equal(t, 0, Mutual(Scope, alice, carol), "generation 1's rows under our prefix are hidden")
+
+	Unmatch(cross(cur), bob)
+	uassert.Equal(t, 0, len(Matches(bob)))
 
 	err := g.Set("", alice, bob, 1, 1)
 	uassert.True(t, err != nil && strings.Contains(err.Error(), "writes only scopes"), "the global scope is the parent's")
+	uassert.True(t, strings.Contains(Render(alice.String()), "## People"), "the address page renders both layers")
 }
 
 func ExampleRender() {
 	print(Render(""))
 	// Output:
 	// # A scoped ecosystem
-	// This realm runs its own affinity graph, attached to generation 1. It sees every global edge as it is written and adds its own under `example:`. Append `:<address>` to compare both layers.
+	// This realm runs its own affinity graph, attached to generation 1. It reads every global edge live and owns `example:` outright. Append `:<address>` to compare both layers.
 	//
-	// [Declare an affinity here](/r/moul/affinity/examples/scoped/v0$help&func=Set&to=&weight=50)
+	// [Declare an affinity here](/r/moul/affinity/examples/scoped/v0$help&func=Set&to=&weight=50) · [Propose a match here](/r/moul/affinity/examples/scoped/v0$help&func=Propose&to=)
 }

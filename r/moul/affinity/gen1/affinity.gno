@@ -15,14 +15,19 @@
 //
 // # Building on it
 //
-// Three ways, each tested (DESIGN.md beside the affinity package):
+// Two ways, each tested (DESIGN.md beside the affinity package):
 //
-//   - FOLLOW: graph.NewGraph("yours:", affinity.Reader(), lineage.Follow)
-//     inherits every edge as it is written and adds your own.
-//   - SNAPSHOT: Snapshot() pins the graph; SnapshotReader(id) reads the pin.
+//   - FOLLOW: graph.NewChild("yours:", affinity.Reader().(graph.View),
+//     graph.Options{}) reads every scope outside "yours:" live from here and
+//     owns "yours:" outright.
 //   - EXTEND: the owner registers a richer successor with AllowExtension;
 //     that realm then writes base edges here on behalf of the transaction's
 //     signer, so this realm and everything reading it stay current.
+//
+// No snapshots: the graph sits on a B+ tree, about 4.4x cheaper per row
+// than the copy-on-write tree a snapshot needs. A realm that wants the graph
+// as it was copies the rows it needs (examples/snapshot runs its own
+// snapshotting graph), or reads a frozen generation, which never changes.
 //
 // And the owner's two exits: Pause(heir), after which the heir may only free
 // and migrate rows, and Freeze(), after which nobody writes anything, ever.
@@ -34,8 +39,8 @@ import (
 	"chain/runtime/unsafe"
 	"strconv"
 
-	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/affinity/graph/v0"
+	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/lineage/v0"
 	"gno.land/p/nt/ownable/v0"
 )
@@ -53,7 +58,7 @@ var (
 )
 
 func mustGraph() *graph.Graph {
-	gr, err := graph.NewGraph("", nil, lineage.Root)
+	gr, err := graph.NewRoot("", graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
@@ -87,13 +92,10 @@ func TransferOwnership(cur realm, newOwner address) {
 	must(owner.TransferOwnership(0, cur, newOwner))
 }
 
-// caller is the frame that called us, checked the one safe way.
-func caller(cur realm) realm {
-	if !cur.IsCurrent() {
-		panic("spoofed realm: cur is not the live crossing frame")
-	}
-	return cur.Previous()
-}
+// caller is the realm that called us. No cur.IsCurrent() guard: the runtime
+// makes cur the current realm on entry, so it is always true here (gno's
+// AGENTS.md, interrealm section).
+func caller(cur realm) realm { return cur.Previous() }
 
 func must(err error) {
 	if err != nil {
@@ -145,16 +147,6 @@ func Unmatch(cur realm, other address, scope string) {
 // labels, without writing an edge.
 func Refresh(cur realm, scope string) {
 	must(g.Refresh(scope, caller(cur).Address()))
-}
-
-// Snapshot pins the graph as it is now and returns the pin's id, for
-// SnapshotReader. Anyone may pin, up to lineage.MaxSnapshots at once.
-func Snapshot(cur realm) int {
-	caller(cur)
-	id, err := g.Snapshot()
-	must(err)
-	chain.Emit("Snapshot", "id", strconv.Itoa(id))
-	return id
 }
 
 // Extension writes: the registered successor forwards its users' writes.
@@ -236,19 +228,15 @@ func Freeze(cur realm) {
 	chain.Emit("Frozen")
 }
 
-// DropSnapshot releases a pin.
-func DropSnapshot(cur realm, id int) {
-	assertOwner(cur)
-	must(g.DropSnapshot(id))
-}
-
 // Heir powers: free and migrate, nothing else.
 
 func heirPath(cur realm) string {
 	return caller(cur).PkgPath()
 }
 
-// Free deletes one row on the heir's behalf, returning its storage deposit.
+// Free deletes one row on the heir's behalf, returning its storage deposit to
+// whoever signs. A raw row power: an heir frees rows it has already replaced
+// with its own, since freeing an edge row here leaves its twin index row.
 func Free(cur realm, key string) {
 	must(g.Free(heirPath(cur), key))
 }
@@ -265,17 +253,9 @@ func Migrate(cur realm, n int) []lineage.Entry {
 // Reads. None takes a realm token: a read is borrowed, costs no transaction,
 // and answers the same whoever asks.
 
-// Reader is the live, read-only graph, for any realm.
+// Reader is the live, read-only graph, for any realm. It is a graph.View,
+// which is what graph.NewChild takes to attach to it.
 func Reader() abi.Reader { return g.View() }
-
-// SnapshotReader reads a pin, or returns nil when there is no such pin.
-func SnapshotReader(id int) abi.Reader {
-	v, err := g.SnapshotView(id)
-	if err != nil {
-		return nil
-	}
-	return v
-}
 
 // State is "live", "paused" or "frozen".
 func State() string { return g.State().String() }

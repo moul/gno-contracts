@@ -2,19 +2,23 @@
 // a graph that may only write scopes starting with "example:", attached to
 // the first generation in FOLLOW mode.
 //
-// It inherits every global edge instantly, including the ones written after
-// it was deployed, and adds its own scoped edges, matches and clusters on
-// top. Nothing it writes ever reaches the first generation, and it has no
-// power at all over it: if the first generation is paused or frozen, this
-// realm keeps reading it and keeps writing its own scope.
+// It reads every global edge live, including the ones written after it was
+// deployed, and owns "example:" outright: the first generation accepts any
+// scope, so anybody could write "example:" rows there, and this graph hides
+// them rather than mix somebody else's edges under its own matches and
+// clusters. Nothing it writes ever reaches the first generation, and it has
+// no power over it. If the first generation is frozen, this realm keeps
+// reading it; if it is paused and migrated to an heir, the global rows it
+// inherited leave with the migration, and an ecosystem that wants them
+// re-attaches to the heir.
 package scoped
 
 import (
 	"chain/runtime"
+	"strings"
 
 	"gno.land/p/moul/affinity/graph/v0"
 	"gno.land/p/moul/kit/ui/v0"
-	"gno.land/p/moul/lineage/v0"
 	"gno.land/p/moul/md/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
@@ -22,10 +26,13 @@ import (
 // Scope is the one scope this ecosystem writes.
 const Scope = "example:"
 
+// realmPath is this realm's module line, for its own links.
+const realmPath = "gno.land/r/moul/affinity/examples/scoped/v0"
+
 var g = followV1()
 
 func followV1() *graph.Graph {
-	gr, err := graph.NewGraph(Scope, v1.Reader(), lineage.Follow)
+	gr, err := graph.NewChild(Scope, v1.Reader().(graph.View), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
@@ -33,9 +40,6 @@ func followV1() *graph.Graph {
 }
 
 func caller(cur realm) address {
-	if !cur.IsCurrent() {
-		panic("spoofed realm: cur is not the live crossing frame")
-	}
 	return cur.Previous().Address()
 }
 
@@ -45,7 +49,8 @@ func must(err error) {
 	}
 }
 
-// Set declares the caller's affinity for to, in this ecosystem only.
+// Set declares the caller's affinity for to, in this ecosystem only. Zero
+// removes it.
 func Set(cur realm, to address, weight int) {
 	must(g.Set(Scope, caller(cur), to, weight, runtime.ChainHeight()))
 }
@@ -56,26 +61,39 @@ func Propose(cur realm, to address) {
 	must(err)
 }
 
+// Unmatch dissolves the caller's match with other, in this ecosystem.
+func Unmatch(cur realm, other address) {
+	must(g.Unmatch(Scope, caller(cur), other))
+}
+
 // Mutual reads either the inherited global graph (scope "") or this
 // ecosystem's (Scope), through one graph.
 func Mutual(scope string, a, b address) int { return g.Mutual(scope, a, b) }
 
 // Matches is a's match list in this ecosystem.
-func Matches(a address) int { return len(g.Matches(Scope, a)) }
+func Matches(a address) []address {
+	var out []address
+	for _, m := range g.Matches(Scope, a) {
+		out = append(out, m.Addr)
+	}
+	return out
+}
 
 // Render is the home page, or ":<address>" for both layers side by side.
 func Render(path string) string {
 	if path == "" {
 		return md.H1("A scoped ecosystem") +
-			"This realm runs its own affinity graph, attached to generation 1. It sees every " +
-			"global edge as it is written and adds its own under " + md.InlineCode(Scope) +
-			". Append " + md.InlineCode(":<address>") + " to compare both layers.\n\n" +
-			ui.Action("Declare an affinity here", "Set", "to", "", "weight", "50") + "\n"
+			"This realm runs its own affinity graph, attached to generation 1. It reads every " +
+			"global edge live and owns " + md.InlineCode(Scope) + " outright. Append " +
+			md.InlineCode(":<address>") + " to compare both layers.\n\n" +
+			ui.Action("Declare an affinity here", "Set", "to", "", "weight", "50") + " · " +
+			ui.Action("Propose a match here", "Propose", "to", "") + "\n"
 	}
 	a := address(path)
 	if !a.IsValid() {
 		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
 	}
-	return md.H1("Inherited, global") + v1.RenderAddress(g.View(), "", a) +
-		md.H1("Our own, "+Scope) + v1.RenderAddress(g.View(), Scope, a)
+	base := strings.TrimPrefix(realmPath, "gno.land")
+	return md.H1("Inherited, global") + v1.RenderAddress(g.View(), base, "", "", a) +
+		md.H1("Our own, "+Scope) + v1.RenderAddress(g.View(), base, "", Scope, a)
 }

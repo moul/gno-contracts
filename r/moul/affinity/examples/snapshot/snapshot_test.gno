@@ -5,7 +5,6 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
-	v1 "gno.land/r/moul/affinity/v1"
 )
 
 var (
@@ -13,19 +12,39 @@ var (
 	bob   = testutils.TestAddress("bob")
 )
 
-// A write to generation 1 after the pin is invisible through it.
-func TestPinIgnoresLaterWrites(cur realm, t *testing.T) {
+// A write after a close is invisible through that round, and only the last
+// Keep rounds stay readable.
+func TestRoundsPinTheStandings(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
+	Set(cross(cur), bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 60)
-	uassert.Equal(t, 60, v1.Reader().Mutual("", alice, bob))
-	uassert.Equal(t, 0, AtStart().Mutual("", alice, bob), "the contest opened before they met")
+	Set(cross(cur), alice, 60)
+	Close(cross(cur))
+	uassert.AbortsContains(t, cur, "the round runs until block", func() { Close(cross(cur)) })
+
+	Set(cross(cur), alice, -10)
+	r1, ok := Round(1)
+	uassert.True(t, ok)
+	uassert.Equal(t, 60, r1.Mutual("", alice, bob), "round 1 closed before the veto")
+	uassert.Equal(t, 0, Live().Mutual("", alice, bob))
+
+	for i := 0; i < Keep; i++ {
+		testing.SkipHeights(RoundBlocks)
+		Close(cross(cur))
+	}
+	_, ok = Round(1)
+	uassert.False(t, ok, "round 1 was dropped to keep the last Keep")
+	last, ok := Round(Keep + 1)
+	uassert.True(t, ok)
+	uassert.Equal(t, 0, last.Mutual("", alice, bob))
+	uassert.Equal(t, Keep, g.Snapshots())
 }
 
 func ExampleRender() {
 	print(Render(""))
 	// Output:
-	// # A contest, pinned at its start
-	// Scores here come from snapshot `#1` of generation 1, taken when this realm was deployed. Append `:<address>` to compare an address at the start and now.
+	// # A contest, in rounds
+	// Declare affinities here; anyone closes a round once 100 blocks have passed, and its standings are pinned. Rounds closed: 5. Append `:<address>` to compare an address at the last close and now.
+	//
+	// [Declare an affinity](/r/moul/affinity/examples/snapshot/v0$help&func=Set&to=&weight=50) · [Close the round](/r/moul/affinity/examples/snapshot/v0$help&func=Close)
 }

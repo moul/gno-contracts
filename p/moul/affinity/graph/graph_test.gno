@@ -19,11 +19,11 @@ var (
 	frank = testutils.TestAddress("frank")
 )
 
-func person(i int) address { return testutils.TestAddress("p" + strconv.Itoa(i)) }
+func who(i int) address { return testutils.TestAddress("p" + strconv.Itoa(i)) }
 
 func newRoot(t *testing.T) *Graph {
 	t.Helper()
-	g, err := NewGraph("", nil, lineage.Root)
+	g, err := NewRoot("", Options{})
 	if err != nil {
 		t.Fatal(err.Error())
 	}
@@ -45,7 +45,7 @@ func both(t *testing.T, g *Graph, scope string, a, b address, ab, ba int) {
 }
 
 func TestSetValidation(t *testing.T) {
-	g, _ := NewGraph("example:", nil, lineage.Root)
+	g, _ := NewRoot("example:", Options{})
 	cases := []struct {
 		name   string
 		scope  string
@@ -122,12 +122,12 @@ func TestOutAndIn(t *testing.T) {
 func TestOutDegreeCap(t *testing.T) {
 	g := newRoot(t)
 	for i := 0; i < MaxOut; i++ {
-		must(t, g.Set("", alice, person(i), 1, 1))
+		must(t, g.Set("", alice, who(i), 1, 1))
 	}
-	if g.Set("", alice, person(MaxOut), 1, 1) == nil {
+	if g.Set("", alice, who(MaxOut), 1, 1) == nil {
 		t.Errorf("edge %d must be refused", MaxOut+1)
 	}
-	if err := g.Set("", alice, person(0), 50, 2); err != nil {
+	if err := g.Set("", alice, who(0), 50, 2); err != nil {
 		t.Errorf("updating an existing edge at the cap must work: %s", err.Error())
 	}
 }
@@ -213,8 +213,8 @@ func TestMatching(t *testing.T) {
 
 	// Fill bob's slots with weaker matches (bob already has alice at 60).
 	for i := 0; i < MatchSlots-1; i++ {
-		both(t, g, "", bob, person(i), 10+i, 10+i)
-		if _, err := g.Propose("", person(i), bob, 1); err != nil {
+		both(t, g, "", bob, who(i), 10+i, 10+i)
+		if _, err := g.Propose("", who(i), bob, 1); err != nil {
 			t.Fatalf("filling slot %d: %s", i, err.Error())
 		}
 	}
@@ -232,10 +232,10 @@ func TestMatching(t *testing.T) {
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	if len(out.Bumped) != 1 || out.Bumped[0] != person(0) {
+	if len(out.Bumped) != 1 || out.Bumped[0] != who(0) {
 		t.Errorf("Bumped = %v, want person 0", out.Bumped)
 	}
-	if len(g.Matches("", person(0))) != 0 {
+	if len(g.Matches("", who(0))) != 0 {
 		t.Errorf("the bumped side is unlinked too")
 	}
 	if m := g.Matches("", bob); m[0].Addr != dave || len(m) != MatchSlots {
@@ -308,9 +308,12 @@ func TestChildGraph(t *testing.T) {
 	parent := newRoot(t)
 	both(t, parent, "", alice, bob, 80, 80)
 
-	child, err := NewGraph("example:", parent.View(), lineage.Follow)
+	child, err := NewChild("example:", parent.View(), Options{})
 	if err != nil {
 		t.Fatal(err.Error())
+	}
+	if child.Mode() != lineage.Follow {
+		t.Errorf("a live parent attaches as Follow, got %s", child.Mode())
 	}
 	if child.Mutual("", alice, bob) != 80 {
 		t.Errorf("the child inherits the parent's edges at once")
@@ -331,20 +334,92 @@ func TestChildGraph(t *testing.T) {
 		t.Errorf("suggestions in the inherited scope = %v", got)
 	}
 
-	// A foreign Reader cannot be a parent.
-	if _, err := NewGraph("x:", foreign{}, lineage.Follow); err == nil {
-		t.Errorf("a parent without rows must be refused")
+	if _, err := NewChild("x:", View{}, Options{}); err == nil {
+		t.Errorf("a zero View is no parent")
+	}
+	if _, err := NewChild("", parent.View(), Options{}); err == nil {
+		t.Errorf("a child with prefix \"\" would hide its whole parent, and must be refused")
+	}
+}
+
+// A child owns its scopes outright. Both scenarios below were real defects
+// (round-1 review): with the parent's rows readable under the child's
+// prefix, a parent write changed an edge under derived rows the child had
+// computed and kept masking.
+func TestChildOwnsItsScopes(t *testing.T) {
+	parent := newRoot(t) // prefix "": any parent user can write "example:"
+	child, err := NewChild("example:", parent.View(), Options{})
+	must(t, err)
+
+	// A veto written in the parent must not leave a match standing in the child.
+	must(t, parent.Set("example:", bob, alice, 50, 1))
+	must(t, child.Set("example:", alice, bob, 50, 1))
+	if child.Mutual("example:", alice, bob) != 0 {
+		t.Errorf("the parent's edge in the child's scope must be invisible to the child")
+	}
+	must(t, child.Set("example:", bob, alice, 50, 1))
+	_, err = child.Propose("example:", alice, bob, 1)
+	must(t, err)
+	must(t, parent.Set("example:", bob, alice, -100, 2))
+	if child.Mutual("example:", alice, bob) != 50 || len(child.Matches("example:", alice)) != 1 {
+		t.Errorf("the child's match stands on the child's own edges")
+	}
+
+	// A parent match in the child's scope never leaks into the child's lists.
+	both(t, parent, "example:", carol, dave, 60, 60)
+	_, err = parent.Propose("example:", carol, dave, 1)
+	must(t, err)
+	both(t, child, "example:", carol, erin, 70, 70)
+	_, err = child.Propose("example:", carol, erin, 1)
+	must(t, err)
+	if m := child.Matches("example:", carol); len(m) != 1 || m[0].Addr != erin {
+		t.Errorf("child's carol holds only the child's match, got %v", m)
+	}
+	must(t, parent.Unmatch("example:", dave, carol))
+	both(t, child, "example:", dave, carol, 40, 40)
+	_, err = child.Propose("example:", dave, carol, 1)
+	must(t, err)
+	if m := child.Matches("example:", carol); len(m) != 2 || indexOf(m, dave) < 0 || indexOf(m, erin) < 0 {
+		t.Errorf("no duplicate, no ghost: %v", m)
+	}
+	// Scopes outside the prefix still read through, live.
+	both(t, parent, "", alice, frank, 30, 30)
+	if child.Mutual("", alice, frank) != 30 {
+		t.Errorf("the global scope follows the parent")
+	}
+}
+
+// An heir of a paused parent reads everything, its own scopes included.
+func TestSuccessorInherits(t *testing.T) {
+	parent := newRoot(t)
+	both(t, parent, "", alice, bob, 80, 80)
+	_, err := parent.Propose("", alice, bob, 1)
+	must(t, err)
+	must(t, parent.Pause("gno.land/r/heir"))
+	heir, err := NewChild("", parent.View(), Options{Successor: true})
+	must(t, err)
+	if heir.Mutual("", alice, bob) != 80 || len(heir.Matches("", bob)) != 1 {
+		t.Errorf("a successor inherits rows and derived rows alike")
+	}
+	both(t, heir, "", alice, carol, 60, 60)
+	if heir.Cluster("", carol) != heir.Cluster("", alice) {
+		t.Errorf("the heir keeps labelling on top of what it inherited")
 	}
 }
 
 func TestSnapshotView(t *testing.T) {
-	g := newRoot(t)
+	if _, err := newRoot(t).Snapshot(); err == nil {
+		t.Errorf("a graph built without Options.Snapshots cannot snapshot")
+	}
+	g, err := NewRoot("", Options{Snapshots: true})
+	must(t, err)
 	both(t, g, "", alice, bob, 80, 80)
 	id, err := g.Snapshot()
 	must(t, err)
 	snap, err := g.SnapshotView(id)
 	must(t, err)
-	pin := g.Pin()
+	pin, err := g.Pin()
+	must(t, err)
 	must(t, g.Set("", alice, bob, -1, 2))
 	if snap.Mutual("", alice, bob) != 80 || pin.Mutual("", alice, bob) != 80 {
 		t.Errorf("a snapshot keeps the old graph")
@@ -352,18 +427,12 @@ func TestSnapshotView(t *testing.T) {
 	if g.View().Mutual("", alice, bob) != 0 {
 		t.Errorf("the live view moves on")
 	}
+	child, err := NewChild("mine:", snap, Options{})
+	must(t, err)
+	if child.Mode() != lineage.Pinned || child.Mutual("", alice, bob) != 80 {
+		t.Errorf("a child of a snapshot attaches as Pinned and reads the pin")
+	}
 }
-
-// foreign is an affinity.Reader with no rows behind it.
-type foreign struct{}
-
-func (foreign) Edge(string, address, address) (affinity.Edge, bool)  { return affinity.Edge{}, false }
-func (foreign) Out(string, address, int) []affinity.Edge             { return nil }
-func (foreign) In(string, address, int) []affinity.Edge              { return nil }
-func (foreign) Mutual(string, address, address) int                  { return 0 }
-func (foreign) Suggest(string, address, int) []affinity.Suggestion   { return nil }
-func (foreign) Cluster(_ string, a address) address                  { return a }
-func (foreign) Matches(string, address) []affinity.Match             { return nil }
 
 // View must satisfy the ABI, checked at compile time.
 var _ affinity.Reader = View{}

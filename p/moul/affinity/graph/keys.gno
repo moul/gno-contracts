@@ -12,21 +12,25 @@ import (
 // its own scopes can never collide with its parent's keys, and a migration
 // moves rows without knowing what they mean.
 //
-//	o/<scope>/<from>/<to>  -> "<weight>:<height>"   what from declared
-//	i/<scope>/<to>/<from>  -> "<weight>:<height>"   the same edge, indexed by target
-//	m/<scope>/<a>/<b>      -> "<mutual>"            only while mutual > 0, both directions
-//	c/<scope>/<a>          -> "<label address>"     absent means a's own address
-//	x/<scope>/<a>          -> "<addr>:<score>,...;<bumps>@<window start>"
+//	o/<scope>/<from>/<to>  -> "<w>:<h>[:<rw>]"   what from declared; rw is to's weight for from
+//	i/<scope>/<to>/<from>  -> "<w>:<h>"          the same edge, indexed by target
+//	u/<scope>/<a>          -> "<deg>|<label>|<bumps>@<window>|<addr>:<score>,..."
+//
+// Three rows where there were five. The mutual affinity of a pair needs no
+// row of its own: each side's edge carries the other side's weight (rw), so
+// Mutual is one read and Mutuals is the scan of a's own edges. Everything
+// derived about one person (out-degree, cluster label, match list, bump
+// counter) shares one row, which is absent while all of it is empty. On a B+
+// tree a row is ~490 B of storage, nearly all of it node overhead, so a row
+// saved is worth far more than any byte shaved off a value.
 //
 // A scope never contains '/', which ValidateScope guarantees, so a prefix is
 // always unambiguous. Values are strings, not structs: an encoded row costs
 // its bytes, a stored struct ~780 B more (EFFECTIVE_GNO.md 2.1).
 const (
-	tOut     = "o/"
-	tIn      = "i/"
-	tMutual  = "m/"
-	tCluster = "c/"
-	tMatch   = "x/"
+	tOut    = "o/"
+	tIn     = "i/"
+	tPerson = "u/"
 )
 
 func edgeKey(scope string, from, to address) string {
@@ -37,13 +41,7 @@ func inKey(scope string, to, from address) string {
 	return tIn + scope + "/" + to.String() + "/" + from.String()
 }
 
-func mutualKey(scope string, a, b address) string {
-	return tMutual + scope + "/" + a.String() + "/" + b.String()
-}
-
-func clusterKey(scope string, a address) string { return tCluster + scope + "/" + a.String() }
-
-func matchKey(scope string, a address) string { return tMatch + scope + "/" + a.String() }
+func personKey(scope string, a address) string { return tPerson + scope + "/" + a.String() }
 
 // prefixRange is the [start, end) range covering every key under prefix,
 // which always ends in '/': the byte after '/' is '0'.
@@ -59,8 +57,18 @@ func inPrefix(scope string, to address) string {
 	return tIn + scope + "/" + to.String() + "/"
 }
 
-func mutualPrefix(scope string, a address) string {
-	return tMutual + scope + "/" + a.String() + "/"
+// scopeOf is the scope segment of any graph key, and whether the key has
+// one: everything between the first and the second '/'.
+func scopeOf(key string) (string, bool) {
+	i := strings.IndexByte(key, '/')
+	if i < 0 {
+		return "", false
+	}
+	j := strings.IndexByte(key[i+1:], '/')
+	if j < 0 {
+		return "", false
+	}
+	return key[i+1 : i+1+j], true
 }
 
 // lastSegment is the address after the final '/'.
@@ -68,56 +76,120 @@ func lastSegment(key string) address {
 	return address(key[strings.LastIndex(key, "/")+1:])
 }
 
-func encodeEdge(w int, h int64) string {
-	return strconv.Itoa(w) + ":" + strconv.FormatInt(h, 10)
+// edgeVal is one o/ or i/ row.
+type edgeVal struct {
+	w     int
+	h     int64
+	rw    int  // the other side's weight for this pair (o/ rows only)
+	hasRW bool // whether the other side declared anything
 }
 
-func decodeEdge(v string) (int, int64) {
-	i := strings.Index(v, ":")
-	if i < 0 {
-		return 0, 0
+func (e edgeVal) mutual() int {
+	if !e.hasRW {
+		return 0
 	}
-	w, _ := strconv.Atoi(v[:i])
-	h, _ := strconv.ParseInt(v[i+1:], 10, 64)
-	return w, h
+	return affinity.MutualOf(e.w, e.rw)
 }
 
-// slots is one person's match list plus the bump counter that protects it.
-type slots struct {
-	list        []affinity.Match
+func encodeEdge(e edgeVal) string {
+	s := strconv.Itoa(e.w) + ":" + strconv.FormatInt(e.h, 10)
+	if e.hasRW {
+		s += ":" + strconv.Itoa(e.rw)
+	}
+	return s
+}
+
+func decodeEdge(v string) edgeVal {
+	var e edgeVal
+	i := strings.IndexByte(v, ':')
+	if i < 0 {
+		return e
+	}
+	e.w = atoi(v[:i])
+	rest := v[i+1:]
+	if j := strings.IndexByte(rest, ':'); j >= 0 {
+		e.rw, e.hasRW = atoi(rest[j+1:]), true
+		rest = rest[:j]
+	}
+	e.h, _ = strconv.ParseInt(rest, 10, 64)
+	return e
+}
+
+// person is everything derived about one address in one scope.
+type person struct {
+	deg         int     // edges declared in this scope, so the MaxOut check is one read
+	label       address // cluster label; "" means the person's own address
 	bumps       int
 	windowStart int64
+	list        []affinity.Match
 }
 
-func encodeSlots(s slots) string {
-	parts := make([]string, 0, len(s.list))
-	for _, m := range s.list {
+func (p person) empty() bool {
+	return p.deg == 0 && p.label == "" && p.bumps == 0 && len(p.list) == 0
+}
+
+func encodePerson(p person) string {
+	parts := make([]string, 0, len(p.list))
+	for _, m := range p.list {
 		parts = append(parts, m.Addr.String()+":"+strconv.Itoa(m.Score))
 	}
-	return strings.Join(parts, ",") + ";" + strconv.Itoa(s.bumps) + "@" +
-		strconv.FormatInt(s.windowStart, 10)
+	return strconv.Itoa(p.deg) + "|" + p.label.String() + "|" + strconv.Itoa(p.bumps) + "@" +
+		strconv.FormatInt(p.windowStart, 10) + "|" + strings.Join(parts, ",")
 }
 
-func decodeSlots(v string) slots {
-	var s slots
-	semi := strings.Index(v, ";")
-	if semi < 0 {
-		return s
+func decodePerson(v string) person {
+	var p person
+	f := strings.SplitN(v, "|", 4)
+	if len(f) != 4 {
+		return p
 	}
-	if list := v[:semi]; list != "" {
-		for _, item := range strings.Split(list, ",") {
-			c := strings.Index(item, ":")
+	p.deg = atoi(f[0])
+	p.label = address(f[1])
+	if at := strings.IndexByte(f[2], '@'); at >= 0 {
+		p.bumps = atoi(f[2][:at])
+		p.windowStart, _ = strconv.ParseInt(f[2][at+1:], 10, 64)
+	}
+	if f[3] != "" {
+		for _, item := range strings.Split(f[3], ",") {
+			c := strings.IndexByte(item, ':')
 			if c < 0 {
 				continue
 			}
-			score, _ := strconv.Atoi(item[c+1:])
-			s.list = append(s.list, affinity.Match{Addr: address(item[:c]), Score: score})
+			p.list = append(p.list, affinity.Match{Addr: address(item[:c]), Score: atoi(item[c+1:])})
 		}
 	}
-	tail := v[semi+1:]
-	if at := strings.Index(tail, "@"); at >= 0 {
-		s.bumps, _ = strconv.Atoi(tail[:at])
-		s.windowStart, _ = strconv.ParseInt(tail[at+1:], 10, 64)
+	return p
+}
+
+// labelOf reads only the label field, without decoding the match list: a
+// relabel reads one per neighbour.
+func labelOf(v string) address {
+	i := strings.IndexByte(v, '|')
+	if i < 0 {
+		return ""
 	}
-	return s
+	j := strings.IndexByte(v[i+1:], '|')
+	if j < 0 {
+		return ""
+	}
+	return address(v[i+1 : i+1+j])
+}
+
+func atoi(s string) int {
+	n := 0
+	neg := false
+	for i := 0; i < len(s); i++ {
+		if i == 0 && s[i] == '-' {
+			neg = true
+			continue
+		}
+		if s[i] < '0' || s[i] > '9' {
+			return 0
+		}
+		n = n*10 + int(s[i]-'0')
+	}
+	if neg {
+		return -n
+	}
+	return n
 }

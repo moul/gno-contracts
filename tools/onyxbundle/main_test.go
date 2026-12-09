@@ -1,0 +1,170 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const testNS = "g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z"
+
+// fixture writes a tiny repository: a shared dep live on onyx (cow), a dep
+// that is not (orphan), and a three-package chain over them.
+func fixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	files := map[string]string{
+		"p/moul/cow/gnomod.toml": `module = "gno.land/p/moul/cow/v0"
+gno = "0.9"
+
+[[deployment]]
+  chain = "onyx-1"
+  path = "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/cow/v0"
+  revision = "4c02d6d"
+`,
+		"p/moul/orphan/gnomod.toml": "module = \"gno.land/p/moul/orphan/v0\"\ngno = \"0.9\"\n",
+		"p/moul/lineage/gnomod.toml": `module = "gno.land/p/moul/lineage/v0"
+gno = "0.9"
+# a comment that costs deposit
+`,
+		"p/moul/lineage/lineage.gno": "package lineage\n\nimport \"gno.land/p/moul/cow/v0\"\n\nvar _ = cow.NewTree\n",
+		"p/moul/lineage/lineage_test.gno": "package lineage\n\nimport \"gno.land/p/moul/orphan/v0\"\n",
+		"r/moul/aff/gen1/gnomod.toml":      "module = \"gno.land/r/moul/aff/v1\"\ngno = \"0.9\"\n",
+		"r/moul/aff/gen1/a.gno":            "package aff\n\nimport (\n\t\"chain\"\n\t\"gno.land/p/moul/lineage/v0\"\n\t\"gno.land/p/nt/avl/v0\"\n)\n",
+		"r/moul/aff/gen1/filetests/z_filetest.gno": "package main\n",
+		"r/moul/aff/gen2/gnomod.toml":              "module = \"gno.land/r/moul/aff/v2\"\ngno = \"0.9\"\nprivate = true\n",
+		"r/moul/aff/gen2/b.gno":                    "package aff\n\nimport v1 \"gno.land/r/moul/aff/v1\"\n\nconst self = \"gno.land/r/moul/aff/v2\"\n",
+		"r/moul/bad/gnomod.toml":                   "module = \"gno.land/r/moul/bad/v0\"\ngno = \"0.9\"\n",
+		"r/moul/bad/c.gno":                         "package bad\n\nimport \"gno.land/p/moul/orphan/v0\"\n",
+	}
+	for name, body := range files {
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func TestRun(t *testing.T) {
+	chain := []string{"r/moul/aff/gen2", "r/moul/aff/gen1", "p/moul/lineage"} // deliberately out of order
+	tests := []struct {
+		name    string
+		args    []string
+		wantErr string
+		want    []string // substrings of deploy.sh, in this order
+		files   map[string][]string
+		absent  []string // files that must not be shipped
+	}{
+		{
+			name:    "refuses any other chain",
+			args:    append([]string{"-chain-id", "gnoland-1"}, chain...),
+			wantErr: `chain id "gnoland-1" refused`,
+		},
+		{
+			name:    "refuses a dep that is not live on onyx",
+			args:    []string{"r/moul/bad"},
+			wantErr: "imports gno.land/p/moul/orphan/v0, which is neither in the bundle nor recorded as live on onyx-1",
+		},
+		{
+			name:    "refuses a bad namespace",
+			args:    append([]string{"-ns", "moul"}, chain...),
+			wantErr: "is not a g1 address",
+		},
+		{
+			name: "rewrites the chain, maps shared deps, orders by import",
+			args: append([]string{"-call", "r/moul/aff/gen1:AllowExtension:@r/moul/aff/gen2"}, chain...),
+			want: []string{
+				"set -eu",
+				"CHAIN=onyx-1",
+				"-pkgpath gno.land/p/" + testNS + "/lineage/v0 ",
+				"-pkgpath gno.land/r/" + testNS + "/aff/v1 ",
+				"-pkgpath gno.land/r/" + testNS + "/aff/v2 ",
+				"maketx call -pkgpath gno.land/r/" + testNS + "/aff/v1 -func AllowExtension -args \"gno.land/r/" + testNS + "/aff/v2\" -gas-wanted 30000000 -gas-fee 90000ugnot",
+			},
+			files: map[string][]string{
+				"00/lineage.gno": {`"gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/cow/v0"`},
+				"00/gnomod.toml": {`module = "gno.land/p/` + testNS + `/lineage/v0"`},
+				"01/a.gno":       {`"gno.land/p/` + testNS + `/lineage/v0"`, `"gno.land/p/nt/avl/v0"`, `"chain"`},
+				"02/b.gno":       {`v1 "gno.land/r/` + testNS + `/aff/v1"`, `"gno.land/r/` + testNS + `/aff/v2"`},
+				"02/gnomod.toml": {"private = true"},
+			},
+			absent: []string{"00/lineage_test.gno", "01/filetests"},
+		},
+		{
+			name: "a new major for a path already taken",
+			args: append([]string{"-version", "p/moul/lineage=v1"}, chain...),
+			want: []string{"-pkgpath gno.land/p/" + testNS + "/lineage/v1 "},
+			files: map[string][]string{
+				"01/a.gno": {`"gno.land/p/` + testNS + `/lineage/v1"`},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := fixture(t)
+			out := filepath.Join(t.TempDir(), "bundle")
+			args := append([]string{"-root", root, "-ns", testNS, "-out", out}, tt.args...)
+			err := run(args)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("err = %v, want %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			script, err := os.ReadFile(filepath.Join(out, "deploy.sh"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			rest := string(script)
+			for _, w := range tt.want {
+				i := strings.Index(rest, w)
+				if i < 0 {
+					t.Fatalf("deploy.sh lacks %q (in order):\n%s", w, script)
+				}
+				rest = rest[i+len(w):]
+			}
+			for name, subs := range tt.files {
+				raw, err := os.ReadFile(filepath.Join(out, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range subs {
+					if !strings.Contains(string(raw), s) {
+						t.Errorf("%s lacks %q:\n%s", name, s, raw)
+					}
+				}
+				if strings.Contains(string(raw), "gno.land/p/moul/") || strings.Contains(string(raw), "gno.land/r/moul/") {
+					t.Errorf("%s still names a moul path:\n%s", name, raw)
+				}
+			}
+			for _, name := range tt.absent {
+				if _, err := os.Stat(filepath.Join(out, name)); err == nil {
+					t.Errorf("%s was shipped", name)
+				}
+			}
+		})
+	}
+}
+
+func TestDeposit(t *testing.T) {
+	tests := []struct {
+		size, want int
+	}{
+		{0, 1_000_000},
+		{38279, 4_253_715}, // 0.85 x 100 x 38,279 + 1 GNOT
+		{100_000, 9_500_000},
+	}
+	for _, tt := range tests {
+		if got := deposit(tt.size); got != tt.want {
+			t.Errorf("deposit(%d) = %d, want %d", tt.size, got, tt.want)
+		}
+	}
+}

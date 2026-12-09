@@ -11,10 +11,11 @@ import (
 // realm's live map, one of its snapshots, a child layer. It implements
 // affinity.Reader and adds KV, which is what lets another graph attach to it.
 //
-// It is a value type with one unexported field and no writing method, so a
+// It is a value type with unexported fields and no writing method, so a
 // realm can hand it to anybody.
 type View struct {
-	kv lineage.Reader
+	kv     lineage.Reader
+	pinned bool // read off a snapshot: a child attaches as Pinned
 }
 
 // ViewOf reads a graph out of kv.
@@ -24,31 +25,46 @@ func ViewOf(kv lineage.Reader) View { return View{kv: kv} }
 // pinning it. Read-only, like everything else here.
 func (v View) KV() lineage.Reader { return v.kv }
 
+func (v View) edge(scope string, from, to address) (edgeVal, bool) {
+	raw, ok := v.kv.Get(edgeKey(scope, from, to))
+	if !ok {
+		return edgeVal{}, false
+	}
+	return decodeEdge(raw), true
+}
+
+func (v View) person(scope string, a address) person {
+	raw, ok := v.kv.Get(personKey(scope, a))
+	if !ok {
+		return person{}
+	}
+	return decodePerson(raw)
+}
+
 // Edge is from's declared affinity for to.
 func (v View) Edge(scope string, from, to address) (affinity.Edge, bool) {
-	raw, ok := v.kv.Get(edgeKey(scope, from, to))
+	e, ok := v.edge(scope, from, to)
 	if !ok {
 		return affinity.Edge{}, false
 	}
-	w, h := decodeEdge(raw)
-	return affinity.Edge{From: from, To: to, Weight: w, Height: h, Scope: scope}, true
+	return affinity.Edge{From: from, To: to, Weight: e.w, Height: e.h, Scope: scope}, true
 }
 
 func (v View) weight(scope string, from, to address) int {
-	e, _ := v.Edge(scope, from, to)
-	return e.Weight
+	e, _ := v.edge(scope, from, to)
+	return e.w
 }
 
-// Out is what from declared, strongest first, at most limit (capped at
-// MaxList).
+// Out is what from declared, strongest first, at most limit (MaxList when
+// limit is 0 or more than MaxList).
 func (v View) Out(scope string, from address, limit int) []affinity.Edge {
 	limit = clampLimit(limit)
 	var out []affinity.Edge
 	start, end := prefixRange(outPrefix(scope, from))
 	v.kv.Iterate(start, end, func(k, raw string) bool {
-		w, h := decodeEdge(raw)
-		out = append(out, affinity.Edge{From: from, To: lastSegment(k), Weight: w, Height: h, Scope: scope})
-		return len(out) >= 2*MaxOut
+		e := decodeEdge(raw)
+		out = append(out, affinity.Edge{From: from, To: lastSegment(k), Weight: e.w, Height: e.h, Scope: scope})
+		return len(out) >= MaxOut
 	})
 	sort.Sort(byWeight(out))
 	if len(out) > limit {
@@ -58,33 +74,42 @@ func (v View) Out(scope string, from address, limit int) []affinity.Edge {
 }
 
 // In is what others declared about to, in address order, at most limit
-// (capped at MaxList). Not ranked: anyone can add an in-edge to anyone, so
-// ranking would mean reading all of them.
+// (MaxList when limit is 0 or more than MaxList). Not ranked: anyone can add
+// an in-edge to anyone, so ranking would mean reading all of them.
 func (v View) In(scope string, to address, limit int) []affinity.Edge {
 	limit = clampLimit(limit)
 	var out []affinity.Edge
 	start, end := prefixRange(inPrefix(scope, to))
 	v.kv.Iterate(start, end, func(k, raw string) bool {
-		w, h := decodeEdge(raw)
-		out = append(out, affinity.Edge{From: lastSegment(k), To: to, Weight: w, Height: h, Scope: scope})
+		e := decodeEdge(raw)
+		out = append(out, affinity.Edge{From: lastSegment(k), To: to, Weight: e.w, Height: e.h, Scope: scope})
 		return len(out) >= limit
 	})
 	return out
 }
 
-// Mutual is MutualOf(w(a,b), w(b,a)), read from the edges themselves.
+// Mutual is MutualOf(w(a,b), w(b,a)): one read, since a's edge row carries
+// b's weight.
 func (v View) Mutual(scope string, a, b address) int {
-	return affinity.MutualOf(v.weight(scope, a, b), v.weight(scope, b, a))
+	e, ok := v.edge(scope, a, b)
+	if !ok {
+		return 0
+	}
+	return e.mutual()
 }
 
-// Mutuals is everyone a has a mutual tie with, strongest first, read from
-// the maintained index. Bounded by a's out-degree.
+// Mutuals is everyone a has a mutual tie with, strongest first: a scan of
+// a's own edges, so at most MaxOut rows.
 func (v View) Mutuals(scope string, a address) []affinity.Match {
 	var out []affinity.Match
-	start, end := prefixRange(mutualPrefix(scope, a))
+	start, end := prefixRange(outPrefix(scope, a))
+	n := 0
 	v.kv.Iterate(start, end, func(k, raw string) bool {
-		out = append(out, affinity.Match{Addr: lastSegment(k), Score: atoi(raw)})
-		return len(out) >= 2*MaxOut
+		n++
+		if mu := decodeEdge(raw).mutual(); mu > 0 {
+			out = append(out, affinity.Match{Addr: lastSegment(k), Score: mu})
+		}
+		return n >= MaxOut
 	})
 	sort.Sort(byScore(out))
 	return out
@@ -98,8 +123,9 @@ func (v View) Mutuals(scope string, a address) []affinity.Match {
 // negative), and anyone who keeps a away. At most n (capped at MaxSuggest).
 //
 // The bound is the point: at most HopFanout*HopFanout candidates are scored,
-// whatever the graph's size, so the answer costs the same for the first user
-// and the millionth.
+// reading at most 1+HopFanout edge ranges of MaxOut rows each, whatever the
+// graph's size, so the answer costs the same for the first user and the
+// millionth.
 func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 	if n <= 0 {
 		return nil
@@ -108,19 +134,26 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 		n = MaxSuggest
 	}
 	known := map[address]bool{a: true}
+	var hop1 []affinity.Match
 	start, end := prefixRange(outPrefix(scope, a))
-	v.kv.Iterate(start, end, func(k, _ string) bool {
-		known[lastSegment(k)] = true
-		return len(known) > 2*MaxOut
+	rows := 0
+	v.kv.Iterate(start, end, func(k, raw string) bool {
+		rows++
+		b := lastSegment(k)
+		known[b] = true
+		if mu := decodeEdge(raw).mutual(); mu > 0 {
+			hop1 = append(hop1, affinity.Match{Addr: b, Score: mu})
+		}
+		return rows >= MaxOut
 	})
+	sort.Sort(byScore(hop1))
+	if len(hop1) > HopFanout {
+		hop1 = hop1[:HopFanout]
+	}
 
 	score := map[address]int{}
 	via := map[address]int{}
 	var order []address // first-seen order, sorted below: maps are never a sort
-	hop1 := v.Mutuals(scope, a)
-	if len(hop1) > HopFanout {
-		hop1 = hop1[:HopFanout]
-	}
 	for _, b := range hop1 {
 		hop2 := v.Mutuals(scope, b.Addr)
 		if len(hop2) > HopFanout {
@@ -158,23 +191,17 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 // Cluster is a's community label, a's own address until label propagation
 // has given it another.
 func (v View) Cluster(scope string, a address) address {
-	if raw, ok := v.kv.Get(clusterKey(scope, a)); ok {
-		return address(raw)
+	if raw, ok := v.kv.Get(personKey(scope, a)); ok {
+		if l := labelOf(raw); l != "" {
+			return l
+		}
 	}
 	return a
 }
 
 // Matches is a's match list, strongest first.
 func (v View) Matches(scope string, a address) []affinity.Match {
-	return v.slots(scope, a).list
-}
-
-func (v View) slots(scope string, a address) slots {
-	raw, ok := v.kv.Get(matchKey(scope, a))
-	if !ok {
-		return slots{}
-	}
-	return decodeSlots(raw)
+	return v.person(scope, a).list
 }
 
 func clampLimit(limit int) int {
@@ -182,25 +209,6 @@ func clampLimit(limit int) int {
 		return MaxList
 	}
 	return limit
-}
-
-func atoi(s string) int {
-	n := 0
-	neg := false
-	for i := 0; i < len(s); i++ {
-		if i == 0 && s[i] == '-' {
-			neg = true
-			continue
-		}
-		if s[i] < '0' || s[i] > '9' {
-			return 0
-		}
-		n = n*10 + int(s[i]-'0')
-	}
-	if neg {
-		return -n
-	}
-	return n
 }
 
 // Every order below is total: ties fall back to the address, so a Render

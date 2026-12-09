@@ -1,7 +1,15 @@
 # lineage
 
-An ordered string map with a parent, a lifecycle and a way to be succeeded, on the
-copy-on-write tree of `p/moul/cow`.
+An ordered string map with a parent, a lifecycle and a way to be succeeded. It sits on
+a B+ tree (`p/nt/bptree`, ~490 B of storage per row), or on the copy-on-write tree of
+`p/moul/cow` (~2,160 B per row) when built with `Options{Snapshots: true}`, the only
+backend that can take an O(1) snapshot.
+
+```go
+m := lineage.New()                                                   // B+ tree, no snapshots
+s, _ := lineage.NewWith(nil, lineage.Root, lineage.Options{Snapshots: true}) // cow
+id, _ := s.Snapshot()                                                // refused on m
+```
 
 It answers the question every long-lived realm meets: the path is permanent, the code
 is permanent, the data keeps growing, so how does a second generation take over or
@@ -19,7 +27,8 @@ child.Delete("k")                                          // a tombstone if the
 Reads look locally, then up the chain (at most `MaxDepth = 8` layers). Iteration
 merges every layer in key order, local winning, tombstones hiding. The parent is any
 `Reader`: a live `View` (FOLLOW: later parent writes stay visible unless overridden)
-or a `SnapshotReader(id)` (pinned at that moment, O(1) via a cow clone).
+or a `SnapshotReader(id)` (pinned at that moment, O(1) via a cow clone; ids are never
+reused, and a frozen map refuses a snapshot because it is already its own).
 
 ## Lifecycle
 

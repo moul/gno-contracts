@@ -1,54 +1,118 @@
-// Package snapshot is a contest that pins the affinity graph at its start:
-// the scores it shows are the graph as it was when the contest opened, and
-// nothing anybody declares afterwards can move them.
+// Package snapshot is a contest with rounds: entrants declare affinities in
+// the contest's own graph, anyone closes a round once RoundBlocks have
+// passed, and each closed round's standings are a snapshot that nothing
+// declared afterwards can move.
 //
-// The pin is kept INSIDE the first generation (Snapshot, then
-// SnapshotReader(id)), not in this realm. That is the form that never
-// depends on whether one realm may hold another realm's copy-on-write nodes;
-// DESIGN.md beside the affinity package records what was measured about the
-// other form. Pinning costs O(1): the snapshot shares every node with the
-// live graph until the live graph is written again.
+// It is the one realm here built with graph.Options{Snapshots: true}, and
+// that is the point: a snapshot needs the copy-on-write tree, which costs
+// about 4.4x the storage per row of the B+ tree the canonical graph uses, so
+// only the realm that takes snapshots pays for them. Snapshot is O(1): a pin
+// shares every node with the live graph until the graph is written again.
+// The contest keeps the last Keep rounds and drops older pins, so the nodes
+// only they kept alive are released.
 package snapshot
 
 import (
+	"chain/runtime"
 	"strconv"
 
+	"gno.land/p/moul/affinity/graph/v0"
 	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
-	v1 "gno.land/r/moul/affinity/v1"
 )
 
-// pin is the id of the snapshot taken when this realm was deployed.
-var pin int
+const (
+	// RoundBlocks is how long a round lasts at least.
+	RoundBlocks = 100
+	// Keep is how many closed rounds stay readable.
+	Keep = 4
+)
 
-func init(cur realm) {
-	pin = v1.Snapshot(cross(cur))
+var (
+	g         = mustGraph()
+	rounds    []int // snapshot ids, oldest first
+	closed    int   // rounds closed so far, the number of the last one
+	lastClose int64
+)
+
+func mustGraph() *graph.Graph {
+	gr, err := graph.NewRoot("", graph.Options{Snapshots: true})
+	if err != nil {
+		panic(err.Error())
+	}
+	return gr
 }
 
-// Pin is the snapshot id this contest scores against.
-func Pin() int { return pin }
+func must(err error) {
+	if err != nil {
+		panic(err.Error())
+	}
+}
 
-// AtStart is the graph as it was when the contest opened.
-func AtStart() abi.Reader { return v1.SnapshotReader(pin) }
+// Set declares the caller's affinity for to in the contest. Zero removes it.
+func Set(cur realm, to address, weight int) {
+	must(g.Set("", cur.Previous().Address(), to, weight, runtime.ChainHeight()))
+}
 
-// Render is the home page, or ":<address>" comparing the pinned and live
-// graphs for that address.
+// Close ends the current round: its standings are pinned as they are now.
+// Anyone may call it, once RoundBlocks have passed since the last close.
+func Close(cur realm) {
+	h := runtime.ChainHeight()
+	if closed > 0 && h < lastClose+RoundBlocks {
+		panic("the round runs until block " + strconv.FormatInt(lastClose+RoundBlocks, 10))
+	}
+	if len(rounds) == Keep {
+		must(g.DropSnapshot(rounds[0]))
+		rounds = rounds[1:]
+	}
+	id, err := g.Snapshot()
+	must(err)
+	rounds = append(rounds, id)
+	closed++
+	lastClose = h
+}
+
+// Round is the standings at the close of round n, or false once it has been
+// dropped (only the last Keep rounds stay) or before it closes.
+func Round(n int) (abi.Reader, bool) {
+	i := len(rounds) - (closed - n) - 1
+	if n < 1 || n > closed || i < 0 {
+		return nil, false
+	}
+	v, err := g.SnapshotView(rounds[i])
+	if err != nil {
+		return nil, false
+	}
+	return v, true
+}
+
+// Live is the contest graph as it is now.
+func Live() abi.Reader { return g.View() }
+
+// Render is the home page, or ":<address>" comparing that address at the
+// close of the last round and now.
 func Render(path string) string {
 	if path == "" {
-		return md.H1("A contest, pinned at its start") +
-			"Scores here come from snapshot " + md.InlineCode("#"+strconv.Itoa(pin)) +
-			" of generation 1, taken when this realm was deployed. Append " +
-			md.InlineCode(":<address>") + " to compare an address at the start and now.\n"
+		return md.H1("A contest, in rounds") +
+			"Declare affinities here; anyone closes a round once " + strconv.Itoa(RoundBlocks) +
+			" blocks have passed, and its standings are pinned. Rounds closed: " + strconv.Itoa(closed) +
+			". Append " + md.InlineCode(":<address>") + " to compare an address at the last close and now.\n\n" +
+			ui.Action("Declare an affinity", "Set", "to", "", "weight", "50") + " · " +
+			ui.Action("Close the round", "Close") + "\n"
 	}
 	a := address(path)
 	if !a.IsValid() {
 		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
 	}
-	start, live := AtStart(), v1.Reader()
-	t := ui.NewTable("with", "mutual at the start", "mutual now")
+	last, ok := Round(closed)
+	if !ok {
+		return md.H1("Contest standing of "+ui.Addr(a)) + ui.Empty("No round has closed yet.")
+	}
+	live := Live()
+	t := ui.NewTable("with", "mutual at round "+strconv.Itoa(closed), "mutual now")
 	for _, e := range live.Out("", a, 10) {
-		t.Row(ui.Addr(e.To), strconv.Itoa(start.Mutual("", a, e.To)), strconv.Itoa(live.Mutual("", a, e.To)))
+		t.Row(ui.Addr(e.To), strconv.Itoa(last.Mutual("", a, e.To)), strconv.Itoa(live.Mutual("", a, e.To)))
 	}
 	return md.H1("Contest standing of "+ui.Addr(a)) + t.OrEmpty("No declarations.") + "\n"
 }

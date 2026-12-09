@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"gno.land/p/moul/affinity/graph/v0"
-	"gno.land/p/moul/lineage/v0"
 	"gno.land/p/nt/testutils/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
@@ -29,7 +28,7 @@ func main(cur realm) {
 	v1.Set(cross(cur), alice, "", 40)
 
 	var err error
-	heir, err = graph.NewGraph("", v1.Reader(), lineage.Follow)
+	heir, err = graph.NewChild("", v1.Reader().(graph.View), graph.Options{Successor: true})
 	if err != nil {
 		panic(err.Error())
 	}

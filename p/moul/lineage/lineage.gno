@@ -9,7 +9,9 @@
 //
 // # Layers
 //
-// A [Map] is a local copy-on-write tree, optionally over a parent [Reader].
+// A [Map] is a local tree, optionally over a parent [Reader]: a B+ tree, or a
+// copy-on-write tree when built with [Options].Snapshots, the one that makes
+// [Map.Snapshot] O(1) and costs about 4.4x the storage per row.
 // Reads look locally first, then up the chain. A delete of a key the parent
 // holds writes a tombstone, which masks it. Iteration merges every layer in
 // key order, local winning, and is deterministic. A chain is at most
@@ -21,18 +23,18 @@
 //
 // # Lifecycle
 //
-//	        Pause(heir)               Freeze()
-//	Live ---------------> Paused     Live -----------> Frozen (forever)
-//	  ^                     |
-//	  +------ Resume() -----+  only until the heir has acted
+//		        Pause(heir)               Freeze()
+//		Live ---------------> Paused     Live -----------> Frozen (forever)
+//		  ^                     |
+//		  +------ Resume() -----+  only until the heir has acted
 //
-//   - Live: the owning realm writes.
-//   - Paused(heir): writes refused. Exactly one heir, a realm path, may call
-//     [Map.Free] (delete a key, which returns its storage deposit) and
-//     [Map.Migrate] (hand over up to [MaxMigrate] entries and delete them
-//     here, in one call). The heir can never set a value in this map.
-//   - Frozen: irreversible. Nobody writes, not the owner, not an heir. Any
-//     number of children may build on it, and none has any power over it.
+//	  - Live: the owning realm writes.
+//	  - Paused(heir): writes refused. Exactly one heir, a realm path, may call
+//	    [Map.Free] (delete a key, which returns its storage deposit) and
+//	    [Map.Migrate] (hand over up to [MaxMigrate] entries and delete them
+//	    here, in one call). The heir can never set a value in this map.
+//	  - Frozen: irreversible. Nobody writes, not the owner, not an heir. Any
+//	    number of children may build on it, and none has any power over it.
 //
 // # Ownership
 //
@@ -51,8 +53,6 @@ package lineage
 import (
 	"errors"
 	"strconv"
-
-	"gno.land/p/moul/cow/v0"
 )
 
 const (
@@ -139,29 +139,56 @@ type Entry struct {
 	Deleted bool
 }
 
-// Map is one layer of a lineage. The zero value is not usable: use [New] or
-// [NewChild].
+// Map is one layer of a lineage. The zero value is not usable: use [New],
+// [NewChild] or [NewWith].
 type Map struct {
-	local     *cow.Tree
+	local     store
 	parent    Reader
 	mode      Mode
 	depth     int
 	state     State
 	heir      string
 	heirActed bool
-	snaps     []*cow.Tree // a dropped snapshot leaves a nil, so ids are stable
+	snaps     map[int]cowStore // nil unless Options.Snapshots
+	lastSnap  int              // ids are never reused, so a dropped id stays dead
 }
 
-// New is a root map.
+// Options choose what a map is built on, once, at construction.
+type Options struct {
+	// Snapshots puts the map on a copy-on-write tree, which is what makes
+	// Snapshot and Pin O(1). It costs about 4.4x the storage per row
+	// (measured on gno master 4c8ca19: 2,165 B against 492 B for an 84-byte
+	// key and an 11-byte value), and every overwrite copies a path, so ask
+	// for it only where a snapshot is actually taken. Off, the map is a B+
+	// tree and Snapshot and Pin are refused.
+	Snapshots bool
+}
+
+// New is a root map on a B+ tree, without snapshots.
 func New() *Map {
-	return &Map{local: cow.NewTree(), mode: Root, depth: 1}
+	m, _ := NewWith(nil, Root, Options{})
+	return m
 }
 
-// NewChild is a map over parent. mode labels the attachment: Follow for a
-// live Reader, Pinned for a snapshot.
+// NewChild is a map over parent, on a B+ tree, without snapshots. mode labels
+// the attachment: Follow for a live Reader, Pinned for a snapshot.
 func NewChild(parent Reader, mode Mode) (*Map, error) {
+	return NewWith(parent, mode, Options{})
+}
+
+// NewWith is New (parent nil, mode Root) or NewChild, with options.
+func NewWith(parent Reader, mode Mode, o Options) (*Map, error) {
+	m := &Map{mode: mode, depth: 1}
+	if o.Snapshots {
+		m.local, m.snaps = newCow(), map[int]cowStore{}
+	} else {
+		m.local = newFlat()
+	}
 	if parent == nil {
-		return nil, errors.New("lineage: a child needs a parent; use New for a root")
+		if mode != Root {
+			return nil, errors.New("lineage: a " + mode.String() + " child needs a parent")
+		}
+		return m, nil
 	}
 	if mode == Root {
 		return nil, errors.New("lineage: a child cannot be a root; pass Follow or Pinned")
@@ -174,10 +201,22 @@ func NewChild(parent Reader, mode Mode) (*Map, error) {
 		return nil, errors.New("lineage: chain would be " + strconv.Itoa(d+1) +
 			" layers deep, the limit is " + strconv.Itoa(MaxDepth))
 	}
-	return &Map{local: cow.NewTree(), parent: parent, mode: mode, depth: d + 1}, nil
+	m.parent, m.depth = parent, d+1
+	return m, nil
 }
 
 func (m *Map) layer() layer { return layer{tree: m.local, parent: m.parent, depth: m.depth} }
+
+// CanSnapshot reports whether the map was built with Options.Snapshots.
+func (m *Map) CanSnapshot() bool { return m.snaps != nil }
+
+func (m *Map) cow() (cowStore, error) {
+	cs, ok := m.local.(cowStore)
+	if !ok {
+		return cowStore{}, errors.New("lineage: this map was built without Options.Snapshots")
+	}
+	return cs, nil
+}
 
 // State is where the map is in its lifecycle.
 func (m *Map) State() State { return m.state }
@@ -199,15 +238,7 @@ func (m *Map) Depth() int { return m.depth }
 func (m *Map) LocalSize() int { return m.local.Size() }
 
 // Snapshots is how many pins the map currently keeps.
-func (m *Map) Snapshots() int {
-	n := 0
-	for _, s := range m.snaps {
-		if s != nil {
-			n++
-		}
-	}
-	return n
-}
+func (m *Map) Snapshots() int { return len(m.snaps) }
 
 // Get is the merged value for key.
 func (m *Map) Get(key string) (string, bool) { return m.layer().Get(key) }
@@ -227,7 +258,7 @@ func (m *Map) ReverseIterate(start, end string, cb func(key, value string) bool)
 
 // IterateLocal walks this layer's own entries only, tombstones included.
 func (m *Map) IterateLocal(start, end string, cb func(e Entry) bool) bool {
-	return rawTree{m.local}.Iterate(start, end, func(k, raw string) bool {
+	return m.local.Iterate(start, end, func(k, raw string) bool {
 		return cb(toEntry(k, raw))
 	})
 }
@@ -255,15 +286,21 @@ func (m *Map) Delete(key string) (bool, error) {
 	if err := m.writable(); err != nil {
 		return false, err
 	}
+	raw, local := m.local.Get(key)
 	if m.parent != nil && m.parent.Has(key) {
-		if v, ok := m.local.Get(key); ok && v.(string) == tombstone {
+		if local && raw == tombstone {
 			return false, nil
 		}
 		m.local.Set(key, tombstone)
 		return true, nil
 	}
-	_, removed := m.local.Remove(key)
-	return removed, nil
+	if !local {
+		return false, nil
+	}
+	m.local.Remove(key)
+	// A tombstone whose parent key is gone hid nothing: dropping it changes
+	// nothing anybody can read, and returns its deposit.
+	return raw != tombstone, nil
 }
 
 func (m *Map) writable() error {
@@ -332,7 +369,7 @@ func (m *Map) Free(caller, key string) error {
 	if err := m.assertHeir(caller); err != nil {
 		return err
 	}
-	if _, removed := m.local.Remove(key); !removed {
+	if !m.local.Remove(key) {
 		return errors.New("lineage: nothing stored at " + strconv.Quote(key))
 	}
 	m.heirActed = true
@@ -391,41 +428,57 @@ func (m *Map) Absorb(entries []Entry) (int, error) {
 	return n, nil
 }
 
-// Snapshot pins this layer as it is now and returns the pin's id, from 1. It
-// is O(1): the pin shares every node until the map writes again. A pin covers
-// this layer only; the parent it reads through stays whatever it was given
-// as, so pin a root for a fully frozen view.
+// Snapshot pins this layer as it is now and returns the pin's id, from 1;
+// ids are never reused. It is O(1): the pin shares every node until the map
+// writes again. A pin covers this layer only; the parent it reads through
+// stays whatever it was given as, so pin a root for a fully frozen view.
+// Refused on a map built without Options.Snapshots, and on a frozen one,
+// which needs no pin: it is its own snapshot.
 func (m *Map) Snapshot() (int, error) {
-	if m.Snapshots() >= MaxSnapshots {
+	cs, err := m.cow()
+	if err != nil {
+		return 0, err
+	}
+	if m.state == Frozen {
+		return 0, errors.New("lineage: frozen, read the map itself: it will never change")
+	}
+	if len(m.snaps) >= MaxSnapshots {
 		return 0, errors.New("lineage: " + strconv.Itoa(MaxSnapshots) + " snapshots already kept; drop one first")
 	}
-	m.snaps = append(m.snaps, m.local.Clone())
-	return len(m.snaps), nil
+	m.lastSnap++
+	m.snaps[m.lastSnap] = cs.clone()
+	return m.lastSnap, nil
 }
 
 // DropSnapshot releases a pin, letting the nodes only it kept alive go.
 func (m *Map) DropSnapshot(id int) error {
-	if id < 1 || id > len(m.snaps) || m.snaps[id-1] == nil {
+	if _, ok := m.snaps[id]; !ok {
 		return errors.New("lineage: no snapshot " + strconv.Itoa(id))
 	}
-	m.snaps[id-1] = nil
+	delete(m.snaps, id)
 	return nil
 }
 
 // SnapshotReader is a read-only handle on a pin this map keeps.
 func (m *Map) SnapshotReader(id int) (Reader, error) {
-	if id < 1 || id > len(m.snaps) || m.snaps[id-1] == nil {
+	s, ok := m.snaps[id]
+	if !ok {
 		return nil, errors.New("lineage: no snapshot " + strconv.Itoa(id))
 	}
-	return layer{tree: m.snaps[id-1], parent: m.parent, depth: m.depth}, nil
+	return layer{tree: s, parent: m.parent, depth: m.depth}, nil
 }
 
 // Pin is a snapshot the CALLER keeps instead of the map: a Reader over an
-// O(1) clone of this layer. Whether another realm may persist one depends on
-// the chain's cross-realm ownership rules; DESIGN.md records what was
-// measured. SnapshotReader is the form that never depends on it.
-func (m *Map) Pin() Reader {
-	return layer{tree: m.local.Clone(), parent: m.parent, depth: m.depth}
+// O(1) clone of this layer. Another realm may persist one, but the nodes it
+// keeps alive stay billed to this map's realm (DESIGN.md has the
+// measurement), so a realm should pin only maps it owns. SnapshotReader is
+// the form whose cost the owner controls.
+func (m *Map) Pin() (Reader, error) {
+	cs, err := m.cow()
+	if err != nil {
+		return nil, err
+	}
+	return layer{tree: cs.clone(), parent: m.parent, depth: m.depth}, nil
 }
 
 func toEntry(k, raw string) Entry {

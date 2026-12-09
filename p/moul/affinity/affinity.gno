@@ -12,8 +12,11 @@
 //
 // An [Edge] is one person's declared affinity for another, a weight from -100
 // to 100 inside a scope. Scope "" is the global graph; anything else is a
-// namespace a consumer picks for itself ("example:", "dao:grants"), checked by
-// [ValidateScope].
+// namespace ("example:", "dao:grants"), checked by [ValidateScope]. Scopes
+// are names, not ownership: a graph that accepts every scope lets anybody
+// write any of them, and a consumer that wants a scope to itself runs its own
+// graph over that prefix (the graph package's NewChild hides the parent's
+// rows there).
 //
 // Affinity is not trust. Nobody vouches for anybody, nothing is at stake, and
 // the only signal that counts for discovery is RECIPROCITY: [MutualOf] is the
@@ -53,20 +56,21 @@ type Edge struct {
 	Scope  string
 }
 
-// Suggestion is somebody two hops away, with the score that ranked them.
+// Suggestion is somebody a may like, with the score that ranked them.
 type Suggestion struct {
 	Addr address
-	// Score is the sum over every shared mutual friend b of
-	// Mutual(a, b) * Mutual(b, c) / 100.
+	// Score is implementation-defined; higher ranks first. (The graph
+	// package sums Mutual(a, b) * Mutual(b, c) / 100 over shared ties b.)
 	Score int
-	// Via is how many mutual friends contributed to Score.
+	// Via is how many of a's ties led to Addr.
 	Via int
 }
 
-// Match is one filled slot of somebody's match list.
+// Match is an address with a mutual score: a filled slot of somebody's match
+// list, or one of their mutual ties.
 type Match struct {
 	Addr address
-	// Score is the mutual affinity the slot was won with.
+	// Score is the pair's current mutual affinity.
 	Score int
 }
 
@@ -74,10 +78,11 @@ type Match struct {
 // a read: an implementation hands this out freely, so nothing reachable from
 // it may change state.
 //
-// Lists are bounded by the limit the caller passes and by the
-// implementation's own caps; an implementation documents both. Ordering is
-// always deterministic: by weight or score descending, ties broken by
-// address ascending.
+// Lists are bounded by the limit the caller passes (a limit of 0 or less
+// means the implementation's own cap) and by that cap; an implementation
+// documents it. Ordering is always deterministic: Out, Mutuals and Matches
+// by weight or score descending, ties by address ascending; Suggest by score,
+// then Via, descending, then address; In may be in address order.
 type Reader interface {
 	// Edge is from's declared affinity for to, if any.
 	Edge(scope string, from, to address) (Edge, bool)
@@ -88,8 +93,8 @@ type Reader interface {
 	In(scope string, to address, limit int) []Edge
 	// Mutual is MutualOf(w(a,b), w(b,a)).
 	Mutual(scope string, a, b address) int
-	// Suggest ranks people two mutual hops from a, excluding anyone a already
-	// declared something about and anyone either side keeps away.
+	// Suggest ranks people a may like, excluding anyone a already declared
+	// something about and anyone who keeps a away. n of 0 or less is none.
 	Suggest(scope string, a address, n int) []Suggestion
 	// Cluster is a's community label, an address standing for the group. It
 	// is a's own address until a has mutual ties.
@@ -110,9 +115,11 @@ type Profile struct {
 // to the plain Reader when it is absent.
 type Rich interface {
 	Reader
-	// Tags is the context from attached to its edge to to, if any.
+	// Tags is the context from attached to its edge to to; nil when there is
+	// none or the edge itself is gone.
 	Tags(scope string, from, to address) []string
-	// Profile is a's self-description, if a wrote one.
+	// Profile is a's self-description, if a wrote one. Profiles are global
+	// on purpose: a person describes themselves once, not per scope.
 	Profile(a address) (Profile, bool)
 }
 

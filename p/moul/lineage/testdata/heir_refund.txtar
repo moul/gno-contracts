@@ -13,6 +13,7 @@
 adduser payer 100000000ugnot
 
 loadpkg gno.land/p/moul/cow/v0 ../../p/moul/cow
+loadpkg gno.land/p/nt/bptree/v0
 loadpkg gno.land/p/moul/lineage/v0 ../../p/moul/lineage
 loadpkg gno.land/r/probe/parent $WORK/parent
 loadpkg gno.land/r/probe/heir $WORK/heir
@@ -82,7 +83,15 @@ import (
 	"gno.land/p/moul/lineage/v0"
 )
 
-var m = lineage.New()
+// The numbers in DESIGN.md were measured on the copy-on-write backend, the
+// one a Pin needs.
+var m = cowMap()
+
+func cowMap() *lineage.Map {
+	mm, err := lineage.NewWith(nil, lineage.Root, lineage.Options{Snapshots: true})
+	must(err)
+	return mm
+}
 
 func key(i int) string {
 	s := strconv.Itoa(i)
@@ -120,7 +129,11 @@ func Migrate(cur realm, n int) []lineage.Entry {
 	return e
 }
 
-func Pin() lineage.Reader { return m.Pin() }
+func Pin() lineage.Reader {
+	r, err := m.Pin()
+	must(err)
+	return r
+}
 
 func Live() string {
 	v, _ := m.Get("k000")
@@ -137,7 +150,15 @@ import (
 	"gno.land/r/probe/parent"
 )
 
-var h = lineage.New()
+var h = cowMap()
+
+func cowMap() *lineage.Map {
+	m, err := lineage.NewWith(nil, lineage.Root, lineage.Options{Snapshots: true})
+	if err != nil {
+		panic(err.Error())
+	}
+	return m
+}
 
 func FreeOne(cur realm, k string) { parent.Free(cross(cur), k) }
 

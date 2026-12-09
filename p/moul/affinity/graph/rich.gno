@@ -103,8 +103,13 @@ type Rich struct {
 // Enrich joins base with ext.
 func Enrich(base View, ext lineage.Reader) Rich { return Rich{View: base, ext: ext} }
 
-// Tags is the context from attached to its edge to to.
+// Tags is the context from attached to its edge to to. A tag row whose base
+// edge is gone (removed through the base directly, never through the
+// successor) is not shown, so it cannot reattach to a later edge either.
 func (r Rich) Tags(scope string, from, to address) []string {
+	if !r.View.kv.Has(edgeKey(scope, from, to)) {
+		return nil
+	}
 	raw, ok := r.ext.Get(edgeKey(scope, from, to))
 	if !ok || raw == "" {
 		return nil
@@ -140,8 +145,8 @@ func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
 		if !p.HasBase {
 			return false
 		}
-		w, h := decodeEdge(p.Base)
-		te := TaggedEdge{Edge: affinity.Edge{From: from, To: lastSegment(k), Weight: w, Height: h, Scope: scope}}
+		e := decodeEdge(p.Base)
+		te := TaggedEdge{Edge: affinity.Edge{From: from, To: lastSegment(k), Weight: e.w, Height: e.h, Scope: scope}}
 		if p.HasExt && p.Ext != "" {
 			te.Tags = strings.Split(p.Ext, ",")
 		}

@@ -1,0 +1,20 @@
+# onyxbundle
+
+Writes a deploy script that publishes a chain of this repository's packages on
+**onyx-1** under a signer's namespace. It never signs and never dials: the output is
+`.cache/onyx-bundle/NN/` (rewritten source, tests left out) and `deploy.sh`.
+
+```sh
+make onyx-bundle                                  # the affinity chain, under ONYX_NS
+make onyx-bundle ARGS='-version p/moul/lineage=v1' # a path already taken on onyx gets a new major
+KEY=<key> sh .cache/onyx-bundle/deploy.sh         # the signer's job, not this tool's
+```
+
+- The bundle's own `gno.land/{p,r}/moul/...` paths move to `gno.land/{p,r}/<ns>/...`.
+- A `p/moul` or `r/moul` dependency outside the bundle (cow, kit/ui, md, realmpath) is
+  imported from where its gnomod.toml `[[deployment]]` record says it lives on onyx-1.
+  No record is an error.
+- Anything else (`p/nt/...`, stdlibs) is onyx's genesis and is left as is.
+- Max-deposit is `0.85 x 100 ugnot` per source byte plus 1 GNOT (measured: onyx stores
+  about 0.79 byte per source byte). A `-call` gets 30,000,000 gas.
+- Any chain id but `onyx-1` is refused.

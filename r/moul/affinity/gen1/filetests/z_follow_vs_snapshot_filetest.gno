@@ -5,16 +5,15 @@ import (
 	"testing"
 
 	"gno.land/p/moul/affinity/graph/v0"
-	"gno.land/p/moul/lineage/v0"
 	"gno.land/p/nt/testutils/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
 
-// FOLLOW vs SNAPSHOT, from another realm: this one attaches a graph to v1 in
-// FOLLOW mode, and pins v1 through Snapshot, BEFORE anything is written. A v1
-// write made afterwards shows up in the first and not in the second. The
-// examples/scoped and examples/snapshot realms do the same at their deploy,
-// and their own tests pin it.
+// FOLLOW, from another realm: this one attaches a graph to v1 BEFORE
+// anything is written. A v1 write made afterwards in the global scope shows
+// up here at once; a v1 write in this graph's own scope ("mine:", which v1
+// accepts from anybody) does not, because a child owns its scopes outright.
+// v1 offers no snapshot: examples/snapshot runs its own snapshotting graph.
 var follow *graph.Graph
 
 func main(cur realm) {
@@ -22,29 +21,24 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	var err error
-	follow, err = graph.NewGraph("mine:", v1.Reader(), lineage.Follow)
-	if err != nil {
-		panic(err.Error())
-	}
-	pin := v1.Snapshot(cross(cur))
-	pinned, err := graph.NewGraph("mine:", v1.SnapshotReader(pin), lineage.Pinned)
+	follow, err = graph.NewChild("mine:", v1.Reader().(graph.View), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	v1.Set(cross(cur), bob, "", 80)
+	v1.Set(cross(cur), bob, "mine:", 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
 	v1.Set(cross(cur), alice, "", 60)
+	v1.Set(cross(cur), alice, "mine:", 60)
 
-	println("v1:", v1.Reader().Mutual("", alice, bob))
-	println("follow:", follow.Mutual("", alice, bob))
-	println("snapshot #", pin, ":", v1.SnapshotReader(pin).Mutual("", alice, bob))
-	println("child of the snapshot:", pinned.Mutual("", alice, bob))
+	println("v1 global:", v1.Reader().Mutual("", alice, bob), "| v1 mine:", v1.Reader().Mutual("mine:", alice, bob))
+	println("follow global:", follow.Mutual("", alice, bob), "| follow mine:", follow.Mutual("mine:", alice, bob))
+	println("mode:", follow.Mode().String(), "| snapshots:", follow.CanSnapshot())
 }
 
 // Output:
-// v1: 60
-// follow: 60
-// snapshot # 1 : 0
-// child of the snapshot: 0
+// v1 global: 60 | v1 mine: 60
+// follow global: 60 | follow mine: 0
+// mode: follow | snapshots: false

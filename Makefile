@@ -24,7 +24,7 @@ HOME_TX      ?= /tmp/home.tx.json
 .PHONY: help lint test fmt guards toolcheck guard-examples guard-render bench bench-report \
 	guard-readmes guard-private guard-untrusted-render guard-tables guard-tables-update audit-patterns audit-patterns-update gnovet gnovet-update review-advice \
 	verify deps deps-chain bump-deps manifest readme readmes gen check \
-	sync graph publish republish status home-push home-packages report preview site web test-web clean
+	sync graph publish republish onyx-bundle status home-push home-packages report preview site web test-web clean
 
 help: ## show this help
 	@awk 'BEGIN{FS=":.*?## "} /^##@/{printf "\n%s\n",substr($$0,5)} /^[a-z][a-z-]*:.*?## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -149,6 +149,14 @@ publish: ## publish what the chain is missing, in dependency order; PRINT=1 plan
 # removes it. Add PRINT=1 to keep planning.
 republish: ## replace live PRIVATE realms whose source drifted from the chain (resets their state); no PKG= and no ALL=1 only plans; slow without PKG=; KEY= names the gnokey key
 	$(GNOPM) publish -republish $(if $(or $(PRINT),$(if $(or $(PKG),$(ALL)),,1)),-print,) $(if $(KEY),-key $(KEY),) $(PKG)
+
+# The affinity chain on onyx-1, under a signer namespace: what PR #432 published. It writes
+# .cache/onyx-bundle/deploy.sh and never signs; ARGS=-version p/moul/lineage=v1 republishes a
+# path already taken there.
+ONYX_NS       ?= g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z
+AFFINITY_PKGS ?= p/moul/lineage p/moul/affinity p/moul/affinity/graph r/moul/affinity/gen1 r/moul/affinity/gen2 r/moul/affinity/examples/reader r/moul/affinity/examples/scoped r/moul/affinity/examples/snapshot r/moul/affinity/examples/iface
+onyx-bundle: ## write an onyx-1 deploy script for the affinity chain under ONYX_NS; never signs
+	go -C tools tool onyxbundle -root $(CURDIR) -ns $(ONYX_NS) -out $(CURDIR)/.cache/onyx-bundle -call 'r/moul/affinity/gen1:AllowExtension:@r/moul/affinity/gen2' $(ARGS) $(AFFINITY_PKGS)
 
 status: ## refresh on-chain upload status for every network; needs gnokey
 	$(GNOCONTRACTS) status $(if $(NET),-net $(NET),)

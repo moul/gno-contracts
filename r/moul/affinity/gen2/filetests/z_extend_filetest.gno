@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
-	v2 "gno.land/r/moul/affinity/v2"
 	iface "gno.land/r/moul/affinity/examples/iface/v0"
 	reader "gno.land/r/moul/affinity/examples/reader/v0"
+	v1 "gno.land/r/moul/affinity/v1"
+	v2 "gno.land/r/moul/affinity/v2"
 )
 
 // EXTEND: v1 is live and stays live. The owner registers v2; a user writes

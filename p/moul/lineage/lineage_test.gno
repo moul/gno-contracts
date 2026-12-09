@@ -1,6 +1,7 @@
 package lineage
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -311,14 +312,85 @@ func TestFrozenManyChildren(t *testing.T) {
 	}
 }
 
-func TestSnapshotsAndPins(t *testing.T) {
+func TestSnapshotsNeedTheOption(t *testing.T) {
 	m := New()
+	mustSet(t, m, "a", "1")
+	if m.CanSnapshot() {
+		t.Errorf("New is a B+ tree, it cannot snapshot")
+	}
+	if _, err := m.Snapshot(); err == nil {
+		t.Errorf("Snapshot on a map built without Options.Snapshots must be refused")
+	}
+	if _, err := m.Pin(); err == nil {
+		t.Errorf("Pin on a map built without Options.Snapshots must be refused")
+	}
+	if _, err := NewWith(nil, Follow, Options{}); err == nil {
+		t.Errorf("a Follow map with no parent must be refused")
+	}
+	f, _ := NewWith(nil, Root, Options{Snapshots: true})
+	mustSet(t, f, "a", "1")
+	f.Freeze()
+	if _, err := f.Snapshot(); err == nil {
+		t.Errorf("a frozen map needs no snapshot, and taking one must be refused")
+	}
+}
+
+// The two backends answer every read identically, over a random mix of sets,
+// deletes and tombstones in a child layer.
+func TestBackendsAgree(t *testing.T) {
+	flatRoot := New()
+	cowRoot, _ := NewWith(nil, Root, Options{Snapshots: true})
+	flat, _ := NewChild(flatRoot.View(), Follow)
+	cw, _ := NewWith(cowRoot.View(), Follow, Options{Snapshots: true})
+	s := uint64(7)
+	next := func(n int) int {
+		s = s*6364136223846793005 + 1442695040888963407
+		return int((s >> 33) % uint64(n))
+	}
+	keys := "abcdefghijklmnop"
+	for i := 0; i < 400; i++ {
+		k := string(keys[next(len(keys))])
+		v := strconv.Itoa(i)
+		switch next(5) {
+		case 0:
+			mustSet(t, flatRoot, k, v)
+			mustSet(t, cowRoot, k, v)
+		case 1:
+			flatRoot.Delete(k)
+			cowRoot.Delete(k)
+		case 2, 3:
+			mustSet(t, flat, k, v)
+			mustSet(t, cw, k, v)
+		case 4:
+			a, _ := flat.Delete(k)
+			b, _ := cw.Delete(k)
+			if a != b {
+				t.Fatalf("step %d: Delete(%s) changed %v on flat, %v on cow", i, k, a, b)
+			}
+		}
+		lo, hi := string(keys[next(8)]), string(keys[8+next(8)])
+		for _, rev := range []bool{false, true} {
+			if x, y := dump(flat, lo, hi, rev), dump(cw, lo, hi, rev); x != y {
+				t.Fatalf("step %d [%s,%s) rev=%v: flat %q, cow %q", i, lo, hi, rev, x, y)
+			}
+		}
+		if flat.LocalSize() != cw.LocalSize() {
+			t.Fatalf("step %d: local sizes %d / %d", i, flat.LocalSize(), cw.LocalSize())
+		}
+	}
+}
+
+func TestSnapshotsAndPins(t *testing.T) {
+	m, _ := NewWith(nil, Root, Options{Snapshots: true})
 	mustSet(t, m, "a", "1", "b", "2")
 	id, err := m.Snapshot()
 	if err != nil {
 		t.Fatal(err.Error())
 	}
-	pin := m.Pin()
+	pin, err := m.Pin()
+	if err != nil {
+		t.Fatal(err.Error())
+	}
 	snap, _ := m.SnapshotReader(id)
 	follow, _ := NewChild(m.View(), Follow)
 	pinned, _ := NewChild(snap, Pinned)
@@ -350,8 +422,12 @@ func TestSnapshotsAndPins(t *testing.T) {
 		t.Errorf("a dropped snapshot must not be readable")
 	}
 	for i := 0; i < MaxSnapshots; i++ {
-		if _, err := m.Snapshot(); err != nil {
+		nid, err := m.Snapshot()
+		if err != nil {
 			t.Fatalf("snapshot %d: %s", i, err.Error())
+		}
+		if nid == id {
+			t.Fatalf("snapshot id %d reused: a holder of the dropped id would read another pin", id)
 		}
 	}
 	if _, err := m.Snapshot(); err == nil {

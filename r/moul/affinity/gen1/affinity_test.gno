@@ -162,23 +162,14 @@ func TestExtensionWritesForTheSignerOnly(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), bob, "", 40) })
 }
 
-func TestSnapshotPinsTheGraph(cur realm, t *testing.T) {
-	reset()
-	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 80)
-	testing.SetRealm(testing.NewUserRealm(carol))
-	id := Snapshot(cross(cur))
-	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 10)
-
-	uassert.Equal(t, 80, SnapshotReader(id).Out("", alice, 1)[0].Weight)
-	uassert.Equal(t, 10, Reader().Out("", alice, 1)[0].Weight)
-	uassert.True(t, SnapshotReader(id+1) == nil, "no such pin")
-}
-
 func TestRenderEscapesAndRoutes(t *testing.T) {
 	uassert.True(t, strings.Contains(Render("nope"), "No such address"))
 	uassert.True(t, strings.Contains(Render("?scope=Bad"), "Bad scope"))
+	// A scope with '-' and '_' shows as typed: no backslash inside a code span
+	// (round-1 review: InlineCode over an already escaped string doubled it).
+	page := Render(alice.String() + "?scope=dao:grants_2026-q1")
+	uassert.True(t, strings.Contains(page, "`dao:grants_2026-q1`"), page)
+	uassert.False(t, strings.Contains(page, `\_`), page)
 }
 
 func ExampleRender() {
@@ -188,9 +179,14 @@ func ExampleRender() {
 	// # Affinity, generation 1
 	// A web of affinity, not trust. People declare how they feel about each other, from -100 to 100, and only what is mutual counts: a one-sided crush moves nothing, a negative weight keeps somebody away.
 	//
-	// | state | rows stored | snapshots | successor | heir |
-	// | --- | --- | --- | --- | --- |
-	// | live | 0 | 0 | none | none |
+	// | state | rows stored | successor | heir |
+	// | --- | --- | --- | --- |
+	// | live | 0 | none | none |
+	//
+	// ## Take part
+	// [Declare an affinity](/r/moul/affinity/v1$help&func=Set&scope=&to=&weight=50) · [Propose a match](/r/moul/affinity/v1$help&func=Propose&scope=&to=) · [Refresh my cluster](/r/moul/affinity/v1$help&func=Refresh&scope=)
+	//
+	// Then open your own page: append `:<your address>` to this one, and `?scope=<scope>` for a scope other than the global one.
 	//
 	// ## Read it from your realm
 	// ```go
@@ -199,13 +195,8 @@ func ExampleRender() {
 	// r.Matches("", addr)      // addr's matches
 	// ```
 	// ## Build on it
-	// - **Follow**: attach your own graph to `Reader()` with a scope prefix; you inherit every edge as it is written.
-	// - **Snapshot**: `Snapshot()` pins the graph, `SnapshotReader(id)` reads the pin.
+	// - **Follow**: `graph.NewChild("yours:", affinity.Reader().(graph.View), graph.Options{})` reads every other scope live from here and owns yours.
 	// - **Extend**: a successor registered by the owner writes base edges here for its users, and adds what this generation lacks.
-	// ## Take part
-	// [Declare an affinity](/r/moul/affinity/v1$help&func=Set&scope=&to=&weight=50) · [Propose a match](/r/moul/affinity/v1$help&func=Propose&scope=&to=) · [Refresh my cluster](/r/moul/affinity/v1$help&func=Refresh&scope=)
-	//
-	// Look somebody up by appending `:<address>` to this page, and `?scope=<scope>` for a scope other than the global one.
 }
 
 func ExampleRender_address() {
@@ -217,12 +208,19 @@ func ExampleRender_address() {
 	print(Render(alice.String()))
 	// Output:
 	// # Affinity of `g1v9kxjc…40gh`
-	// Scope `global` · cluster `g1v9kxjc…40gh`
+	// `g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh` · scope `global` · cluster [g1v9kxjc…40gh](/r/moul/affinity/v1:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
 	//
-	// ## People you may like
-	// | who | score | via mutual friends |
+	// [Declare an affinity for them](/r/moul/affinity/v1$help&func=Set&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh&weight=50) · [Propose a match](/r/moul/affinity/v1$help&func=Propose&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
+	//
+	// ## People
+	// | who | mutual affinity | their cluster |
 	// | --- | --- | --- |
-	// | `g1vdshym…sz94` | 63 | 1 |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 | [g1v9kxjc…40gh](/r/moul/affinity/v1:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh) |
+	//
+	// ## People they may like
+	// | who | score | via mutual friends | action |
+	// | --- | --- | --- | --- |
+	// | [g1vdshym…sz94](/r/moul/affinity/v1:g1vdshymmvta047h6lta047h6lta047h6l2asz94) | 63 | 1 | [declare](/r/moul/affinity/v1$help&func=Set&scope=&to=g1vdshymmvta047h6lta047h6lta047h6l2asz94&weight=50) |
 	//
 	// ## Matches
 	// *No match yet. Propose to somebody you share a mutual affinity with.*
@@ -230,10 +228,10 @@ func ExampleRender_address() {
 	// ## Declared
 	// | for | weight | mutual | since block |
 	// | --- | --- | --- | --- |
-	// | `g1vfhkyh…vdhu` | 80 | 70 | 10 |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 80 | 70 | 10 |
 	//
 	// ## Declared about them
 	// | by | weight |
 	// | --- | --- |
-	// | `g1vfhkyh…vdhu` | 70 |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 |
 }

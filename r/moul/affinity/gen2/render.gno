@@ -36,8 +36,10 @@ func renderHome() string {
 
 	t := ui.NewTable("rows stored here", "generation 1", "generation 1 rows", "this realm registered there")
 	registered := "no"
-	if v1.Extension() != "" {
+	if v1.Extension() == realmPath {
 		registered = "yes"
+	} else if v1.Extension() != "" {
+		registered = "no, another realm is"
 	}
 	t.Row(strconv.Itoa(Rows()), v1.State(), strconv.Itoa(v1.Rows()), registered)
 	out += t.String() + "\n"
@@ -54,6 +56,11 @@ r.Profile(addr)             // a self-description`)
 	return out
 }
 
+// realmPath is this realm's module line: the extension v1 must have
+// registered, and the base of its own links.
+const realmPath = "gno.land/r/moul/affinity/v2"
+
+// untrusted-render: tags and interests are checked against [a-z0-9-] by graph.ParseWords at write time; the bio goes through ui.Inline
 func renderAddress(scope string, a address) string {
 	r := rich()
 	out := ""
@@ -62,7 +69,7 @@ func renderAddress(scope string, a address) string {
 		if len(p.Interests) > 0 {
 			words := make([]string, 0, len(p.Interests))
 			for _, w := range p.Interests {
-				words = append(words, md.InlineCode(ui.Inline(w)))
+				words = append(words, md.InlineCode(w))
 			}
 			out += "Interests: " + strings.Join(words, " ") + "\n\n"
 		}
@@ -75,10 +82,11 @@ func renderAddress(scope string, a address) string {
 	for _, e := range r.OutTagged(scope, a, v1.PageRows) {
 		tags := make([]string, 0, len(e.Tags))
 		for _, tg := range e.Tags {
-			tags = append(tags, md.InlineCode(ui.Inline(tg)))
+			tags = append(tags, md.InlineCode(tg))
 		}
 		t.Row(ui.Addr(e.To), strconv.Itoa(e.Weight), strings.Join(tags, " "))
 	}
 	out += t.OrEmpty("Nothing declared.") + "\n"
-	return v1.RenderAddress(r, scope, a) + "\n" + out
+	base := strings.TrimPrefix(realmPath, "gno.land")
+	return v1.RenderAddress(r, base, realmPath, scope, a) + "\n" + out
 }

@@ -17,8 +17,8 @@ package affinity
 import (
 	"strings"
 
-	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/affinity/graph/v0"
+	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/lineage/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
@@ -32,9 +32,6 @@ var ext = lineage.New()
 // calling this one is refused, so no realm can make a user write here, or
 // there, without that user calling this realm themselves.
 func user(cur realm) address {
-	if !cur.IsCurrent() {
-		panic("spoofed realm: cur is not the live crossing frame")
-	}
 	prev := cur.Previous()
 	if !prev.IsUserCall() {
 		panic("call affinity/v2 straight from a wallet: it writes to v1 as the signer, so no realm may stand in between")

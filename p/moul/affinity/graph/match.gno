@@ -18,14 +18,16 @@ import (
 //
 // What makes it tractable is where preferences come from. Both sides rank a
 // pair by the SAME number, its mutual affinity, ties broken by the pair's
-// key. Preferences derived from one symmetric edge weight cannot cycle: every
-// accepted proposal adds an edge that beats the edge it displaces at each end,
-// so the multiset of matched edges rises strictly in a fixed total order and
-// the process terminates in a stable matching (no pair would both rather have
-// each other than their weakest current match). Irving's no-solution
-// instances need asymmetric, cyclic preferences, which this model cannot
-// express. The bump cap below is therefore not what makes it stable; it bounds
-// churn when weights themselves keep moving.
+// key. A proposal is accepted only when the pair beats the weakest match at
+// each end that has no free slot, so every accepted proposal adds an edge
+// stronger than each edge it displaces: the matched multiset, sorted in that
+// one order, rises strictly, and proposals cannot cycle. When no blocking
+// pair is left (two people with a mutual tie, unmatched, each with a free
+// slot or a weakest match the pair beats), the matching is stable. Nobody is
+// forced to propose, so a given state may still hold blocking pairs; the
+// claim is that proposing them always terminates. The bump cap below can
+// refuse a blocking pair, so stability holds up to the cap. Both are tested
+// over random graphs in stable_test.gno.
 
 // Outcome is what an accepted proposal changed.
 type Outcome struct {
@@ -60,86 +62,43 @@ func indexOf(list []affinity.Match, a address) int {
 
 // room says whether owner can take partner at score mu: a free slot (-1,
 // true), or the index of the weakest match that the new edge beats.
-func room(s slots, owner, partner address, mu int) (int, bool) {
-	if len(s.list) < MatchSlots {
+func room(p person, owner, partner address, mu int) (int, bool) {
+	if len(p.list) < MatchSlots {
 		return -1, true
 	}
 	w := 0
-	for i := 1; i < len(s.list); i++ {
-		if stronger(s.list[w].Score, pairKey(owner, s.list[w].Addr), s.list[i].Score, pairKey(owner, s.list[i].Addr)) {
+	for i := 1; i < len(p.list); i++ {
+		if stronger(p.list[w].Score, pairKey(owner, p.list[w].Addr), p.list[i].Score, pairKey(owner, p.list[i].Addr)) {
 			w = i
 		}
 	}
-	if stronger(mu, pairKey(owner, partner), s.list[w].Score, pairKey(owner, s.list[w].Addr)) {
+	if stronger(mu, pairKey(owner, partner), p.list[w].Score, pairKey(owner, p.list[w].Addr)) {
 		return w, true
 	}
 	return -1, false
 }
 
-// work batches every match list one call touches, so a person who appears
-// twice (matched to both sides of a proposal) is loaded and saved once.
-type work struct {
-	g     *Graph
-	scope string
-	cache map[address]slots
-	order []address // first-touch order: saving walks it, never the map
-}
-
-func (g *Graph) newWork(scope string) *work {
-	return &work{g: g, scope: scope, cache: map[address]slots{}}
-}
-
-func (w *work) get(a address) slots {
-	if s, ok := w.cache[a]; ok {
-		return s
+func (t *tx) unlink(a, b address) {
+	p := t.get(a)
+	if i := indexOf(p.list, b); i >= 0 {
+		p.list = append(append([]affinity.Match{}, p.list[:i]...), p.list[i+1:]...)
+		t.put(a, p)
 	}
-	s := w.g.read().slots(w.scope, a)
-	w.cache[a] = s
-	w.order = append(w.order, a)
-	return s
-}
-
-func (w *work) put(a address, s slots) { w.cache[a] = s }
-
-func (w *work) unlink(a, b address) {
-	sa := w.get(a)
-	if i := indexOf(sa.list, b); i >= 0 {
-		sa.list = append(append([]affinity.Match{}, sa.list[:i]...), sa.list[i+1:]...)
-	}
-	w.put(a, sa)
-}
-
-func (w *work) save() error {
-	for _, a := range w.order {
-		s := w.cache[a]
-		k := matchKey(w.scope, a)
-		if len(s.list) == 0 && s.bumps == 0 {
-			if _, err := w.g.kv.Delete(k); err != nil {
-				return err
-			}
-			continue
-		}
-		sort.Sort(byScore(s.list))
-		if err := w.g.kv.Set(k, encodeSlots(s)); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // bump charges a lost match to a, refusing past MaxBumps per BumpWindow.
-func (w *work) bump(a address, height int64) error {
-	s := w.get(a)
-	if height >= s.windowStart+BumpWindow {
-		s.bumps, s.windowStart = 0, height
+func (t *tx) bump(a address, height int64) error {
+	p := t.get(a)
+	if height >= p.windowStart+BumpWindow {
+		p.bumps, p.windowStart = 0, height
 	}
-	if s.bumps >= MaxBumps {
-		return errors.New("graph: " + a.String() + " already lost " + strconv.Itoa(s.bumps) +
-			" matches since block " + strconv.FormatInt(s.windowStart, 10) +
-			"; their list is protected until block " + strconv.FormatInt(s.windowStart+BumpWindow, 10))
+	if p.bumps >= MaxBumps {
+		return errors.New("graph: " + a.String() + " already lost " + strconv.Itoa(p.bumps) +
+			" matches since block " + strconv.FormatInt(p.windowStart, 10) +
+			"; their list is protected until block " + strconv.FormatInt(p.windowStart+BumpWindow, 10))
 	}
-	s.bumps++
-	w.put(a, s)
+	p.bumps++
+	t.put(a, p)
 	return nil
 }
 
@@ -148,7 +107,7 @@ func (w *work) bump(a address, height int64) error {
 // displaces is unlinked and charged a bump. A refusal is an error naming
 // the reason, and changes nothing.
 //
-// O(MatchSlots) rows touched: at most four match lists.
+// O(MatchSlots): at most four person rows read and written.
 func (g *Graph) Propose(scope string, from, to address, height int64) (Outcome, error) {
 	if err := g.checkScope(scope); err != nil {
 		return Outcome{}, err
@@ -160,44 +119,44 @@ func (g *Graph) Propose(scope string, from, to address, height int64) (Outcome, 
 	if mu == 0 {
 		return Outcome{}, errors.New("graph: no mutual affinity: both sides need a positive weight for the other first")
 	}
-	w := g.newWork(scope)
-	sf, st := w.get(from), w.get(to)
-	if indexOf(sf.list, to) >= 0 {
+	t := g.begin(scope)
+	pf, pt := t.get(from), t.get(to)
+	if indexOf(pf.list, to) >= 0 {
 		return Outcome{}, errors.New("graph: already matched")
 	}
-	evictTo, ok := room(st, to, from, mu)
+	evictTo, ok := room(pt, to, from, mu)
 	if !ok {
 		return Outcome{}, errors.New("graph: every slot of " + to.String() + " is held by a stronger match")
 	}
-	evictFrom, ok := room(sf, from, to, mu)
+	evictFrom, ok := room(pf, from, to, mu)
 	if !ok {
 		return Outcome{}, errors.New("graph: every slot of yours is held by a stronger match; unmatch one first")
 	}
 	var out Outcome
 	if evictTo >= 0 {
-		victim := st.list[evictTo].Addr
-		if err := w.bump(victim, height); err != nil {
+		victim := pt.list[evictTo].Addr
+		if err := t.bump(victim, height); err != nil {
 			return Outcome{}, err
 		}
-		w.unlink(to, victim)
-		w.unlink(victim, to)
+		t.unlink(to, victim)
+		t.unlink(victim, to)
 		out.Bumped = append(out.Bumped, victim)
 	}
 	if evictFrom >= 0 {
-		victim := sf.list[evictFrom].Addr
-		if err := w.bump(victim, height); err != nil {
+		victim := pf.list[evictFrom].Addr
+		if err := t.bump(victim, height); err != nil {
 			return Outcome{}, err
 		}
-		w.unlink(from, victim)
-		w.unlink(victim, from)
+		t.unlink(from, victim)
+		t.unlink(victim, from)
 		out.Bumped = append(out.Bumped, victim)
 	}
-	sf, st = w.get(from), w.get(to)
-	sf.list = append(sf.list, affinity.Match{Addr: to, Score: mu})
-	st.list = append(st.list, affinity.Match{Addr: from, Score: mu})
-	w.put(from, sf)
-	w.put(to, st)
-	return out, w.save()
+	pf, pt = t.get(from), t.get(to)
+	pf.list = append(pf.list, affinity.Match{Addr: to, Score: mu})
+	pt.list = append(pt.list, affinity.Match{Addr: from, Score: mu})
+	t.put(from, pf)
+	t.put(to, pt)
+	return out, t.save()
 }
 
 // Unmatch dissolves a match from either side. It charges no bump: leaving is
@@ -206,36 +165,39 @@ func (g *Graph) Unmatch(scope string, from, to address) error {
 	if err := g.checkScope(scope); err != nil {
 		return err
 	}
-	w := g.newWork(scope)
-	if indexOf(w.get(from).list, to) < 0 {
+	t := g.begin(scope)
+	if indexOf(t.get(from).list, to) < 0 {
 		return errors.New("graph: not matched")
 	}
-	w.unlink(from, to)
-	w.unlink(to, from)
-	return w.save()
+	t.unlink(from, to)
+	t.unlink(to, from)
+	return t.save()
 }
 
-// rescoreMatch keeps a match in line with the edges under it: a pair whose
-// mutual affinity fell to zero (one side lowered it, removed it or vetoed)
-// is unmatched, and a changed score is updated at both ends.
-func (g *Graph) rescoreMatch(scope string, a, b address, mu int) error {
-	w := g.newWork(scope)
-	sa := w.get(a)
-	i := indexOf(sa.list, b)
+// rescore keeps a match in line with the edges under it: a pair whose mutual
+// affinity fell to zero (one side lowered it, removed it or vetoed) is
+// unmatched, and a changed score is updated at both ends.
+func (t *tx) rescore(a, b address, mu int) {
+	pa := t.get(a)
+	i := indexOf(pa.list, b)
 	if i < 0 {
-		return nil
+		return
 	}
 	if mu == 0 {
-		w.unlink(a, b)
-		w.unlink(b, a)
-		return w.save()
+		t.unlink(a, b)
+		t.unlink(b, a)
+		return
 	}
-	sb := w.get(b)
-	sa.list[i].Score = mu
-	if j := indexOf(sb.list, a); j >= 0 {
-		sb.list[j].Score = mu
+	if pa.list[i].Score == mu {
+		return
 	}
-	w.put(a, sa)
-	w.put(b, sb)
-	return w.save()
+	pb := t.get(b)
+	pa.list[i].Score = mu
+	if j := indexOf(pb.list, a); j >= 0 {
+		pb.list[j].Score = mu
+	}
+	t.put(a, pa)
+	t.put(b, pb)
 }
+
+func sortMatches(list []affinity.Match) { sort.Sort(byScore(list)) }

@@ -1,6 +1,9 @@
 package lineage
 
-import "gno.land/p/moul/cow/v0"
+import (
+	"gno.land/p/moul/cow/v0"
+	"gno.land/p/nt/bptree/v0"
+)
 
 // Stored values carry a one-byte marker, so a tombstone can never collide
 // with a value: "=" then the value, or "-" alone. A byte per entry is cheaper
@@ -10,6 +13,90 @@ const (
 	tombstone   = "-"
 )
 
+// bptreeFanout is the B+ tree's node width. 32 is what the storage numbers in
+// the Options doc were measured with.
+const bptreeFanout = 32
+
+// store is the tree under one layer, with the marker left on every value and
+// [start, end) ranges in both directions.
+type store interface {
+	Get(key string) (string, bool)
+	Has(key string) bool
+	Set(key, raw string)
+	Remove(key string) bool
+	Size() int
+	Iterate(start, end string, cb func(key, raw string) bool) bool
+	ReverseIterate(start, end string, cb func(key, raw string) bool) bool
+}
+
+// flatStore is a B+ tree: about 490 B of storage per row, no clone.
+type flatStore struct{ t *bptree.BPTree }
+
+func newFlat() flatStore { return flatStore{bptree.NewBPTreeN(bptreeFanout)} }
+
+func (s flatStore) Get(key string) (string, bool) {
+	v := s.t.Get(key)
+	if v == nil {
+		return "", false
+	}
+	return v.(string), true
+}
+func (s flatStore) Has(key string) bool { return s.t.Has(key) }
+func (s flatStore) Set(key, raw string) { s.t.Set(key, raw) }
+func (s flatStore) Remove(key string) bool {
+	_, removed := s.t.Remove(key)
+	return removed
+}
+func (s flatStore) Size() int { return s.t.Size() }
+func (s flatStore) Iterate(start, end string, cb func(key, raw string) bool) bool {
+	return s.t.Iterate(start, end, func(k string, v any) bool { return cb(k, v.(string)) })
+}
+
+// ReverseIterate skips end: the B+ tree, like cow, treats it as inclusive.
+func (s flatStore) ReverseIterate(start, end string, cb func(key, raw string) bool) bool {
+	return s.t.ReverseIterate(start, end, func(k string, v any) bool {
+		if end != "" && k == end {
+			return false
+		}
+		return cb(k, v.(string))
+	})
+}
+
+// cowStore is a copy-on-write AVL tree: about 2,160 B of storage per row, and
+// an O(1) clone, which is what a snapshot is.
+type cowStore struct{ t *cow.Tree }
+
+func newCow() cowStore { return cowStore{cow.NewTree()} }
+
+func (s cowStore) Get(key string) (string, bool) {
+	v, ok := s.t.Get(key)
+	if !ok {
+		return "", false
+	}
+	return v.(string), true
+}
+func (s cowStore) Has(key string) bool { return s.t.Has(key) }
+func (s cowStore) Set(key, raw string) { s.t.Set(key, raw) }
+func (s cowStore) Remove(key string) bool {
+	_, removed := s.t.Remove(key)
+	return removed
+}
+func (s cowStore) Size() int       { return s.t.Size() }
+func (s cowStore) clone() cowStore { return cowStore{s.t.Clone()} }
+func (s cowStore) Iterate(start, end string, cb func(key, raw string) bool) bool {
+	return s.t.Iterate(start, end, func(k string, v any) bool { return cb(k, v.(string)) })
+}
+
+// ReverseIterate skips end: cow's reverse traversal treats it as inclusive.
+func (s cowStore) ReverseIterate(start, end string, cb func(key, raw string) bool) bool {
+	return s.t.ReverseIterate(start, end, func(k string, v any) bool {
+		if end != "" && k == end {
+			return false
+		}
+		return cb(k, v.(string))
+	})
+}
+
 // layer is one level of a lineage: a local tree that may mask a parent. It is
 // a value type holding pointers, so handing one to another realm hands out a
 // read path and nothing else: every field is unexported and no method writes.
@@ -18,7 +105,7 @@ const (
 // so it stays live; Pin and SnapshotReader return a layer over a clone, so
 // they stay put.
 type layer struct {
-	tree   *cow.Tree
+	tree   store
 	parent Reader
 	depth  int
 }
@@ -26,8 +113,7 @@ type layer struct {
 // Get is the value for key: this layer first, then the parent chain. A
 // tombstone here masks whatever the parent holds.
 func (l layer) Get(key string) (string, bool) {
-	if v, ok := l.tree.Get(key); ok {
-		raw := v.(string)
+	if raw, ok := l.tree.Get(key); ok {
 		if raw == tombstone {
 			return "", false
 		}
@@ -62,7 +148,7 @@ func (l layer) ReverseIterate(start, end string, cb func(key, value string) bool
 func (l layer) Depth() int { return l.depth }
 
 func (l layer) iterate(start, end string, reverse bool, cb func(key, value string) bool) bool {
-	local := rawTree{l.tree}
+	local := l.tree
 	if l.parent == nil {
 		f := func(k, raw string) bool {
 			if raw == tombstone {
@@ -85,26 +171,6 @@ func (l layer) iterate(start, end string, reverse bool, cb func(key, value strin
 			}
 			return cb(k, pv)
 		})
-}
-
-// rawTree adapts a cow tree to the [start, end) contract in both directions,
-// with the stored marker left on. cow's reverse traversal treats end as
-// inclusive, so the one key equal to end is skipped here.
-type rawTree struct{ t *cow.Tree }
-
-func (r rawTree) Iterate(start, end string, cb func(key, value string) bool) bool {
-	return r.t.Iterate(start, end, func(k string, v any) bool {
-		return cb(k, v.(string))
-	})
-}
-
-func (r rawTree) ReverseIterate(start, end string, cb func(key, value string) bool) bool {
-	return r.t.ReverseIterate(start, end, func(k string, v any) bool {
-		if end != "" && k == end {
-			return false
-		}
-		return cb(k, v.(string))
-	})
 }
 
 // source is the iteration half of a Reader, which is all a merge needs.

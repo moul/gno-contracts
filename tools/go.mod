@@ -19,5 +19,6 @@ tool (
 	github.com/moul/gno-contracts/tools/gnoel
 	github.com/moul/gno-contracts/tools/gnocontracts
 	github.com/moul/gno-contracts/tools/gnohome
+	github.com/moul/gno-contracts/tools/onyxbundle
 	moul.io/gnopm
 )

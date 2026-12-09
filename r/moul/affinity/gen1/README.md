@@ -2,15 +2,20 @@
 
 The canonical affinity graph. People declare how they feel about each other (-100..100,
 per scope); only mutual ties count for suggestions, clusters and matches. Demo of
-`p/moul/affinity/graph` over `p/moul/lineage`.
+`p/moul/affinity/graph` over `p/moul/lineage`, on a B+ tree: about 2.5 KB of storage
+per edge (DESIGN.md, "Storage layout and bounds").
 
-- Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`, `Snapshot`.
+- Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`.
 - Owner (the deployer): `Pause(heir)`, `Resume`, `Freeze`, `AllowExtension(path)`,
-  `DropSnapshot`, `TransferOwnership`.
+  `TransferOwnership`.
 - Heir only, while paused: `Free(key)`, `Migrate(n)`. Nothing else.
 - Registered extension only: `ExtSet`, `ExtPropose`, `ExtUnmatch`, attributed to the
   signer (why that is safe here: DESIGN.md, "Extend").
-- Reads for other realms: `Reader()`, `SnapshotReader(id)`.
+- Reads for other realms: `Reader()`, a `graph.View`; `RenderAddress` to reuse the page.
 
-Render: the home page, and `:<address>[?scope=<scope>]`. Map of the whole chain:
-[`../README.md`](../README.md).
+No snapshots: a realm that wants the graph as it was runs its own snapshotting graph
+(see `examples/snapshot`) or reads a frozen generation.
+
+Render: the home page, and `:<address>[?scope=<scope>]` with the person's ties,
+suggestions, matches and declarations, every address a link and every action a
+prefilled call. Map of the whole chain: [`../README.md`](../README.md).

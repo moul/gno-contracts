@@ -13,14 +13,15 @@ Measured 2026-12-09 against `gnolang/gno` master `4c8ca19` and the `chain/onyx` 
 
 ```
 p/moul/cow/v0            copy-on-write AVL (existing)
-p/moul/lineage/v0        smart map: layers, lifecycle, heir, snapshots, Join   <- cow
+p/nt/bptree/v0           B+ tree (upstream)
+p/moul/lineage/v0        smart map: layers, lifecycle, heir, Join; snapshots on request  <- bptree, cow
 p/moul/affinity/v0       ABI only: Edge, Reader, Rich, ValidateScope, MutualOf (stdlib only)
 p/moul/affinity/graph/v0 the implementation                                    <- lineage, affinity
 r/moul/affinity/v1       generation 1, the canonical graph (dir gen1)          <- graph
 r/moul/affinity/v2       generation 2, the richer successor (dir gen2)         <- v1, graph
 r/moul/affinity/examples/reader    imports v1 only, zero state
-r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1
-r/moul/affinity/examples/snapshot  a contest pinned to v1 at its deploy
+r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope
+r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
 r/moul/affinity/examples/iface     imports the ABI only, takes any Reader
 ```
 
@@ -45,17 +46,23 @@ network:
    Ties and sparsity are native: no edge means no preference, not "last".
 2. **Incremental local deferred acceptance over k = 8 slots.** `Propose(to)` is
    accepted when both sides have a free slot or a weakest match that the pair beats;
-   the displaced match is dissolved. O(k) per transaction, four match lists touched at
+   the displaced match is dissolved. O(k) per transaction, four person rows touched at
    most.
 3. **It cannot cycle, and that is the improvement.** Because preferences derive from
    one symmetric edge weight (ties broken by the pair key, a total order both ends
    agree on), every accepted proposal replaces, at each end, an edge strictly weaker
    than the one added. The multiset of matched edges rises in a fixed total order, so
-   the dynamics terminate in a **stable b-matching**: no pair would both rather have
-   each other than their weakest current match. Irving's no-solution instances need
-   asymmetric cyclic preferences, which this model cannot express. Gale-Shapley's
-   one-shot global stability becomes stability reached by local steps, for a market
-   GS does not even cover.
+   proposing blocking pairs always terminates, and when none is left the matching is a
+   **stable b-matching**: no pair would both rather have each other than their weakest
+   current match. Nobody is forced to propose, so a given state may hold blocking
+   pairs; the claim is about what proposing them does. Irving's no-solution instances
+   need asymmetric cyclic preferences, which this model cannot express.
+   **Tested, not argued**: `graph/stable_test.gno` builds random dense graphs (12
+   people, tied and negative weights, 8 seeds each), proposes blocking pairs in random
+   order and checks at every step that the matched multiset rises lexicographically,
+   that lists stay symmetric and at most k, and that no blocking pair is left; a second
+   test moves weights inside one bump window and checks that every pair still blocking
+   at the end is one the cap refused.
 4. **A bump cap anyway.** Weights move. Someone flapping a weight could keep
    displacing the same victim, so a person can lose at most `MaxBumps = 4` matches to
    other people's proposals per `BumpWindow = 1000` blocks; past that their list is
@@ -70,6 +77,12 @@ dissolved on that write; a changed score is updated at both ends.
 - **Edge**: `(from, to, weight -100..100, height, scope)`. Scope `""` is global; any
   other scope is `[a-z0-9:_-]{1,32}`, so it is safe as a key segment and in markdown.
   A graph has a prefix and writes only scopes starting with it (`example:`).
+- **A child owns its scopes.** v1's prefix is `""`, so anybody can write `example:`
+  there. A child graph over v1 with prefix `example:` hides v1's rows under its prefix
+  and reads every other scope live. Reading both was a real defect (round-1 review):
+  a parent write changed an edge under the child's derived rows, so a veto left a match
+  standing and a list could hold one person twice (`TestChildOwnsItsScopes`). An heir
+  of a paused or frozen parent passes `Options{Successor: true}` and reads everything.
 - **Weight 0** removes the edge (a tombstone when a parent layer holds it).
 - **Negative** means keep away: excluded from suggestions (both directions),
   clusters and matches, and it vetoes the pair.
@@ -78,39 +91,53 @@ dissolved on that write; a changed score is updated at both ends.
   expanding the `HopFanout = 16` strongest ties at each hop, minus everyone a declared
   anything about and anyone keeping a away. At most 256 candidates scored, whatever
   the graph's size. One-sided crushes surface nobody: reciprocity is the anti-spam.
-- **Clusters**: weighted label propagation recomputed on touch. Each mutual neighbour
-  votes for its label with the tie's weight, the current label gets +1 so ties do not
+- **Clusters**: weighted label propagation recomputed on touch. Each of the
+  `HopFanout = 16` strongest mutual ties votes for its label with the tie's weight, the current label gets +1 so ties do not
   flip, the strongest label wins, ties go to the smallest address. A newcomer is their
   own label. Eventually consistent and approximate: a label moves only when its owner
   writes, is written about, or calls `Refresh`.
 
 ### Storage layout and bounds
 
-One lineage map of strings, every key `table/scope/...`:
+One lineage map of strings on a B+ tree, every key `table/scope/...`:
 
 | row | value | bound |
 |---|---|---|
-| `o/<scope>/<from>/<to>` | `weight:height` | `MaxOut = 64` per person per scope |
-| `i/<scope>/<to>/<from>` | same | anyone can add one; `In` reads address order, limit-capped |
-| `m/<scope>/<a>/<b>` | mutual | only while > 0, both directions |
-| `c/<scope>/<a>` | label | absent = own address |
-| `x/<scope>/<a>` | `addr:score,...;bumps@window` | k = 8 |
+| `o/<scope>/<from>/<to>` | `w:h[:rw]`, rw = to's weight for from | `MaxOut = 64` per person per scope |
+| `i/<scope>/<to>/<from>` | `w:h` | anyone can add one; `In` reads address order, limit-capped |
+| `u/<scope>/<a>` | `deg\|label\|bumps@window\|addr:score,...` | one per person with an edge; k = 8 matches |
 
-Strings, not structs: an encoded row costs its bytes, a stored struct ~780 B more
-(EFFECTIVE_GNO.md 2.1). Measured in the extend filetest: four declared edges forming
-two mutual pairs, with match lists, labels and both indexes, took **29,387 B in v1**;
-the tags and one profile **5,396 B in v2**. cow costs ~2 KB per row
-(EFFECTIVE_GNO.md 2.3), the price of O(1) snapshots.
+Three row kinds where there were five. Mutual needs no row: each side's edge carries
+the other side's weight, so `Mutual` is one read and `Mutuals` the scan of a's own
+edges. Out-degree, cluster label, match list and bump counter share the person row,
+which is absent while all of it is empty. Strings, not structs: an encoded row costs
+its bytes, a stored struct ~780 B more (EFFECTIVE_GNO.md 2.1).
 
-Gas bounds: a `Set` rewrites at most 2 edge rows, 2 mutual rows, 2 match lists, 2
-labels, and walks at most `MaxOut` rows for the degree check and per relabel. A
-`Propose` touches at most 4 match lists. Every read walk is capped (`MaxOut`,
-`MaxList = 64`, `HopFanout`, `MaxSuggest = 20`).
+**Measured, gno master `4c8ca19`** (`gno test -v` prints storage per filetest; the
+round-1 reviewer's scratch filetests measured the per-row costs):
+
+| | before (cow, 5 row kinds) | after (B+ tree, 3 row kinds) |
+|---|--:|--:|
+| one row, 84 B key, 11 B value | 2,165 B (avl 2,153) | 492 B |
+| 4 edges, 2 mutual pairs (`gen1/filetests/z_storage_filetest.gno`) | 29,387 B, 14 rows | **9,922 B**, 11 rows |
+| per edge, same scenario | 7,347 B = 734,700 ugnot | 2,480 B = 248,000 ugnot |
+| marginal mutual pair at 20-40 pairs (`z_storage_scale_filetest.gno`) | ~15,200 B | **3,954 B** (1,977 B/edge, 197,700 ugnot) |
+
+avl would have saved 0.5%: the cost is the tree's nodes, not the keys, so the backend
+had to change, and only a map that takes snapshots stays on cow (`lineage.Options`).
+
+Gas bounds: a `Set` writes at most five rows (both edge rows, the other side's edge,
+two person rows), reads two edges and two person rows, and per relabel scans one
+person's edges (at most `MaxOut`) and reads `HopFanout = 16` labels. A `Propose`
+touches at most four person rows. Every read walk is capped (`MaxOut`, `MaxList = 64`,
+`HopFanout`, `MaxSuggest = 20`).
 
 ## The lineage map
 
-`p/moul/lineage`: an ordered string map on a cow tree, with a parent, a lifecycle and
-heirs. README in that package; the decisions:
+`p/moul/lineage`: an ordered string map with a parent, a lifecycle and heirs, on a B+
+tree, or on a cow tree when built with `Options{Snapshots: true}` (Snapshot and Pin
+need the O(1) clone; every other map should not pay 4.4x for it). README in that
+package; the decisions:
 
 ```
         Pause(heir)               Freeze()
@@ -168,10 +195,13 @@ keeps a View of v1 in its own state, tested).
 (reference counts on its nodes), and the parent's next full overwrite grew it by
 41,107 B instead of replacing in place: the pinned nodes stay alive, in the parent's
 storage, paid by whoever writes the parent next, and the parent has no way to release
-a pin it does not hold. So v1 does **not** export `Pin`: its snapshots are kept inside
-v1 (`Snapshot()` returns an id, `SnapshotReader(id)` reads it), capped at
-`MaxSnapshots = 32`, and the owner can `DropSnapshot`. `Map.Pin` stays in the package
-for realms that pin their own maps.
+a pin it does not hold. v1 first kept its snapshots inside itself (an id per pin,
+capped at 32); the round-1 review showed anyone could take all 32 slots, and the
+storage measurement showed every row paying 4.4x for the capability. So v1 has **no
+snapshots**: it is on a B+ tree, and `examples/snapshot` is a contest that runs its own
+snapshotting graph, takes a pin per round and drops pins past the last four, so only
+the realm that snapshots pays for it. `Map.Pin` stays for realms that pin their own
+maps.
 
 ## The three upgrade paths
 
@@ -180,7 +210,7 @@ for realms that pin their own maps.
 | **Extend** (requirement 4) | v1 live, keeps receiving writes | none: v1 accepts base writes from the ONE realm its owner registered, attributed to the signer | never | `gen2/filetests/z_extend_filetest.gno` |
 | **Paused + heir** | v1 paused, names v2 | Free, Migrate, nothing else | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno` |
 | **Frozen + many heirs** | v1 frozen | none | never | `gen1/filetests/z_frozen*.gno` |
-| Follow vs Snapshot | v1 live | none | never | `gen1/filetests/z_follow_vs_snapshot_filetest.gno`, example tests |
+| Follow | v1 live | none | never | `gen1/filetests/z_follow_vs_snapshot_filetest.gno`, `examples/scoped` tests |
 
 ### Extend, and why OriginCaller is acceptable there and nowhere else
 
@@ -196,6 +226,25 @@ general. It is acceptable here because all three hold:
    edge.
 
 Revoking is `AllowExtension("")`.
+
+### What stays from `chain/runtime/unsafe`, and what went
+
+gno's own AGENTS.md says: derive the caller from `cur.Previous()`, write no
+`cur.IsCurrent()` guard in a crossing function (the runtime makes `cur` current on
+entry, so it is always true), and drop any `unsafe` import beside a `cur` parameter.
+
+- **`cur.IsCurrent()` guards: removed** from v1, v2 and examples/scoped. No test could
+  make one fail, which is the point.
+- **`unsafe.OriginCaller()` stays in two places**, each needed for something
+  `cur.Previous()` cannot answer:
+  1. `init`, to make the deployer the owner. init has no caller realm to read; the
+     signer of the MsgAddPackage is the only identity in the room, and reading it
+     there means the same source owns itself on every chain it is published to.
+  2. `signer()`, the extension path above. Passing the user's address from v2 would
+     work too, but then a buggy registered extension could write anybody's edges;
+     reading the signer limits it to the signer's own.
+- **Render links use a `realmPath` constant**, not `unsafe.CurrentRealm()`;
+  `tools/onyxbundle` rewrites the constant with every other quoted path.
 
 ## Decisions taken without asking
 
@@ -217,18 +266,27 @@ Revoking is `AllowExtension("")`.
    as an argument. Storing another realm's Reader would need a `maketx run` to set it.
 5. **The bump cap protects the displaced person**, not the proposer: being bumped is
    what you did not choose.
-6. **cow, not bptree**, as the brief asks: it is what makes Snapshot O(1). At ~2 KB a
-   row it is the expensive choice; a lineage on bptree would be ~4x cheaper with no
-   snapshots.
+6. **bptree by default, cow on request** (round 1, reversing the first cut). cow made
+   Snapshot O(1) at 2,165 B a row; bptree is 492 B. Only a map built with
+   `lineage.Options{Snapshots: true}` pays for the clone.
+7. **Onyx bundles** are written by `tools/onyxbundle` (`make onyx-bundle`): the
+   chain's own paths move to the signer's namespace, shared deps resolve from their
+   gnomod.toml `[[deployment]]` record, max-deposit is 0.85 x 100 ugnot per source byte
+   plus 1 GNOT, a call gets 30,000,000 gas, and any chain id but onyx-1 is refused.
 
 ## Limits, said plainly
 
 - Clusters are approximate and lag until touched. There is no member list per
   cluster (it would be an unbounded index); `Cluster(a)` is a label.
 - `In` is unranked and capped: anybody can add an in-edge to anybody.
-- A child graph needs a lineage-backed parent (`View.KV()`); a foreign
-  `affinity.Reader` can be read and composed, not layered over.
+- A child graph needs a `graph.View` parent; a foreign `affinity.Reader` can be read
+  and composed, not layered over.
+- A child's own scopes start empty: it does not inherit v1's rows there (that is
+  what makes them consistent). It inherits every other scope live.
 - A pin of a non-root layer pins that layer only; pin a root for a frozen view.
-- Paused v1 loses data for its own readers as the heir migrates: that is what
-  retiring means. Consumers move to the heir; FOLLOW-attached heirs read the same
-  answers throughout (tested).
+- Paused v1 loses data for its own readers as the heir migrates, and mid-migration
+  its rows are partly gone (`i/` before `o/` before `u/`), so v1's answers are
+  inconsistent until it is empty: that is what retiring means. Consumers move to the
+  heir, which reads the same answers before and after (tested).
+- Heir `Free` is a raw row power: freeing an `o/` row leaves its `i/` twin. An heir
+  frees rows it has already superseded.

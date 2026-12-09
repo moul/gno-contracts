@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"gno.land/p/moul/affinity/graph/v0"
-	"gno.land/p/moul/lineage/v0"
 	"gno.land/p/nt/testutils/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
@@ -28,7 +27,7 @@ func main(cur realm) {
 	println("v1:", v1.State())
 
 	for i, prefix := range []string{"one:", "two:"} {
-		k, err := graph.NewGraph(prefix, v1.Reader(), lineage.Follow)
+		k, err := graph.NewChild(prefix, v1.Reader().(graph.View), graph.Options{})
 		if err != nil {
 			panic(err.Error())
 		}
