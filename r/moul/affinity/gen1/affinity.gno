@@ -17,9 +17,9 @@
 //
 // Two ways, each tested (DESIGN.md beside the affinity package):
 //
-//   - FOLLOW: graph.NewChild("yours:", affinity.Reader().(graph.View),
-//     graph.Options{}) reads every scope outside "yours:" live from here and
-//     owns "yours:" outright.
+//   - FOLLOW: graph.NewChild("yours:", affinity.Reader(), graph.Options{})
+//     reads every scope outside "yours:" live from here and owns "yours:"
+//     outright.
 //   - EXTEND: the owner registers a richer successor with AllowExtension;
 //     that realm then writes base edges here on behalf of the transaction's
 //     signer, so this realm and everything reading it stay current.
@@ -49,7 +49,7 @@ var (
 	g = mustGraph()
 
 	// owner holds the lifecycle powers: pause, resume, freeze, register a
-	// successor, drop a snapshot. It is set to the deployer in init, and kept
+	// successor. It is set to the deployer in init, and kept
 	// unexported: an exported *Ownable is a mutation handle on it.
 	owner *ownable.Ownable
 
@@ -107,50 +107,84 @@ func must(err error) {
 	}
 }
 
-func emitEdge(event string, from, to address, scope string, weight int) {
-	chain.Emit(event, "from", from.String(), "to", to.String(), "scope", scope,
-		"weight", strconv.Itoa(weight))
+// Events. Everything the graph derives can be rebuilt from them alone:
+//
+//	AffinitySet  from to scope weight via    via is the extension path, or ""
+//	Matched      a b scope score
+//	Unmatched    a b scope reason            reason: unmatch, dissolved, bumped
+//	Relabeled    addr scope label
+//	Extension, Paused, Resumed, Frozen, Freed, Migrated: the lifecycle
+
+func emitChange(scope string, from, to address, ch graph.Change) {
+	if ch.Unmatched {
+		emitUnmatched(scope, from, to, "dissolved")
+	}
+	emitLabels(scope, ch.Relabeled)
+}
+
+func emitUnmatched(scope string, a, b address, reason string) {
+	chain.Emit("Unmatched", "a", a.String(), "b", b.String(), "scope", scope, "reason", reason)
+}
+
+func emitLabels(scope string, who []address) {
+	for _, a := range who {
+		chain.Emit("Relabeled", "addr", a.String(), "scope", scope, "label", g.Cluster(scope, a).String())
+	}
+}
+
+func write(scope string, from, to address, weight int, via string) {
+	ch, err := g.Write(scope, from, to, weight, runtime.ChainHeight())
+	must(err)
+	chain.Emit("AffinitySet", "from", from.String(), "to", to.String(), "scope", scope,
+		"weight", strconv.Itoa(weight), "via", via)
+	emitChange(scope, from, to, ch)
 }
 
 // Set declares the caller's affinity for to in scope, -100..100. Zero removes
 // it; a negative weight keeps to away from every suggestion, cluster and
 // match involving the caller.
-func Set(cur realm, to address, scope string, weight int) {
-	from := caller(cur).Address()
-	must(g.Set(scope, from, to, weight, runtime.ChainHeight()))
-	emitEdge("AffinitySet", from, to, scope, weight)
+func Set(cur realm, scope string, to address, weight int) {
+	write(scope, caller(cur).Address(), to, weight, "")
 }
 
 // Remove withdraws the caller's affinity for to in scope.
-func Remove(cur realm, to address, scope string) {
-	from := caller(cur).Address()
-	must(g.Remove(scope, from, to, runtime.ChainHeight()))
-	emitEdge("AffinitySet", from, to, scope, 0)
+func Remove(cur realm, scope string, to address) {
+	write(scope, caller(cur).Address(), to, 0, "")
 }
 
 // Propose asks to match the caller with to. Accepted when both have a free
 // slot or a weakest match this pair's mutual affinity beats; the displaced
 // match is dissolved. Refused, with the reason, otherwise.
-func Propose(cur realm, to address, scope string) {
-	propose(caller(cur).Address(), to, scope)
+func Propose(cur realm, scope string, to address) {
+	propose(scope, caller(cur).Address(), to)
 }
 
-func propose(from, to address, scope string) {
+func propose(scope string, from, to address) {
 	out, err := g.Propose(scope, from, to, runtime.ChainHeight())
 	must(err)
+	for i, victim := range out.Bumped {
+		emitUnmatched(scope, victim, out.Lost[i], "bumped")
+	}
 	chain.Emit("Matched", "a", from.String(), "b", to.String(), "scope", scope,
-		"bumped", strconv.Itoa(len(out.Bumped)))
+		"score", strconv.Itoa(out.Score))
 }
 
 // Unmatch dissolves the caller's match with other.
-func Unmatch(cur realm, other address, scope string) {
-	must(g.Unmatch(scope, caller(cur).Address(), other))
+func Unmatch(cur realm, scope string, other address) {
+	unmatch(scope, caller(cur).Address(), other)
+}
+
+func unmatch(scope string, a, b address) {
+	must(g.Unmatch(scope, a, b))
+	emitUnmatched(scope, a, b, "unmatch")
 }
 
 // Refresh recomputes the caller's cluster label from their ties' current
 // labels, without writing an edge.
 func Refresh(cur realm, scope string) {
-	must(g.Refresh(scope, caller(cur).Address()))
+	ch, err := g.Refresh(scope, caller(cur).Address())
+	must(err)
+	emitLabels(scope, ch.Relabeled)
 }
 
 // Extension writes: the registered successor forwards its users' writes.
@@ -177,20 +211,18 @@ func signer(cur realm) address {
 }
 
 // ExtSet is Set, called by the registered extension for the signer.
-func ExtSet(cur realm, to address, scope string, weight int) {
-	from := signer(cur)
-	must(g.Set(scope, from, to, weight, runtime.ChainHeight()))
-	emitEdge("AffinitySet", from, to, scope, weight)
+func ExtSet(cur realm, scope string, to address, weight int) {
+	write(scope, signer(cur), to, weight, extension)
 }
 
 // ExtPropose is Propose, called by the registered extension for the signer.
-func ExtPropose(cur realm, to address, scope string) {
-	propose(signer(cur), to, scope)
+func ExtPropose(cur realm, scope string, to address) {
+	propose(scope, signer(cur), to)
 }
 
 // ExtUnmatch is Unmatch, called by the registered extension for the signer.
-func ExtUnmatch(cur realm, other address, scope string) {
-	must(g.Unmatch(scope, signer(cur), other))
+func ExtUnmatch(cur realm, scope string, other address) {
+	unmatch(scope, signer(cur), other)
 }
 
 // Owner powers.
@@ -243,6 +275,7 @@ func heirPath(cur realm) string {
 // with its own, since freeing an edge row here leaves its twin index row.
 func Free(cur realm, key string) {
 	must(g.Free(heirPath(cur), key))
+	chain.Emit("Freed", "heir", heirPath(cur), "key", key)
 }
 
 // Migrate hands the heir up to n rows (lineage.MaxMigrate at most) and
@@ -257,9 +290,11 @@ func Migrate(cur realm, n int) []lineage.Entry {
 // Reads. None takes a realm token: a read is borrowed, costs no transaction,
 // and answers the same whoever asks.
 
-// Reader is the live, read-only graph, for any realm. It is a graph.View,
-// which is what graph.NewChild takes to attach to it.
-func Reader() abi.Reader { return g.View() }
+// Reader is the live, read-only graph, for any realm: an affinity.Reader,
+// returned as its concrete graph.View so graph.NewChild takes it as is.
+func Reader() graph.View { return g.View() }
+
+var _ abi.Reader = graph.View{}
 
 // State is "live", "paused" or "frozen".
 func State() string { return g.State().String() }

@@ -15,6 +15,7 @@
 package affinity
 
 import (
+	"chain"
 	"strings"
 
 	"gno.land/p/moul/affinity/graph/v0"
@@ -50,36 +51,42 @@ func must(err error) {
 // Set declares the caller's affinity for to in v1, and attaches tags (comma
 // separated, a-z 0-9 -, at most graph.MaxTags) here. Zero removes the edge
 // and its tags.
-func Set(cur realm, to address, scope string, weight int, tags string) {
+func Set(cur realm, scope string, to address, weight int, tags string) {
 	from := user(cur)
 	words, err := graph.ParseWords(tags, graph.MaxTags, graph.MaxTagLen)
 	must(err)
-	v1.ExtSet(cross(cur), to, scope, weight)
+	v1.ExtSet(cross(cur), scope, to, weight)
 
 	k := graph.EdgeKey(scope, from, to)
 	if weight == 0 || len(words) == 0 {
-		_, err := ext.Delete(k)
+		removed, err := ext.Delete(k)
 		must(err)
+		if removed {
+			chain.Emit("TagsSet", "from", from.String(), "to", to.String(), "scope", scope, "tags", "")
+		}
 		return
 	}
-	must(ext.Set(k, strings.Join(words, ",")))
+	e, _ := v1.Reader().Edge(scope, from, to)
+	must(ext.Set(k, graph.EncodeTags(e.Height, words)))
+	chain.Emit("TagsSet", "from", from.String(), "to", to.String(), "scope", scope,
+		"tags", strings.Join(words, ","))
 }
 
 // Remove withdraws the caller's affinity for to, in v1, and its tags here.
-func Remove(cur realm, to address, scope string) {
-	Set(cur, to, scope, 0, "")
+func Remove(cur realm, scope string, to address) {
+	Set(cur, scope, to, 0, "")
 }
 
 // Propose asks v1 to match the caller with to.
-func Propose(cur realm, to address, scope string) {
+func Propose(cur realm, scope string, to address) {
 	user(cur)
-	v1.ExtPropose(cross(cur), to, scope)
+	v1.ExtPropose(cross(cur), scope, to)
 }
 
 // Unmatch dissolves the caller's match with other, in v1.
-func Unmatch(cur realm, other address, scope string) {
+func Unmatch(cur realm, scope string, other address) {
 	user(cur)
-	v1.ExtUnmatch(cross(cur), other, scope)
+	v1.ExtUnmatch(cross(cur), scope, other)
 }
 
 // SetProfile stores the caller's interests (comma separated, a-z 0-9 -, at
@@ -90,19 +97,27 @@ func SetProfile(cur realm, interests, bio string) {
 	raw, err := graph.EncodeProfile(interests, bio)
 	must(err)
 	must(ext.Set(graph.ProfileKey(who), raw))
+	chain.Emit("ProfileSet", "addr", who.String())
 }
 
 // ClearProfile deletes the caller's profile, returning its storage deposit.
 func ClearProfile(cur realm) {
-	_, err := ext.Delete(graph.ProfileKey(user(cur)))
+	who := user(cur)
+	removed, err := ext.Delete(graph.ProfileKey(who))
 	must(err)
+	if removed {
+		chain.Emit("ProfileCleared", "addr", who.String())
+	}
 }
 
-// Reader is v1's live graph joined with this realm's fields.
-func Reader() abi.Rich { return rich() }
+// Reader is v1's live graph joined with this realm's fields: an
+// affinity.Rich, returned as its concrete graph.Rich.
+func Reader() graph.Rich { return rich() }
+
+var _ abi.Rich = graph.Rich{}
 
 func rich() graph.Rich {
-	return graph.Enrich(v1.Reader().(graph.View), ext.View())
+	return graph.Enrich(v1.Reader(), ext.View())
 }
 
 // Rows is how many rows this realm stores itself: tags and profiles only.

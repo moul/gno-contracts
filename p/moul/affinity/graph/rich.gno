@@ -13,8 +13,13 @@ import (
 // a base graph it does not own. Tags are keyed exactly like the base edge row
 // they qualify, so a lineage.Join pairs the two; profiles have no base row.
 //
-//	o/<scope>/<from>/<to> -> "tag,tag"            per-edge context
+//	o/<scope>/<from>/<to> -> "<height>|tag,tag"   per-edge context
 //	p/<addr>              -> "<interest,...>\n<bio>"
+//
+// A tag row carries the height of the base edge it was written for, and is
+// shown only while the base edge still has that height: an edge removed
+// through the base directly and declared again later starts without the old
+// tags, instead of picking them back up.
 
 const (
 	// MaxTags bounds the context on one edge.
@@ -34,6 +39,25 @@ func EdgeKey(scope string, from, to address) string { return edgeKey(scope, from
 // OutRange is the [start, end) range of from's edges in scope.
 func OutRange(scope string, from address) (string, string) {
 	return prefixRange(outPrefix(scope, from))
+}
+
+// EncodeTags is the tag row for words attached to a base edge last written at
+// height.
+func EncodeTags(height int64, words []string) string {
+	return strconv.FormatInt(height, 10) + "|" + strings.Join(words, ",")
+}
+
+// tagsFor decodes a tag row, keeping it only when it was written for the base
+// edge as it is now.
+func tagsFor(raw string, baseHeight int64) []string {
+	i := strings.IndexByte(raw, '|')
+	if i < 0 || raw[i+1:] == "" {
+		return nil
+	}
+	if h, err := strconv.ParseInt(raw[:i], 10, 64); err != nil || h != baseHeight {
+		return nil
+	}
+	return strings.Split(raw[i+1:], ",")
 }
 
 // ProfileKey is where a's profile lives in an extension map.
@@ -103,18 +127,20 @@ type Rich struct {
 // Enrich joins base with ext.
 func Enrich(base View, ext lineage.Reader) Rich { return Rich{View: base, ext: ext} }
 
-// Tags is the context from attached to its edge to to. A tag row whose base
-// edge is gone (removed through the base directly, never through the
-// successor) is not shown, so it cannot reattach to a later edge either.
+// Tags is the context from attached to its edge to to. Tags qualify one
+// declaration: once the base edge is rewritten through the base directly
+// (removed, re-declared, or its weight changed there), its height moves and
+// the old tags are no longer shown.
 func (r Rich) Tags(scope string, from, to address) []string {
-	if !r.View.kv.Has(edgeKey(scope, from, to)) {
+	e, ok := r.View.edge(scope, from, to)
+	if !ok {
 		return nil
 	}
 	raw, ok := r.ext.Get(edgeKey(scope, from, to))
-	if !ok || raw == "" {
+	if !ok {
 		return nil
 	}
-	return strings.Split(raw, ",")
+	return tagsFor(raw, e.h)
 }
 
 // Profile is a's self-description.
@@ -134,9 +160,8 @@ type TaggedEdge struct {
 
 // OutTagged is from's edges with their tags, in key order, at most limit
 // (capped at MaxList). It walks the base and the extension as one with
-// lineage.Join, so a tag whose edge is gone (removed through the base
-// directly, never through the successor) is skipped rather than shown
-// dangling.
+// lineage.Join, so a tag whose edge is gone or was rewritten through the
+// base directly is skipped rather than shown dangling.
 func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
 	limit = clampLimit(limit)
 	var out []TaggedEdge
@@ -147,8 +172,8 @@ func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
 		}
 		e := decodeEdge(p.Base)
 		te := TaggedEdge{Edge: affinity.Edge{From: from, To: lastSegment(k), Weight: e.w, Height: e.h, Scope: scope}}
-		if p.HasExt && p.Ext != "" {
-			te.Tags = strings.Split(p.Ext, ",")
+		if p.HasExt {
+			te.Tags = tagsFor(p.Ext, e.h)
 		}
 		out = append(out, te)
 		return len(out) >= limit

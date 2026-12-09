@@ -19,8 +19,9 @@ func (t toy) Edge(_ string, a, b address) (abi.Edge, bool) {
 	w, ok := t.w[a.String()+">"+b.String()]
 	return abi.Edge{From: a, To: b, Weight: w}, ok
 }
-func (t toy) Out(string, address, int) []abi.Edge { return nil }
-func (t toy) In(string, address, int) []abi.Edge  { return nil }
+func (t toy) Out(string, address, int) []abi.Edge         { return nil }
+func (t toy) In(string, address, address, int) []abi.Edge { return nil }
+func (t toy) Mutuals(string, address, int) []abi.Match    { return nil }
 func (t toy) Mutual(s string, a, b address) int {
 	ab, _ := t.Edge(s, a, b)
 	ba, _ := t.Edge(s, b, a)

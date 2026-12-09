@@ -82,20 +82,24 @@ type Match struct {
 // means the implementation's own cap) and by that cap; an implementation
 // documents it. Ordering is always deterministic: Out, Mutuals and Matches
 // by weight or score descending, ties by address ascending; Suggest by score,
-// then Via, descending, then address; In may be in address order.
+// then Via, descending, then address; In by address.
 type Reader interface {
 	// Edge is from's declared affinity for to, if any.
 	Edge(scope string, from, to address) (Edge, bool)
 	// Out is what from declared, strongest first.
 	Out(scope string, from address, limit int) []Edge
-	// In is what others declared about to. Anybody can add one, so an
-	// implementation may return them in address order rather than ranked.
-	In(scope string, to address, limit int) []Edge
+	// In is what others declared about to, in address order, starting after
+	// the address after ("" for the start), so a caller can page through all
+	// of them: anybody can add one, so ranking would mean reading every one.
+	In(scope string, to, after address, limit int) []Edge
 	// Mutual is MutualOf(w(a,b), w(b,a)).
 	Mutual(scope string, a, b address) int
+	// Mutuals is everyone a has a mutual tie with, strongest first: a's
+	// people.
+	Mutuals(scope string, a address, limit int) []Match
 	// Suggest ranks people a may like, excluding anyone a already declared
-	// something about and anyone who keeps a away. n of 0 or less is none.
-	Suggest(scope string, a address, n int) []Suggestion
+	// something about and anyone who keeps a away.
+	Suggest(scope string, a address, limit int) []Suggestion
 	// Cluster is a's community label, an address standing for the group. It
 	// is a's own address until a has mutual ties.
 	Cluster(scope string, a address) address

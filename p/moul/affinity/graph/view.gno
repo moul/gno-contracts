@@ -15,7 +15,8 @@ import (
 // realm can hand it to anybody.
 type View struct {
 	kv     lineage.Reader
-	pinned bool // read off a snapshot: a child attaches as Pinned
+	pinned bool   // read off a snapshot: a child attaches as Pinned
+	prefix string // the scopes the graph behind it writes, which an heir may take over
 }
 
 // ViewOf reads a graph out of kv.
@@ -73,13 +74,18 @@ func (v View) Out(scope string, from address, limit int) []affinity.Edge {
 	return out
 }
 
-// In is what others declared about to, in address order, at most limit
-// (MaxList when limit is 0 or more than MaxList). Not ranked: anyone can add
-// an in-edge to anyone, so ranking would mean reading all of them.
-func (v View) In(scope string, to address, limit int) []affinity.Edge {
+// In is what others declared about to, in address order, starting after the
+// address after ("" for the start), at most limit (MaxList when limit is 0
+// or more than MaxList). Pass the last From of a page as the next after to
+// read them all. Not ranked: anyone can add an in-edge to anyone, so ranking
+// would mean reading all of them.
+func (v View) In(scope string, to, after address, limit int) []affinity.Edge {
 	limit = clampLimit(limit)
 	var out []affinity.Edge
 	start, end := prefixRange(inPrefix(scope, to))
+	if after != "" {
+		start = inPrefix(scope, to) + after.String() + "\x00"
+	}
 	v.kv.Iterate(start, end, func(k, raw string) bool {
 		e := decodeEdge(raw)
 		out = append(out, affinity.Edge{From: lastSegment(k), To: to, Weight: e.w, Height: e.h, Scope: scope})
@@ -98,9 +104,18 @@ func (v View) Mutual(scope string, a, b address) int {
 	return e.mutual()
 }
 
-// Mutuals is everyone a has a mutual tie with, strongest first: a scan of
-// a's own edges, so at most MaxOut rows.
-func (v View) Mutuals(scope string, a address) []affinity.Match {
+// Mutuals is everyone a has a mutual tie with, strongest first, at most
+// limit (MaxList when 0 or more): a scan of a's own edges, so at most MaxOut
+// rows.
+func (v View) Mutuals(scope string, a address, limit int) []affinity.Match {
+	out := v.mutuals(scope, a)
+	if limit = clampLimit(limit); len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
+func (v View) mutuals(scope string, a address) []affinity.Match {
 	var out []affinity.Match
 	start, end := prefixRange(outPrefix(scope, a))
 	n := 0
@@ -120,17 +135,15 @@ func (v View) Mutuals(scope string, a address) []affinity.Match {
 // score(c) = sum over shared b of Mutual(a,b) * Mutual(b,c) / 100, expanding
 // only a's HopFanout strongest ties and, from each, that person's HopFanout
 // strongest. Excluded: a, anyone a declared anything about (positive or
-// negative), and anyone who keeps a away. At most n (capped at MaxSuggest).
+// negative), and anyone who keeps a away. At most n (MaxSuggest when n is 0
+// or more than MaxSuggest).
 //
 // The bound is the point: at most HopFanout*HopFanout candidates are scored,
 // reading at most 1+HopFanout edge ranges of MaxOut rows each, whatever the
 // graph's size, so the answer costs the same for the first user and the
 // millionth.
 func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
-	if n <= 0 {
-		return nil
-	}
-	if n > MaxSuggest {
+	if n <= 0 || n > MaxSuggest {
 		n = MaxSuggest
 	}
 	known := map[address]bool{a: true}
@@ -155,7 +168,7 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 	via := map[address]int{}
 	var order []address // first-seen order, sorted below: maps are never a sort
 	for _, b := range hop1 {
-		hop2 := v.Mutuals(scope, b.Addr)
+		hop2 := v.mutuals(scope, b.Addr)
 		if len(hop2) > HopFanout {
 			hop2 = hop2[:HopFanout]
 		}

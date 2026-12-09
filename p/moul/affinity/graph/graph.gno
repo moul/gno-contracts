@@ -7,11 +7,11 @@
 //
 //	var g, _ = graph.NewRoot("", graph.Options{})        // a canonical graph
 //	g.Set("", caller, to, 50, runtime.ChainHeight())      // for the verified caller
-//	func Reader() affinity.Reader { return g.View() }
+//	func Reader() graph.View { return g.View() }          // an affinity.Reader
 //
 // Any realm can run its own graph attached to somebody else's:
 //
-//	var mine, _ = graph.NewChild("myapp:", v1.Reader().(graph.View), graph.Options{})
+//	var mine, _ = graph.NewChild("myapp:", v1.Reader(), graph.Options{})
 //
 // It reads every scope outside its prefix live through the parent, owns the
 // scopes under its prefix outright (the parent's rows there are hidden), and
@@ -69,12 +69,26 @@ type Options struct {
 type Graph struct {
 	kv     *lineage.Map
 	prefix string
+	owns   bool // a child that hides its parent's rows under prefix
+}
+
+// validatePrefix accepts "" or a valid scope ending in ':'. Prefixes match
+// raw strings, so without the separator "dao" would also own "daoist".
+func validatePrefix(prefix string) error {
+	if err := affinity.ValidateScope(prefix); err != nil {
+		return err
+	}
+	if prefix != "" && prefix[len(prefix)-1] != ':' {
+		return errors.New("graph: a prefix ends with ':' (" + strconv.Quote(prefix) +
+			" would also claim every scope that merely starts with it)")
+	}
+	return nil
 }
 
 // NewRoot makes a graph that may write only scopes starting with prefix
-// ("" for any scope).
+// ("" for any scope, otherwise a name ending in ':').
 func NewRoot(prefix string, o Options) (*Graph, error) {
-	if err := affinity.ValidateScope(prefix); err != nil {
+	if err := validatePrefix(prefix); err != nil {
 		return nil, err
 	}
 	kv, err := lineage.NewWith(nil, lineage.Root, lineage.Options{Snapshots: o.Snapshots})
@@ -92,7 +106,7 @@ func NewRoot(prefix string, o Options) (*Graph, error) {
 // parent's rows under prefix are hidden, so prefix cannot be "" (it would
 // hide the whole parent).
 func NewChild(prefix string, parent View, o Options) (*Graph, error) {
-	if err := affinity.ValidateScope(prefix); err != nil {
+	if err := validatePrefix(prefix); err != nil {
 		return nil, err
 	}
 	if parent.kv == nil {
@@ -104,6 +118,12 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 			return nil, errors.New("graph: a child owns the scopes under its prefix, and \"\" would hide its whole parent; pass a prefix, or Options.Successor for an heir")
 		}
 		src = masked{r: src, prefix: prefix}
+	} else if !strings.HasPrefix(prefix, parent.prefix) {
+		// The parent's rows outside its own prefix come from further up, from a
+		// graph that may still be live: an heir may take over only what its
+		// parent itself owned.
+		return nil, errors.New("graph: an heir of a graph that writes " + strconv.Quote(parent.prefix) +
+			" may only take over scopes under it, not " + strconv.Quote(prefix))
 	}
 	mode := lineage.Follow
 	if parent.pinned {
@@ -113,13 +133,13 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Graph{kv: kv, prefix: prefix}, nil
+	return &Graph{kv: kv, prefix: prefix, owns: !o.Successor}, nil
 }
 
 // View is the read-only, live handle to give other realms.
-func (g *Graph) View() View { return View{kv: g.kv.View()} }
+func (g *Graph) View() View { return View{kv: g.kv.View(), prefix: g.prefix} }
 
-func (g *Graph) read() View { return View{kv: g.kv} }
+func (g *Graph) read() View { return View{kv: g.kv, prefix: g.prefix} }
 
 // Prefix is the scope prefix this graph may write.
 func (g *Graph) Prefix() string { return g.prefix }
@@ -132,12 +152,12 @@ func (g *Graph) Edge(scope string, from, to address) (affinity.Edge, bool) {
 func (g *Graph) Out(scope string, from address, limit int) []affinity.Edge {
 	return g.read().Out(scope, from, limit)
 }
-func (g *Graph) In(scope string, to address, limit int) []affinity.Edge {
-	return g.read().In(scope, to, limit)
+func (g *Graph) In(scope string, to, after address, limit int) []affinity.Edge {
+	return g.read().In(scope, to, after, limit)
 }
 func (g *Graph) Mutual(scope string, a, b address) int { return g.read().Mutual(scope, a, b) }
-func (g *Graph) Mutuals(scope string, a address) []affinity.Match {
-	return g.read().Mutuals(scope, a)
+func (g *Graph) Mutuals(scope string, a address, limit int) []affinity.Match {
+	return g.read().Mutuals(scope, a, limit)
 }
 func (g *Graph) Suggest(scope string, a address, n int) []affinity.Suggestion {
 	return g.read().Suggest(scope, a, n)
@@ -178,14 +198,30 @@ func checkPair(from, to address) error {
 // two edges and two person rows, and for each of the two relabels scans one
 // person's edges (at most MaxOut) and reads HopFanout labels.
 func (g *Graph) Set(scope string, from, to address, weight int, height int64) error {
+	_, err := g.Write(scope, from, to, weight, height)
+	return err
+}
+
+// Change is what a write did beyond the edge itself: what a realm emits so an
+// indexer can rebuild matches and clusters from events alone.
+type Change struct {
+	// Unmatched reports that the pair's match dissolved: its mutual affinity
+	// fell to zero (one side lowered, removed or vetoed).
+	Unmatched bool
+	// Relabeled lists whose cluster label moved, in the order relabelled.
+	Relabeled []address
+}
+
+// Write is Set, reporting what changed besides the edge.
+func (g *Graph) Write(scope string, from, to address, weight int, height int64) (Change, error) {
 	if err := g.checkScope(scope); err != nil {
-		return err
+		return Change{}, err
 	}
 	if err := checkPair(from, to); err != nil {
-		return err
+		return Change{}, err
 	}
 	if err := affinity.ValidateWeight(weight); err != nil {
-		return err
+		return Change{}, err
 	}
 	v := g.read()
 	t := g.begin(scope)
@@ -195,35 +231,36 @@ func (g *Graph) Set(scope string, from, to address, weight int, height int64) er
 	ek, ik := edgeKey(scope, from, to), inKey(scope, to, from)
 	if weight == 0 {
 		if _, err := g.kv.Delete(ek); err != nil {
-			return err
+			return Change{}, err
 		}
 		if _, err := g.kv.Delete(ik); err != nil {
-			return err
+			return Change{}, err
 		}
 		if existed && pf.deg > 0 {
 			pf.deg--
+			t.put(from, pf)
 		}
 	} else {
 		if !existed {
 			if pf.deg >= MaxOut {
-				return errors.New("graph: " + strconv.Itoa(MaxOut) +
+				return Change{}, errors.New("graph: " + strconv.Itoa(MaxOut) +
 					" edges already declared in this scope; remove one first")
 			}
 			pf.deg++
+			t.put(from, pf)
 		}
 		e := edgeVal{w: weight, h: height, rw: back.w, hasRW: hasBack}
 		if err := g.kv.Set(ek, encodeEdge(e)); err != nil {
-			return err
+			return Change{}, err
 		}
 		if err := g.kv.Set(ik, encodeEdge(edgeVal{w: weight, h: height})); err != nil {
-			return err
+			return Change{}, err
 		}
 	}
-	t.put(from, pf)
 	if hasBack && (back.hasRW != (weight != 0) || back.rw != weight) {
 		back.rw, back.hasRW = weight, weight != 0
 		if err := g.kv.Set(edgeKey(scope, to, from), encodeEdge(back)); err != nil {
-			return err
+			return Change{}, err
 		}
 	}
 	mu := 0
@@ -233,7 +270,7 @@ func (g *Graph) Set(scope string, from, to address, weight int, height int64) er
 	t.rescore(from, to, mu)
 	t.relabel(from)
 	t.relabel(to)
-	return t.save()
+	return t.change, t.save()
 }
 
 // Remove is Set with weight 0.
@@ -244,23 +281,24 @@ func (g *Graph) Remove(scope string, from, to address, height int64) error {
 // Refresh recomputes a's cluster label from its neighbours' current labels.
 // Labels move only when touched, so this is how somebody whose friends
 // regrouped catches up without writing an edge.
-func (g *Graph) Refresh(scope string, a address) error {
+func (g *Graph) Refresh(scope string, a address) (Change, error) {
 	if err := g.checkScope(scope); err != nil {
-		return err
+		return Change{}, err
 	}
 	t := g.begin(scope)
 	t.relabel(a)
-	return t.save()
+	return t.change, t.save()
 }
 
 // tx batches the person rows one write touches, so a person who appears
 // twice (an endpoint who is also a displaced match) is read and saved once.
 type tx struct {
-	g     *Graph
-	scope string
-	cache map[address]person
-	order []address // first-touch order: saving walks it, never the map
-	dirty map[address]bool
+	g      *Graph
+	scope  string
+	cache  map[address]person
+	order  []address // first-touch order: saving walks it, never the map
+	dirty  map[address]bool
+	change Change
 }
 
 func (g *Graph) begin(scope string) *tx {
@@ -310,7 +348,7 @@ func (t *tx) save() error {
 // address. With no mutual tie at all, a is its own cluster.
 func (t *tx) relabel(a address) {
 	v := t.g.read()
-	ties := v.Mutuals(t.scope, a)
+	ties := v.mutuals(t.scope, a)
 	if len(ties) > HopFanout {
 		ties = ties[:HopFanout]
 	}
@@ -347,6 +385,7 @@ func (t *tx) relabel(a address) {
 	if best != p.label {
 		p.label = best
 		t.put(a, p)
+		t.change.Relabeled = append(t.change.Relabeled, a)
 	}
 }
 

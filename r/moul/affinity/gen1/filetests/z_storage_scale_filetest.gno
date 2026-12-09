@@ -21,9 +21,9 @@ func p(i int) address { return testutils.TestAddress("p" + strconv.Itoa(i%Pairs)
 func main(cur realm) {
 	for i := 0; i < Pairs; i++ {
 		testing.SetRealm(testing.NewUserRealm(p(i)))
-		v1.Set(cross(cur), p(i+1), "", 50+i)
+		v1.Set(cross(cur), "", p(i+1), 50+i)
 		testing.SetRealm(testing.NewUserRealm(p(i + 1)))
-		v1.Set(cross(cur), p(i), "", 60+i)
+		v1.Set(cross(cur), "", p(i), 60+i)
 	}
 	println("v1 rows:", v1.Rows(), "| p0 ties:", len(v1.Reader().Out("", p(0), 0)))
 }

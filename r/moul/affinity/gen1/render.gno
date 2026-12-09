@@ -71,7 +71,7 @@ r.Suggest("", addr, 5)   // people addr may like
 r.Matches("", addr)      // addr's matches`)
 	out += md.H2("Build on it")
 	out += md.BulletList([]string{
-		md.Bold("Follow") + ": `graph.NewChild(\"yours:\", affinity.Reader().(graph.View), graph.Options{})` reads every other scope live from here and owns yours.",
+		md.Bold("Follow") + ": `graph.NewChild(\"yours:\", affinity.Reader(), graph.Options{})` reads every other scope live from here and owns yours.",
 		md.Bold("Extend") + ": a successor registered by the owner writes base edges here for its users, and adds what this generation lacks.",
 	})
 	return out
@@ -80,9 +80,13 @@ r.Matches("", addr)      // addr's matches`)
 // RenderAddress is one address's page, for any Reader: this realm renders its
 // own, and a realm attached to it reuses the layout over its own graph. base
 // is the gnoweb path every address links to (base + ":" + address).
-// actionRealm, when not "", is the realm whose Set(to, scope, weight) and
-// Propose(to, scope) the page offers as links; "" offers none.
+// actionRealm, when not "", is the realm whose Set(scope, to, weight) and
+// Propose(scope, to) the page offers as links; "" offers none. A scope that
+// fails abi.ValidateScope renders an error page, whoever calls this.
 func RenderAddress(r abi.Reader, base, actionRealm, scope string, a address) string {
+	if err := abi.ValidateScope(scope); err != nil {
+		return md.H1("Bad scope") + ui.Inline(err.Error()) + "\n"
+	}
 	scopeName := "global"
 	if scope != "" {
 		scopeName = scope
@@ -111,15 +115,8 @@ func RenderAddress(r abi.Reader, base, actionRealm, scope string, a address) str
 
 	out += md.H2("People")
 	people := ui.NewTable("who", "mutual affinity", "their cluster")
-	if v, ok := r.(interface {
-		Mutuals(scope string, a address) []abi.Match
-	}); ok {
-		for i, m := range v.Mutuals(scope, a) {
-			if i >= PageRows {
-				break
-			}
-			people.Row(link(m.Addr), strconv.Itoa(m.Score), link(r.Cluster(scope, m.Addr)))
-		}
+	for _, m := range r.Mutuals(scope, a, PageRows) {
+		people.Row(link(m.Addr), strconv.Itoa(m.Score), link(r.Cluster(scope, m.Addr)))
 	}
 	out += people.OrEmpty("No mutual tie yet: both sides have to declare a positive weight.") + "\n"
 
@@ -147,7 +144,7 @@ func RenderAddress(r abi.Reader, base, actionRealm, scope string, a address) str
 
 	out += md.H2("Declared about them")
 	it := ui.NewTable("by", "weight")
-	for _, e := range r.In(scope, a, PageRows) {
+	for _, e := range r.In(scope, a, "", PageRows) {
 		it.Row(link(e.From), strconv.Itoa(e.Weight))
 	}
 	out += it.OrEmpty("Nobody has declared anything about them.") + "\n"

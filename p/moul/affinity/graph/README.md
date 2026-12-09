@@ -10,7 +10,7 @@ g, _ := graph.NewRoot("", graph.Options{})               // a root graph, on a B
 g.Set("", caller, to, 80, height)                        // always for the verified caller
 g.Propose("", caller, to, height)                        // k=8 slots, displaces the weakest
 
-mine, _ := graph.NewChild("example:", v1.Reader().(graph.View), graph.Options{}) // build on somebody's
+mine, _ := graph.NewChild("example:", v1.Reader(), graph.Options{}) // build on somebody's
 ```
 
 A realm owns its `*Graph`, keeps it unexported and hands out `View` (read-only, a

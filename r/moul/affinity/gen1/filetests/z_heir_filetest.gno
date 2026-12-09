@@ -21,14 +21,14 @@ func main(cur realm) {
 	carol := testutils.TestAddress("carol")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
+	v1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 70)
+	v1.Set(cross(cur), "", alice, 70)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v1.Set(cross(cur), alice, "", 40)
+	v1.Set(cross(cur), "", alice, 40)
 
 	var err error
-	heir, err = graph.NewChild("", v1.Reader().(graph.View), graph.Options{Successor: true})
+	heir, err = graph.NewChild("", v1.Reader(), graph.Options{Successor: true})
 	if err != nil {
 		panic(err.Error())
 	}

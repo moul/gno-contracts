@@ -36,9 +36,9 @@ func reset() {
 func TestSetIsAlwaysTheCaller(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 80)
+	Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Set(cross(cur), alice, "", 60)
+	Set(cross(cur), "", alice, 60)
 
 	r := Reader()
 	uassert.Equal(t, 60, r.Mutual("", alice, bob))
@@ -47,11 +47,11 @@ func TestSetIsAlwaysTheCaller(cur realm, t *testing.T) {
 	uassert.Equal(t, 80, e.Weight)
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Propose(cross(cur), bob, "")
+	Propose(cross(cur), "", bob)
 	uassert.Equal(t, 1, len(r.Matches("", bob)))
 
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Remove(cross(cur), alice, "")
+	Remove(cross(cur), "", alice)
 	uassert.Equal(t, 0, len(r.Matches("", alice)), "removing the edge dissolves the match")
 }
 
@@ -69,9 +69,9 @@ func TestOwnerPowersAreTheOwners(cur realm, t *testing.T) {
 func TestPausedHeirFreesAndMigratesOnly(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 80)
+	Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Set(cross(cur), alice, "", 70)
+	Set(cross(cur), "", alice, 70)
 	rows := Rows()
 
 	testing.SetRealm(testing.NewUserRealm(Owner()))
@@ -81,7 +81,7 @@ func TestPausedHeirFreesAndMigratesOnly(cur realm, t *testing.T) {
 
 	// Nobody writes, users included.
 	testing.SetRealm(testing.NewUserRealm(carol))
-	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), alice, "", 10) })
+	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), "", alice, 10) })
 
 	// A stranger realm, or a user, cannot act as the heir.
 	testing.SetRealm(testing.NewCodeRealm(otherPath))
@@ -91,7 +91,7 @@ func TestPausedHeirFreesAndMigratesOnly(cur realm, t *testing.T) {
 
 	// The heir cannot write either: its only powers are free and migrate.
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
-	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), alice, "", 10) })
+	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), "", alice, 10) })
 
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
 	Free(cross(cur), "o//"+alice.String()+"/"+bob.String())
@@ -115,22 +115,22 @@ func TestPauseThenResume(cur realm, t *testing.T) {
 	Resume(cross(cur))
 	uassert.Equal(t, "live", State())
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 5)
+	Set(cross(cur), "", bob, 5)
 	uassert.Equal(t, 5, Reader().Out("", alice, 1)[0].Weight)
 }
 
 func TestFrozenNobodyWrites(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Set(cross(cur), bob, "", 80)
+	Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	Freeze(cross(cur))
 	uassert.Equal(t, "frozen", State())
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsContains(t, cur, "frozen", func() { Set(cross(cur), bob, "", 10) })
+	uassert.AbortsContains(t, cur, "frozen", func() { Set(cross(cur), "", bob, 10) })
 	testing.SetRealm(testing.NewUserRealm(Owner()))
-	uassert.AbortsContains(t, cur, "frozen", func() { Set(cross(cur), bob, "", 10) })
+	uassert.AbortsContains(t, cur, "frozen", func() { Set(cross(cur), "", bob, 10) })
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	uassert.AbortsContains(t, cur, "only a live map can be paused", func() { Pause(cross(cur), testHeir) })
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
@@ -142,7 +142,7 @@ func TestExtensionWritesForTheSignerOnly(cur realm, t *testing.T) {
 	reset()
 	testing.SetOriginCaller(carol)
 	testing.SetRealm(testing.NewCodeRealm(extPath))
-	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), bob, "", 40) })
+	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), "", bob, 40) })
 
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	AllowExtension(cross(cur), extPath)
@@ -150,16 +150,16 @@ func TestExtensionWritesForTheSignerOnly(cur realm, t *testing.T) {
 
 	testing.SetOriginCaller(carol)
 	testing.SetRealm(testing.NewCodeRealm(extPath))
-	ExtSet(cross(cur), bob, "", 40)
+	ExtSet(cross(cur), "", bob, 40)
 	e, ok := Reader().Edge("", carol, bob)
 	uassert.True(t, ok, "attributed to the signer")
 	uassert.Equal(t, 40, e.Weight)
 
 	// Another realm still cannot, and a user calling directly cannot either.
 	testing.SetRealm(testing.NewCodeRealm(otherPath))
-	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), bob, "", 40) })
+	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), "", bob, 40) })
 	testing.SetRealm(testing.NewUserRealm(carol))
-	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), bob, "", 40) })
+	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), "", bob, 40) })
 }
 
 func TestRenderEscapesAndRoutes(t *testing.T) {
@@ -195,7 +195,7 @@ func ExampleRender() {
 	// r.Matches("", addr)      // addr's matches
 	// ```
 	// ## Build on it
-	// - **Follow**: `graph.NewChild("yours:", affinity.Reader().(graph.View), graph.Options{})` reads every other scope live from here and owns yours.
+	// - **Follow**: `graph.NewChild("yours:", affinity.Reader(), graph.Options{})` reads every other scope live from here and owns yours.
 	// - **Extend**: a successor registered by the owner writes base edges here for its users, and adds what this generation lacks.
 }
 

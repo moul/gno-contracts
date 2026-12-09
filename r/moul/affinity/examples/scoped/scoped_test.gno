@@ -19,9 +19,9 @@ var (
 // generation 1.
 func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
+	v1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 60)
+	v1.Set(cross(cur), "", alice, 60)
 	uassert.Equal(t, 60, Mutual("", alice, bob), "a post-attach write of the parent is visible")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -40,9 +40,9 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	// reaches nothing here: this realm owns its scope outright.
 	carol := testutils.TestAddress("carol")
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v1.Set(cross(cur), alice, Scope, 100)
+	v1.Set(cross(cur), Scope, alice, 100)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), carol, Scope, 100)
+	v1.Set(cross(cur), Scope, carol, 100)
 	uassert.Equal(t, 100, v1.Reader().Mutual(Scope, alice, carol))
 	uassert.Equal(t, 0, Mutual(Scope, alice, carol), "generation 1's rows under our prefix are hidden")
 
@@ -52,6 +52,9 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	err := g.Set("", alice, bob, 1, 1)
 	uassert.True(t, err != nil && strings.Contains(err.Error(), "writes only scopes"), "the global scope is the parent's")
 	uassert.True(t, strings.Contains(Render(alice.String()), "## People"), "the address page renders both layers")
+	// The links the own-scope section builds land on a page, not "Not found"
+	// (round-2 review: the query string was read as part of the address).
+	uassert.True(t, strings.Contains(Render(alice.String()+"?scope="+Scope), "Our own"), "a scoped link resolves")
 }
 
 func ExampleRender() {

@@ -76,7 +76,17 @@ dissolved on that write; a changed score is updated at both ends.
 
 - **Edge**: `(from, to, weight -100..100, height, scope)`. Scope `""` is global; any
   other scope is `[a-z0-9:_-]{1,32}`, so it is safe as a key segment and in markdown.
-  A graph has a prefix and writes only scopes starting with it (`example:`).
+  A graph has a prefix and writes only scopes starting with it (`example:`); a prefix
+  ends with `:`, or `dao` would also claim `daoist`.
+- **The ABI** (`p/moul/affinity`, round 2): `Edge`, `Out`, `In(scope, to, after,
+  limit)` with a cursor so every in-edge is reachable, `Mutual`, `Mutuals` (a's
+  people), `Suggest`, `Cluster`, `Matches`; a limit of 0 means the implementation's
+  cap everywhere. Realm writes take the scope first, like every read:
+  `Set(cur, scope, to, weight)`.
+- **Events** rebuild everything derived: `AffinitySet{from,to,scope,weight,via}`,
+  `Matched{a,b,scope,score}`, `Unmatched{a,b,scope,reason}` (unmatch, dissolved,
+  bumped), `Relabeled{addr,scope,label}`, plus the lifecycle; v2 adds `TagsSet`,
+  `ProfileSet`, `ProfileCleared`. Pinned in `gen1/filetests/z_events_filetest.gno`.
 - **A child owns its scopes.** v1's prefix is `""`, so anybody can write `example:`
   there. A child graph over v1 with prefix `example:` hides v1's rows under its prefix
   and reads every other scope live. Reading both was a real defect (round-1 review):
@@ -104,7 +114,7 @@ One lineage map of strings on a B+ tree, every key `table/scope/...`:
 | row | value | bound |
 |---|---|---|
 | `o/<scope>/<from>/<to>` | `w:h[:rw]`, rw = to's weight for from | `MaxOut = 64` per person per scope |
-| `i/<scope>/<to>/<from>` | `w:h` | anyone can add one; `In` reads address order, limit-capped |
+| `i/<scope>/<to>/<from>` | `w:h` | anyone can add one; `In` pages in address order |
 | `u/<scope>/<a>` | `deg\|label\|bumps@window\|addr:score,...` | one per person with an edge; k = 8 matches |
 
 Three row kinds where there were five. Mutual needs no row: each side's edge carries
@@ -214,7 +224,7 @@ maps.
 
 ### Extend, and why OriginCaller is acceptable there and nowhere else
 
-v2 calls `v1.ExtSet(cross, to, scope, weight)`. v1 attributes the edge to
+v2 calls `v1.ExtSet(cross, scope, to, weight)`. v1 attributes the edge to
 `OriginCaller()`, the transaction signer, which is the confused-deputy vector in
 general. It is acceptable here because all three hold:
 
@@ -278,7 +288,8 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 
 - Clusters are approximate and lag until touched. There is no member list per
   cluster (it would be an unbounded index); `Cluster(a)` is a label.
-- `In` is unranked and capped: anybody can add an in-edge to anybody.
+- `In` is unranked: anybody can add an in-edge to anybody, so it pages in address
+  order (`after`) instead.
 - A child graph needs a `graph.View` parent; a foreign `affinity.Reader` can be read
   and composed, not layered over.
 - A child's own scopes start empty: it does not inherit v1's rows there (that is

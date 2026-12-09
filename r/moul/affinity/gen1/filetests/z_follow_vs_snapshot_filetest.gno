@@ -21,17 +21,17 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	var err error
-	follow, err = graph.NewChild("mine:", v1.Reader().(graph.View), graph.Options{})
+	follow, err = graph.NewChild("mine:", v1.Reader(), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
-	v1.Set(cross(cur), bob, "mine:", 80)
+	v1.Set(cross(cur), "", bob, 80)
+	v1.Set(cross(cur), "mine:", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 60)
-	v1.Set(cross(cur), alice, "mine:", 60)
+	v1.Set(cross(cur), "", alice, 60)
+	v1.Set(cross(cur), "mine:", alice, 60)
 
 	println("v1 global:", v1.Reader().Mutual("", alice, bob), "| v1 mine:", v1.Reader().Mutual("mine:", alice, bob))
 	println("follow global:", follow.Mutual("", alice, bob), "| follow mine:", follow.Mutual("mine:", alice, bob))

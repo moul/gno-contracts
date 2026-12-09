@@ -18,16 +18,16 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
+	v1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 60)
+	v1.Set(cross(cur), "", alice, 60)
 
 	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
 	v1.Freeze(cross(cur))
 	println("v1:", v1.State())
 
 	for i, prefix := range []string{"one:", "two:"} {
-		k, err := graph.NewChild(prefix, v1.Reader().(graph.View), graph.Options{})
+		k, err := graph.NewChild(prefix, v1.Reader(), graph.Options{})
 		if err != nil {
 			panic(err.Error())
 		}

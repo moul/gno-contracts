@@ -81,11 +81,11 @@ func TestMutualAndVeto(t *testing.T) {
 	if got := g.Mutual("", alice, bob); got != 30 {
 		t.Errorf("Mutual = %d, want min(80,30)=30", got)
 	}
-	if m := g.Mutuals("", alice); len(m) != 1 || m[0].Addr != bob || m[0].Score != 30 {
+	if m := g.Mutuals("", alice, 0); len(m) != 1 || m[0].Addr != bob || m[0].Score != 30 {
 		t.Errorf("the mutual index must follow the edges, got %v", m)
 	}
 	must(t, g.Set("", bob, alice, -5, 12))
-	if g.Mutual("", alice, bob) != 0 || len(g.Mutuals("", alice)) != 0 {
+	if g.Mutual("", alice, bob) != 0 || len(g.Mutuals("", alice, 0)) != 0 {
 		t.Errorf("a negative weight vetoes the pair")
 	}
 	must(t, g.Set("", bob, alice, 0, 13))
@@ -114,8 +114,63 @@ func TestOutAndIn(t *testing.T) {
 		t.Errorf("Out limit, got %d", len(out))
 	}
 	must(t, g.Set("", bob, carol, 5, 1))
-	if in := g.In("", carol, 0); len(in) != 2 {
+	if in := g.In("", carol, "", 0); len(in) != 2 {
 		t.Errorf("In(carol) = %v", in)
+	}
+	// Paging: every in-edge is reachable past MaxList, one page at a time.
+	for i := 0; i < MaxList+5; i++ {
+		must(t, g.Set("", who(i), erin, 1+i%90, 1))
+	}
+	seen, after := 0, address("")
+	for {
+		page := g.In("", erin, after, 0)
+		if len(page) == 0 {
+			break
+		}
+		for _, e := range page {
+			if e.From <= after {
+				t.Fatalf("In must resume strictly after %s, got %s", after, e.From)
+			}
+		}
+		seen += len(page)
+		after = page[len(page)-1].From
+	}
+	if seen != MaxList+6 { // alice's edge to erin, plus MaxList+5
+		t.Errorf("paged In saw %d in-edges, want %d", seen, MaxList+6)
+	}
+}
+
+func TestPrefixEndsWithColon(t *testing.T) {
+	if _, err := NewRoot("dao", Options{}); err == nil {
+		t.Errorf(`prefix "dao" would also own "daoist", and must be refused`)
+	}
+	parent := newRoot(t)
+	if _, err := NewChild("e", parent.View(), Options{}); err == nil {
+		t.Errorf(`prefix "e" would hide "example:", and must be refused`)
+	}
+	if _, err := NewRoot("dao:", Options{}); err != nil {
+		t.Errorf("dao: is a prefix: %s", err.Error())
+	}
+}
+
+// Write reports what a realm needs to emit: a dissolved match, moved labels.
+func TestWriteReportsChanges(t *testing.T) {
+	g := newRoot(t)
+	must(t, g.Set("", alice, bob, 60, 1))
+	ch, err := g.Write("", bob, alice, 60, 1)
+	must(t, err)
+	if ch.Unmatched || len(ch.Relabeled) == 0 {
+		t.Errorf("a new mutual tie relabels somebody and dissolves nothing: %v", ch)
+	}
+	out, err := g.Propose("", alice, bob, 1)
+	must(t, err)
+	if out.Score != 60 {
+		t.Errorf("Outcome.Score = %d", out.Score)
+	}
+	ch, err = g.Write("", alice, bob, -10, 2)
+	must(t, err)
+	if !ch.Unmatched {
+		t.Errorf("a veto dissolves the match, and Write must say so")
 	}
 }
 
@@ -148,8 +203,8 @@ func TestSuggest(t *testing.T) {
 	if len(got) != 1 || got[0].Addr != carol || got[0].Score != 100 || got[0].Via != 2 {
 		t.Fatalf("Suggest = %v", got)
 	}
-	if len(g.Suggest("", alice, 0)) != 0 {
-		t.Errorf("n=0 suggests nothing")
+	if len(g.Suggest("", alice, 0)) != 1 {
+		t.Errorf("n=0 means the cap, as every other limit does")
 	}
 	// A one-sided crush never surfaces anybody.
 	must(t, g.Set("", carol, alice, 0, 1))
@@ -175,7 +230,8 @@ func TestClusters(t *testing.T) {
 	both(t, g, "", erin, frank, 90, 90)
 	both(t, g, "", frank, dave, 90, 90)
 	for _, a := range []address{alice, bob, carol, dave, erin, frank} {
-		must(t, g.Refresh("", a))
+		_, err := g.Refresh("", a)
+		must(t, err)
 	}
 	l1, l2 := g.Cluster("", alice), g.Cluster("", dave)
 	if g.Cluster("", bob) != l1 || g.Cluster("", carol) != l1 {
@@ -404,6 +460,34 @@ func TestSuccessorInherits(t *testing.T) {
 	both(t, heir, "", alice, carol, 60, 60)
 	if heir.Cluster("", carol) != heir.Cluster("", alice) {
 		t.Errorf("the heir keeps labelling on top of what it inherited")
+	}
+}
+
+// Round-2 review, both reproduced before the fix: a child that owns its
+// scopes absorbing its parent's rows there, and an heir taking over scopes
+// its parent only inherited from a live grandparent.
+func TestHeirsTakeOnlyWhatTheirParentOwned(t *testing.T) {
+	p := newRoot(t)
+	c, err := NewChild("x:", p.View(), Options{})
+	must(t, err)
+	both(t, p, "x:", alice, bob, 80, 80)
+	must(t, c.Set("x:", alice, carol, 50, 1))
+	must(t, p.Pause("gno.land/r/heir"))
+	rows, err := p.Migrate("gno.land/r/heir", MaxOut)
+	must(t, err)
+	if _, err := c.Absorb(rows); err == nil {
+		t.Errorf("a child that owns its scopes must refuse Absorb")
+	}
+
+	gp := newRoot(t)
+	mid, err := NewChild("x:", gp.View(), Options{})
+	must(t, err)
+	must(t, mid.Pause("gno.land/r/heir"))
+	if _, err := NewChild("", mid.View(), Options{Successor: true}); err == nil {
+		t.Errorf("an heir of an x: graph must not take over the global scope, still written by the grandparent")
+	}
+	if _, err := NewChild("x:", mid.View(), Options{Successor: true}); err != nil {
+		t.Errorf("an heir of an x: graph takes over x: : %s", err.Error())
 	}
 }
 

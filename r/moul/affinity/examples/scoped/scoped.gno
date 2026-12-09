@@ -20,6 +20,7 @@ import (
 	"gno.land/p/moul/affinity/graph/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
+	"gno.land/p/moul/realmpath/v0"
 	v1 "gno.land/r/moul/affinity/v1"
 )
 
@@ -32,7 +33,7 @@ const realmPath = "gno.land/r/moul/affinity/examples/scoped/v0"
 var g = followV1()
 
 func followV1() *graph.Graph {
-	gr, err := graph.NewChild(Scope, v1.Reader().(graph.View), graph.Options{})
+	gr, err := graph.NewChild(Scope, v1.Reader(), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
@@ -91,9 +92,12 @@ func Render(path string) string {
 			ui.Action("Declare an affinity here", "Set", "to", "", "weight", "50") + " · " +
 			ui.Action("Propose a match here", "Propose", "to", "") + "\n"
 	}
-	a := address(path)
+	// The address pages link to ":<address>?scope=<scope>"; both layers are
+	// shown whatever the scope, so only the address is read.
+	req := realmpath.Parse(path)
+	a := address(req.Path)
 	if !a.IsValid() {
-		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
+		return md.H1("Not found") + "No such address: " + ui.Inline(req.Path) + "\n"
 	}
 	base := strings.TrimPrefix(realmPath, "gno.land")
 	return md.H1("Inherited, global") + v1.RenderAddress(g.View(), base, "", "", a) +

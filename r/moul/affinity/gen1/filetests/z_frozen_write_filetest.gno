@@ -13,7 +13,7 @@ func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
 	v1.Freeze(cross(cur))
 	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
-	v1.Set(cross(cur), testutils.TestAddress("bob"), "", 50)
+	v1.Set(cross(cur), "", testutils.TestAddress("bob"), 50)
 }
 
 // Error:

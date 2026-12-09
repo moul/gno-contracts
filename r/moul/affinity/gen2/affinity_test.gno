@@ -20,7 +20,7 @@ var (
 
 func TestRefusesRealmCallers(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/moul/affinity/phisher"))
-	uassert.AbortsContains(t, cur, "straight from a wallet", func() { Set(cross(cur), bob, "", 50, "") })
+	uassert.AbortsContains(t, cur, "straight from a wallet", func() { Set(cross(cur), "", bob, 50, "") })
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/moul/affinity/phisher"))
 	uassert.AbortsContains(t, cur, "straight from a wallet", func() { SetProfile(cross(cur), "go", "hi") })
 }
@@ -28,7 +28,7 @@ func TestRefusesRealmCallers(cur realm, t *testing.T) {
 func TestUnregisteredIsRefusedByV1(cur realm, t *testing.T) {
 	testing.SetOriginCaller(alice)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsContains(t, cur, "not the registered extension", func() { Set(cross(cur), bob, "", 50, "go") })
+	uassert.AbortsContains(t, cur, "not the registered extension", func() { Set(cross(cur), "", bob, 50, "go") })
 	uassert.Equal(t, 0, Rows(), "a refused write leaves no tag behind")
 }
 

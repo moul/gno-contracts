@@ -1,6 +1,10 @@
 package graph
 
-import "gno.land/p/moul/lineage/v0"
+import (
+	"errors"
+
+	"gno.land/p/moul/lineage/v0"
+)
 
 // The lifecycle is the lineage map's, passed through so the owning realm
 // never needs the *Map itself. See the lineage package for the rules.
@@ -30,7 +34,16 @@ func (g *Graph) Migrate(caller string, n int) ([]lineage.Entry, error) {
 }
 
 // Absorb stores rows migrated from a paused parent, keeping this graph's own.
-func (g *Graph) Absorb(entries []lineage.Entry) (int, error) { return g.kv.Absorb(entries) }
+//
+// Refused on a child that owns its scopes (built without Options.Successor):
+// the parent's rows under its prefix would land beside the child's own
+// derived rows, which were computed without them.
+func (g *Graph) Absorb(entries []lineage.Entry) (int, error) {
+	if g.owns {
+		return 0, errors.New("graph: this child owns its scopes and hides its parent's rows there; an heir that absorbs is built with Options.Successor")
+	}
+	return g.kv.Absorb(entries)
+}
 
 // Snapshot pins the graph and returns the pin's id. Needs Options.Snapshots.
 func (g *Graph) Snapshot() (int, error) { return g.kv.Snapshot() }
@@ -45,7 +58,7 @@ func (g *Graph) SnapshotView(id int) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return View{kv: r, pinned: true}, nil
+	return View{kv: r, pinned: true, prefix: g.prefix}, nil
 }
 
 // Pin is a caller-held snapshot, as a graph. Needs Options.Snapshots.
@@ -54,7 +67,7 @@ func (g *Graph) Pin() (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return View{kv: r, pinned: true}, nil
+	return View{kv: r, pinned: true, prefix: g.prefix}, nil
 }
 
 // IterateRows walks this layer's own rows, tombstones included: what a

@@ -20,12 +20,12 @@ func main(cur realm) {
 	carol := testutils.TestAddress("carol")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), bob, "", 80)
+	v1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), alice, "", 70)
-	v1.Set(cross(cur), carol, "", 90)
+	v1.Set(cross(cur), "", alice, 70)
+	v1.Set(cross(cur), "", carol, 90)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v1.Set(cross(cur), bob, "", 90)
+	v1.Set(cross(cur), "", bob, 90)
 	println("v1 rows:", v1.Rows())
 }
 

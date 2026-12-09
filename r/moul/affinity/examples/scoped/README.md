@@ -7,7 +7,7 @@ here rather than mixed under this graph's matches and clusters. None of its writ
 reach generation 1, and it has no power over it.
 
 ```go
-var g, _ = graph.NewChild("example:", v1.Reader().(graph.View), graph.Options{})
+var g, _ = graph.NewChild("example:", v1.Reader(), graph.Options{})
 g.Set("example:", caller, to, 50, runtime.ChainHeight()) // ours
 g.Mutual("", a, b)                                        // generation 1's, live
 ```

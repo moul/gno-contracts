@@ -54,8 +54,8 @@ func TestRichJoinsBaseAndExtension(t *testing.T) {
 	must(t, base.Set("", alice, carol, 30, 1))
 
 	ext := lineage.New()
-	must(t, ext.Set(EdgeKey("", alice, bob), "climbing,go"))
-	must(t, ext.Set(EdgeKey("", alice, dave), "dangling")) // its edge does not exist
+	must(t, ext.Set(EdgeKey("", alice, bob), EncodeTags(1, []string{"climbing", "go"})))
+	must(t, ext.Set(EdgeKey("", alice, dave), EncodeTags(1, []string{"dangling"}))) // its edge does not exist
 	raw, _ := EncodeProfile("go", "hi")
 	must(t, ext.Set(ProfileKey(alice), raw))
 
@@ -80,5 +80,15 @@ func TestRichJoinsBaseAndExtension(t *testing.T) {
 	must(t, base.Set("", alice, dave, 10, 2))
 	if len(r.OutTagged("", alice, 0)) != 3 {
 		t.Errorf("a base write must show through the join")
+	}
+	// A tag written for another declaration never attaches to this one
+	// (round-2 review: the old row reattached to a re-created edge).
+	if tags := r.Tags("", alice, dave); tags != nil {
+		t.Errorf("stale tags reattached: %v", tags)
+	}
+	must(t, base.Set("", alice, bob, 0, 3))
+	must(t, base.Set("", alice, bob, 80, 4))
+	if tags := r.Tags("", alice, bob); tags != nil {
+		t.Errorf("an edge removed and declared again starts without tags, got %v", tags)
 	}
 }

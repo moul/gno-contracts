@@ -31,8 +31,12 @@ import (
 
 // Outcome is what an accepted proposal changed.
 type Outcome struct {
+	// Score is the mutual affinity the match was made at.
+	Score int
 	// Bumped lists who lost a match to make room, in the order displaced.
 	Bumped []address
+	// Lost is, for each Bumped[i], the partner they lost.
+	Lost []address
 }
 
 // pairKey orders a pair the same way from both ends.
@@ -132,7 +136,7 @@ func (g *Graph) Propose(scope string, from, to address, height int64) (Outcome, 
 	if !ok {
 		return Outcome{}, errors.New("graph: every slot of yours is held by a stronger match; unmatch one first")
 	}
-	var out Outcome
+	out := Outcome{Score: mu}
 	if evictTo >= 0 {
 		victim := pt.list[evictTo].Addr
 		if err := t.bump(victim, height); err != nil {
@@ -141,6 +145,7 @@ func (g *Graph) Propose(scope string, from, to address, height int64) (Outcome, 
 		t.unlink(to, victim)
 		t.unlink(victim, to)
 		out.Bumped = append(out.Bumped, victim)
+		out.Lost = append(out.Lost, to)
 	}
 	if evictFrom >= 0 {
 		victim := pf.list[evictFrom].Addr
@@ -150,6 +155,7 @@ func (g *Graph) Propose(scope string, from, to address, height int64) (Outcome, 
 		t.unlink(from, victim)
 		t.unlink(victim, from)
 		out.Bumped = append(out.Bumped, victim)
+		out.Lost = append(out.Lost, from)
 	}
 	pf, pt = t.get(from), t.get(to)
 	pf.list = append(pf.list, affinity.Match{Addr: to, Score: mu})
@@ -186,6 +192,7 @@ func (t *tx) rescore(a, b address, mu int) {
 	if mu == 0 {
 		t.unlink(a, b)
 		t.unlink(b, a)
+		t.change.Unmatched = true
 		return
 	}
 	if pa.list[i].Score == mu {
