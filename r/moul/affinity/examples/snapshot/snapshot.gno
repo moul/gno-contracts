@@ -59,6 +59,9 @@ func Set(cur realm, to address, weight int) {
 
 // Close ends the current round: its standings are pinned as they are now.
 // Anyone may call it, once RoundBlocks have passed since the last close.
+// Dropping the oldest pin frees the nodes only it kept alive, and the chain
+// refunds their deposit to whoever signs the Close (measured, DESIGN.md):
+// the closer is paid for the housekeeping, out of what earlier writers locked.
 func Close(cur realm) {
 	h := runtime.ChainHeight()
 	if closed > 0 && h < lastClose+RoundBlocks {
@@ -104,7 +107,7 @@ func Render(path string) string {
 			ui.Action("Close the round", "Close") + "\n"
 	}
 	a := address(path)
-	if !a.IsValid() {
+	if !graph.ValidAddress(a) {
 		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
 	}
 	last, ok := Round(closed)

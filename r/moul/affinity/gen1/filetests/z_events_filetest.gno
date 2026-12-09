@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // An indexer can rebuild edges, matches and labels from the events alone:
@@ -16,12 +16,12 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, 60)
+	gen1.Set(cross(cur), "", bob, 60)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), "", alice, 70)
-	v1.Propose(cross(cur), "", alice)
+	gen1.Set(cross(cur), "", alice, 70)
+	gen1.Propose(cross(cur), "", alice)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, -10)
+	gen1.Set(cross(cur), "", bob, -10)
 }
 
 // Events:
@@ -50,7 +50,7 @@ func main(cur realm) {
 //         "value": ""
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "AffinitySet",
@@ -76,7 +76,7 @@ func main(cur realm) {
 //         "value": ""
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "Relabeled",
@@ -94,7 +94,7 @@ func main(cur realm) {
 //         "value": "g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh"
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "Matched",
@@ -116,7 +116,7 @@ func main(cur realm) {
 //         "value": "60"
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "AffinitySet",
@@ -142,7 +142,7 @@ func main(cur realm) {
 //         "value": ""
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "Unmatched",
@@ -164,7 +164,7 @@ func main(cur realm) {
 //         "value": "dissolved"
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   },
 //   {
 //     "type": "Relabeled",
@@ -182,6 +182,6 @@ func main(cur realm) {
 //         "value": "g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu"
 //       }
 //     ],
-//     "pkg_path": "gno.land/r/moul/affinity/v1"
+//     "pkg_path": "gno.land/r/moul/affinity/gen1/v0"
 //   }
 // ]

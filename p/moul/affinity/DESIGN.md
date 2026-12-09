@@ -17,8 +17,8 @@ p/nt/bptree/v0           B+ tree (upstream)
 p/moul/lineage/v0        smart map: layers, lifecycle, heir, Join; snapshots on request  <- bptree, cow
 p/moul/affinity/v0       ABI only: Edge, Reader, Rich, ValidateScope, MutualOf (stdlib only)
 p/moul/affinity/graph/v0 the implementation                                    <- lineage, affinity
-r/moul/affinity/v1       generation 1, the canonical graph (dir gen1)          <- graph
-r/moul/affinity/v2       generation 2, the richer successor (dir gen2)         <- v1, graph
+r/moul/affinity/gen1/v0  generation 1, the canonical graph ("v1" below)        <- graph
+r/moul/affinity/gen2/v0  generation 2, the richer successor ("v2" below)       <- gen1, graph
 r/moul/affinity/examples/reader    imports v1 only, zero state
 r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope
 r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
@@ -92,7 +92,7 @@ dissolved on that write; a changed score is updated at both ends.
   and reads every other scope live. Reading both was a real defect (round-1 review):
   a parent write changed an edge under the child's derived rows, so a veto left a match
   standing and a list could hold one person twice (`TestChildOwnsItsScopes`). An heir
-  of a paused or frozen parent passes `Options{Successor: true}` and reads everything.
+  of a paused or frozen parent passes `Options{Heir: true}` and reads everything.
 - **Weight 0** removes the edge (a tombstone when a parent layer holds it).
 - **Negative** means keep away: excluded from suggestions (both directions),
   clusters and matches, and it vetoes the pair.
@@ -161,7 +161,10 @@ Live ---------------> Paused     Live -----------> Frozen (forever)
   would silently lose data, so it is refused. Freeze needs Live, so a map handed to an
   heir can only be frozen after a resume, which is only possible while the heir did
   nothing.
-- **The heir's two powers.** `Free(key)` deletes one row. `Migrate(n)` hands over up
+- **The heir's powers.** The lineage map offers two: `Free(key)` deletes one row, for
+  maps whose rows stand alone. The graph's rows do not (an edge has an index twin and a
+  copy of its weight on the other side), so v1 exposes only Migrate (round 3: the heir
+  filetest's Free had left a ghost in `In`). `Migrate(n)` hands over up
   to `MaxMigrate = 64` rows, lowest keys first, tombstones included, and deletes them
   in the same call; the heir `Absorb`s them in the same transaction (its own rows win;
   a tombstone is kept only while its parent still has something to mask). The heir can
@@ -218,13 +221,13 @@ maps.
 | path | parent | child's power over it | data moves | tested in |
 |---|---|---|---|---|
 | **Extend** (requirement 4) | v1 live, keeps receiving writes | none: v1 accepts base writes from the ONE realm its owner registered, attributed to the signer | never | `gen2/filetests/z_extend_filetest.gno` |
-| **Paused + heir** | v1 paused, names v2 | Free, Migrate, nothing else | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno` |
+| **Paused + heir** | v1 paused, names an heir | Migrate, nothing else | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno` |
 | **Frozen + many heirs** | v1 frozen | none | never | `gen1/filetests/z_frozen*.gno` |
 | Follow | v1 live | none | never | `gen1/filetests/z_follow_vs_snapshot_filetest.gno`, `examples/scoped` tests |
 
 ### Extend, and why OriginCaller is acceptable there and nowhere else
 
-v2 calls `v1.ExtSet(cross, scope, to, weight)`. v1 attributes the edge to
+v2 calls `gen1.ExtSet(cross, scope, to, weight)`. v1 attributes the edge to
 `OriginCaller()`, the transaction signer, which is the confused-deputy vector in
 general. It is acceptable here because all three hold:
 
@@ -260,9 +263,10 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 
 1. **Paths.** Non-`x/` as the brief names them: `p/moul/lineage/v0`,
    `p/moul/affinity/v0`, `p/moul/affinity/graph/v0`. The realms are generations of one
-   upgrade chain, so they carry the brief's v1 and v2 in their module lines and live in
-   `gen1/` and `gen2/` (precedent: `r/moul/x/upgrade/*/impl/gen0`, `gen1`). New p/
-   packages start at v0, the repository rule.
+   upgrade chain: `r/moul/affinity/gen1/v0` and `gen2/v0`. Round 3 moved them off the
+   first cut's `affinity/v1` and `affinity/v2`, where a version number doubled as the
+   generation and `gnopm bump` of generation 1 would have landed on generation 2's
+   path. Prose still calls them v1 and v2. New packages start at v0, the repository rule.
 2. **Public realms.** v1, v2, examples/reader and examples/iface are public, each with
    its reason in gnomod.toml (imported by the next generation, by the filetests that
    prove cross-realm behaviour, or taking a Reader no transaction can carry). Measured:
@@ -299,5 +303,13 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
   its rows are partly gone (`i/` before `o/` before `u/`), so v1's answers are
   inconsistent until it is empty: that is what retiring means. Consumers move to the
   heir, which reads the same answers before and after (tested).
-- Heir `Free` is a raw row power: freeing an `o/` row leaves its `i/` twin. An heir
-  frees rows it has already superseded.
+- An heir built with `Options{Heir: true}` may take over only scopes under its
+  parent's own prefix, and `Absorb` keeps only rows under the heir's prefix (anything
+  else it could never write or free).
+- A child's parent is fixed at construction. If v1 is paused and migrated, a child
+  that follows it loses the global rows; examples/scoped is private, so it moves by
+  redeploying over the heir. A `Reparent` was proposed (round 3) and not built.
+- Addresses are lowercase bech32 only (`graph.ValidAddress`): bech32 also accepts the
+  all-uppercase spelling, which would have been a second identity.
+- Tags carry the height and weight of the edge they were written for; a removal and a
+  re-declaration of the very same weight in one block would keep them (accepted).

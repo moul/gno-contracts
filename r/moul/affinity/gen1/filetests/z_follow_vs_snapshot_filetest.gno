@@ -6,7 +6,7 @@ import (
 
 	"gno.land/p/moul/affinity/graph/v0"
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // FOLLOW, from another realm: this one attaches a graph to v1 BEFORE
@@ -21,19 +21,19 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	var err error
-	follow, err = graph.NewChild("mine:", v1.Reader(), graph.Options{})
+	follow, err = graph.NewChild("mine:", gen1.Reader(), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, 80)
-	v1.Set(cross(cur), "mine:", bob, 80)
+	gen1.Set(cross(cur), "", bob, 80)
+	gen1.Set(cross(cur), "mine:", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), "", alice, 60)
-	v1.Set(cross(cur), "mine:", alice, 60)
+	gen1.Set(cross(cur), "", alice, 60)
+	gen1.Set(cross(cur), "mine:", alice, 60)
 
-	println("v1 global:", v1.Reader().Mutual("", alice, bob), "| v1 mine:", v1.Reader().Mutual("mine:", alice, bob))
+	println("v1 global:", gen1.Reader().Mutual("", alice, bob), "| v1 mine:", gen1.Reader().Mutual("mine:", alice, bob))
 	println("follow global:", follow.Mutual("", alice, bob), "| follow mine:", follow.Mutual("mine:", alice, bob))
 	println("mode:", follow.Mode().String(), "| snapshots:", follow.CanSnapshot())
 }

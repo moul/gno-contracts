@@ -1,6 +1,7 @@
 package affinity
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -66,7 +67,7 @@ func TestOwnerPowersAreTheOwners(cur realm, t *testing.T) {
 	uassert.Equal(t, "live", State())
 }
 
-func TestPausedHeirFreesAndMigratesOnly(cur realm, t *testing.T) {
+func TestPausedHeirMigratesOnly(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Set(cross(cur), "", bob, 80)
@@ -85,26 +86,38 @@ func TestPausedHeirFreesAndMigratesOnly(cur realm, t *testing.T) {
 
 	// A stranger realm, or a user, cannot act as the heir.
 	testing.SetRealm(testing.NewCodeRealm(otherPath))
-	uassert.AbortsContains(t, cur, "is not the heir", func() { Free(cross(cur), "o//"+alice.String()+"/"+bob.String()) })
+	uassert.AbortsContains(t, cur, "is not the heir", func() { Migrate(cross(cur), 1) })
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	uassert.AbortsContains(t, cur, "is not the heir", func() { Migrate(cross(cur), 1) })
 
-	// The heir cannot write either: its only powers are free and migrate.
+	// The heir cannot write either: its only power is migrate.
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
 	uassert.AbortsContains(t, cur, "paused", func() { Set(cross(cur), "", alice, 10) })
 
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
-	Free(cross(cur), "o//"+alice.String()+"/"+bob.String())
-	uassert.Equal(t, rows-1, Rows())
-
-	testing.SetRealm(testing.NewCodeRealm(testHeir))
 	got := Migrate(cross(cur), 3)
 	uassert.Equal(t, 3, len(got))
-	uassert.Equal(t, rows-4, Rows())
+	uassert.Equal(t, rows-3, Rows())
 
 	// Once the heir has acted, the owner cannot take it back.
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	uassert.AbortsContains(t, cur, "already taken", func() { Resume(cross(cur)) })
+}
+
+// In-edges past one page are reachable from the page itself.
+func TestInPages(cur realm, t *testing.T) {
+	reset()
+	for i := 0; i < PageRows+3; i++ {
+		testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("fan" + strconv.Itoa(i))))
+		Set(cross(cur), "", alice, 10)
+	}
+	page := Render(alice.String())
+	uassert.True(t, strings.Contains(page, "?in="), "a full page links to the next")
+	i := strings.Index(page, "?in=")
+	after := page[i+4 : i+4+40]
+	next := Render(alice.String() + "?in=" + after)
+	uassert.True(t, strings.Contains(next, "# Declared about"), next)
+	uassert.Equal(t, 3, strings.Count(next, "| 10 |"), next)
 }
 
 func TestPauseThenResume(cur realm, t *testing.T) {
@@ -134,7 +147,7 @@ func TestFrozenNobodyWrites(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(Owner()))
 	uassert.AbortsContains(t, cur, "only a live map can be paused", func() { Pause(cross(cur), testHeir) })
 	testing.SetRealm(testing.NewCodeRealm(testHeir))
-	uassert.AbortsContains(t, cur, "only a paused map has an heir", func() { Free(cross(cur), "o//x/y") })
+	uassert.AbortsContains(t, cur, "only a paused map has an heir", func() { Migrate(cross(cur), 1) })
 	uassert.Equal(t, 80, Reader().Out("", alice, 1)[0].Weight, "reads keep working")
 }
 
@@ -162,11 +175,17 @@ func TestExtensionWritesForTheSignerOnly(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "not the registered extension", func() { ExtSet(cross(cur), "", bob, 40) })
 }
 
-func TestRenderEscapesAndRoutes(t *testing.T) {
+func TestRenderEscapesAndRoutes(cur realm, t *testing.T) {
+	reset()
 	uassert.True(t, strings.Contains(Render("nope"), "No such address"))
 	uassert.True(t, strings.Contains(Render("?scope=Bad"), "Bad scope"))
 	// A scope with '-' and '_' shows as typed: no backslash inside a code span
 	// (round-1 review: InlineCode over an already escaped string doubled it).
+	// An uppercase spelling of an address is not a second identity.
+	upper := strings.ToUpper(alice.String())
+	uassert.True(t, strings.Contains(Render(upper), "No such address"))
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "lowercase", func() { Set(cross(cur), "", address(upper), 100) })
 	page := Render(alice.String() + "?scope=dao:grants_2026-q1")
 	uassert.True(t, strings.Contains(page, "`dao:grants_2026-q1`"), page)
 	uassert.False(t, strings.Contains(page, `\_`), page)
@@ -184,7 +203,7 @@ func ExampleRender() {
 	// | live | 0 | none | none |
 	//
 	// ## Take part
-	// [Declare an affinity](/r/moul/affinity/v1$help&func=Set&scope=&to=&weight=50) · [Propose a match](/r/moul/affinity/v1$help&func=Propose&scope=&to=) · [Refresh my cluster](/r/moul/affinity/v1$help&func=Refresh&scope=)
+	// [Declare an affinity](/r/moul/affinity/gen1/v0$help&func=Set&scope=&to=&weight=50) · [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=) · [Refresh my cluster](/r/moul/affinity/gen1/v0$help&func=Refresh&scope=)
 	//
 	// Then open your own page: append `:<your address>` to this one, and `?scope=<scope>` for a scope other than the global one.
 	//
@@ -208,19 +227,19 @@ func ExampleRender_address() {
 	print(Render(alice.String()))
 	// Output:
 	// # Affinity of `g1v9kxjc…40gh`
-	// `g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh` · scope `global` · cluster [g1v9kxjc…40gh](/r/moul/affinity/v1:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
+	// `g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh` · scope `global` · cluster [g1v9kxjc…40gh](/r/moul/affinity/gen1/v0:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
 	//
-	// [Declare an affinity for them](/r/moul/affinity/v1$help&func=Set&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh&weight=50) · [Propose a match](/r/moul/affinity/v1$help&func=Propose&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
+	// [Declare an affinity for them](/r/moul/affinity/gen1/v0$help&func=Set&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh&weight=50) · [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh)
 	//
 	// ## People
 	// | who | mutual affinity | their cluster |
 	// | --- | --- | --- |
-	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 | [g1v9kxjc…40gh](/r/moul/affinity/v1:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh) |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/gen1/v0:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 | [g1v9kxjc…40gh](/r/moul/affinity/gen1/v0:g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh) |
 	//
 	// ## People they may like
-	// | who | score | via mutual friends | action |
-	// | --- | --- | --- | --- |
-	// | [g1vdshym…sz94](/r/moul/affinity/v1:g1vdshymmvta047h6lta047h6lta047h6l2asz94) | 63 | 1 | [declare](/r/moul/affinity/v1$help&func=Set&scope=&to=g1vdshymmvta047h6lta047h6lta047h6l2asz94&weight=50) |
+	// | who | score | via mutual friends |
+	// | --- | --- | --- |
+	// | [g1vdshym…sz94](/r/moul/affinity/gen1/v0:g1vdshymmvta047h6lta047h6lta047h6l2asz94) | 63 | 1 |
 	//
 	// ## Matches
 	// *No match yet. Propose to somebody you share a mutual affinity with.*
@@ -228,10 +247,10 @@ func ExampleRender_address() {
 	// ## Declared
 	// | for | weight | mutual | since block |
 	// | --- | --- | --- | --- |
-	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 80 | 70 | 10 |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/gen1/v0:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 80 | 70 | 10 |
 	//
 	// ## Declared about them
 	// | by | weight |
 	// | --- | --- |
-	// | [g1vfhkyh…vdhu](/r/moul/affinity/v1:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 |
+	// | [g1vfhkyh…vdhu](/r/moul/affinity/gen1/v0:g1vfhkyh6lta047h6lta047h6lta047h6l03vdhu) | 70 |
 }

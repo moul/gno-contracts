@@ -26,8 +26,15 @@ func Render(path string) string {
 		return renderHome()
 	}
 	a := address(req.Path)
-	if !a.IsValid() {
+	if !graph.ValidAddress(a) {
 		return md.H1("Not found") + "No such address: " + ui.Inline(req.Path) + "\n"
+	}
+	if in := req.Query.Get("in"); in != "" {
+		after := address(in)
+		if !graph.ValidAddress(after) {
+			return md.H1("Not found") + "No such address: " + ui.Inline(in) + "\n"
+		}
+		return md.H1("Declared about "+ui.Addr(a)) + renderIn(Reader(), selfURL(), scope, a, after)
 	}
 	return RenderAddress(Reader(), selfURL(), realmPath, scope, a)
 }
@@ -35,7 +42,7 @@ func Render(path string) string {
 // realmPath is this realm's module line. tools/onyxbundle rewrites it with
 // every other quoted path when the realm is published under another
 // namespace.
-const realmPath = "gno.land/r/moul/affinity/v1"
+const realmPath = "gno.land/r/moul/affinity/gen1/v0"
 
 // selfURL is this realm's gnoweb path.
 func selfURL() string { return strings.TrimPrefix(realmPath, "gno.land") }
@@ -121,9 +128,9 @@ func RenderAddress(r abi.Reader, base, actionRealm, scope string, a address) str
 	out += people.OrEmpty("No mutual tie yet: both sides have to declare a positive weight.") + "\n"
 
 	out += md.H2("People they may like")
-	sug := ui.NewTable("who", "score", "via mutual friends", "action")
+	sug := ui.NewTable("who", "score", "via mutual friends")
 	for _, s := range r.Suggest(scope, a, PageRows) {
-		sug.Row(link(s.Addr), strconv.Itoa(s.Score), strconv.Itoa(s.Via), declare("declare", s.Addr))
+		sug.Row(link(s.Addr), strconv.Itoa(s.Score), strconv.Itoa(s.Via))
 	}
 	out += sug.OrEmpty("Nobody yet: suggestions come from mutual ties, two hops out.") + "\n"
 
@@ -143,11 +150,27 @@ func RenderAddress(r abi.Reader, base, actionRealm, scope string, a address) str
 	out += dt.OrEmpty("Nothing declared.") + "\n"
 
 	out += md.H2("Declared about them")
-	it := ui.NewTable("by", "weight")
-	for _, e := range r.In(scope, a, "", PageRows) {
-		it.Row(link(e.From), strconv.Itoa(e.Weight))
+	out += renderIn(r, base, scope, a, "")
+	return out
+}
+
+// renderIn is one page of a's in-edges, in address order, starting after
+// after, with a link to the next page when this one is full. Anybody can
+// declare something about anybody, so the list is paged rather than ranked.
+func renderIn(r abi.Reader, base, scope string, a, after address) string {
+	scopeQ, next := "", "?in="
+	if scope != "" {
+		scopeQ, next = "?scope="+scope, "?scope="+scope+"&in="
 	}
-	out += it.OrEmpty("Nobody has declared anything about them.") + "\n"
+	it := ui.NewTable("by", "weight")
+	in := r.In(scope, a, after, PageRows)
+	for _, e := range in {
+		it.Row(md.Link(ui.AddrText(e.From), base+":"+e.From.String()+scopeQ), strconv.Itoa(e.Weight))
+	}
+	out := it.OrEmpty("Nobody has declared anything about them.") + "\n"
+	if len(in) == PageRows {
+		out += md.Link("next "+strconv.Itoa(PageRows), base+":"+a.String()+next+in[len(in)-1].From.String()) + "\n"
+	}
 	return out
 }
 

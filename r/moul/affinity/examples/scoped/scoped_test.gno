@@ -6,7 +6,7 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 var (
@@ -19,9 +19,9 @@ var (
 // generation 1.
 func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, 80)
+	gen1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), "", alice, 60)
+	gen1.Set(cross(cur), "", alice, 60)
 	uassert.Equal(t, 60, Mutual("", alice, bob), "a post-attach write of the parent is visible")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -29,21 +29,21 @@ func TestFollowAcrossRealms(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Set(cross(cur), alice, 70)
 	uassert.Equal(t, 70, Mutual(Scope, alice, bob))
-	uassert.Equal(t, 0, v1.Reader().Mutual(Scope, alice, bob), "nothing reaches the parent")
+	uassert.Equal(t, 0, gen1.Reader().Mutual(Scope, alice, bob), "nothing reaches the parent")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Propose(cross(cur), bob)
 	uassert.Equal(t, 1, len(Matches(bob)))
-	uassert.Equal(t, 0, len(v1.Reader().Matches(Scope, bob)))
+	uassert.Equal(t, 0, len(gen1.Reader().Matches(Scope, bob)))
 
 	// Somebody writing "example:" in generation 1, which accepts any scope,
 	// reaches nothing here: this realm owns its scope outright.
 	carol := testutils.TestAddress("carol")
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v1.Set(cross(cur), Scope, alice, 100)
+	gen1.Set(cross(cur), Scope, alice, 100)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), Scope, carol, 100)
-	uassert.Equal(t, 100, v1.Reader().Mutual(Scope, alice, carol))
+	gen1.Set(cross(cur), Scope, carol, 100)
+	uassert.Equal(t, 100, gen1.Reader().Mutual(Scope, alice, carol))
 	uassert.Equal(t, 0, Mutual(Scope, alice, carol), "generation 1's rows under our prefix are hidden")
 
 	Unmatch(cross(cur), bob)

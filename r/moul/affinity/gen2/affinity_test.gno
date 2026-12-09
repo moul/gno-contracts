@@ -71,7 +71,7 @@ func ExampleRender() {
 	// r.Profile(addr)             // a self-description
 	// ```
 	// ## Take part
-	// [Declare an affinity, with tags](/r/moul/affinity/v2$help&func=Set&scope=&tags=&to=&weight=50) · [Write my profile](/r/moul/affinity/v2$help&func=SetProfile&bio=&interests=) · [Propose a match](/r/moul/affinity/v2$help&func=Propose&scope=&to=)
+	// [Declare an affinity, with tags](/r/moul/affinity/gen2/v0$help&func=Set&scope=&tags=&to=&weight=50) · [Write my profile](/r/moul/affinity/gen2/v0$help&func=SetProfile&bio=&interests=) · [Propose a match](/r/moul/affinity/gen2/v0$help&func=Propose&scope=&to=)
 	//
 	// Look somebody up by appending `:<address>` to this page.
 }

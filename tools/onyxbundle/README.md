@@ -5,10 +5,15 @@ Writes a deploy script that publishes a chain of this repository's packages on
 `.cache/onyx-bundle/NN/` (rewritten source, tests left out) and `deploy.sh`.
 
 ```sh
-make onyx-bundle                                  # the affinity chain, under ONYX_NS
-make onyx-bundle ARGS='-version p/moul/lineage=v1' # a path already taken on onyx gets a new major
-KEY=<key> sh .cache/onyx-bundle/deploy.sh         # the signer's job, not this tool's
+make onyx-bundle                                    # the affinity chain, under ONYX_NS
+make onyx-bundle ARGS='$(ONYX_REPUBLISH)'           # every taken public path gets a new major
+KEY=<key> sh .cache/onyx-bundle/deploy.sh           # the signer's job, not this tool's
 ```
+
+Republishing means giving **every** package whose path is already taken a new major in
+one run: one left on its old path stops `deploy.sh` midway (`set -eu`) with the chain
+half-published. Two packages landing on one path are refused, `-out` is replaced only
+when it is missing, empty or a previous bundle, and call arguments are single-quoted.
 
 - The bundle's own `gno.land/{p,r}/moul/...` paths move to `gno.land/{p,r}/<ns>/...`.
 - A `p/moul` or `r/moul` dependency outside the bundle (cow, kit/ui, md, realmpath) is

@@ -11,7 +11,7 @@
 //
 // Any realm can run its own graph attached to somebody else's:
 //
-//	var mine, _ = graph.NewChild("myapp:", v1.Reader(), graph.Options{})
+//	var mine, _ = graph.NewChild("myapp:", gen1.Reader(), graph.Options{})
 //
 // It reads every scope outside its prefix live through the parent, owns the
 // scopes under its prefix outright (the parent's rows there are hidden), and
@@ -57,12 +57,12 @@ type Options struct {
 	// work, at about 4.4x the storage per row. Leave it off unless this
 	// graph's owner actually takes snapshots: the canonical graph does not.
 	Snapshots bool
-	// Successor makes a child read its parent's rows in its own scopes too,
+	// Heir makes a child read its parent's rows in its own scopes too,
 	// instead of owning them outright. It is for an heir taking over a
 	// parent that can no longer write those scopes (paused or frozen): with
 	// a live parent writing them, the child's matches, labels and counts
 	// would go stale under the parent's writes.
-	Successor bool
+	Heir bool
 }
 
 // Graph is a writable affinity graph. Use [NewRoot] or [NewChild].
@@ -102,7 +102,7 @@ func NewRoot(prefix string, o Options) (*Graph, error) {
 // with prefix. A parent obtained from SnapshotView or Pin attaches as Pinned,
 // any other as Follow.
 //
-// Unless o.Successor is set, the child's own scopes are its alone: the
+// Unless o.Heir is set, the child's own scopes are its alone: the
 // parent's rows under prefix are hidden, so prefix cannot be "" (it would
 // hide the whole parent).
 func NewChild(prefix string, parent View, o Options) (*Graph, error) {
@@ -113,9 +113,9 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 		return nil, errors.New("graph: a child needs a parent View; use NewRoot for a root")
 	}
 	src := parent.kv
-	if !o.Successor {
+	if !o.Heir {
 		if prefix == "" {
-			return nil, errors.New("graph: a child owns the scopes under its prefix, and \"\" would hide its whole parent; pass a prefix, or Options.Successor for an heir")
+			return nil, errors.New("graph: a child owns the scopes under its prefix, and \"\" would hide its whole parent; pass a prefix, or Options.Heir for an heir")
 		}
 		src = masked{r: src, prefix: prefix}
 	} else if !strings.HasPrefix(prefix, parent.prefix) {
@@ -133,7 +133,7 @@ func NewChild(prefix string, parent View, o Options) (*Graph, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Graph{kv: kv, prefix: prefix, owns: !o.Successor}, nil
+	return &Graph{kv: kv, prefix: prefix, owns: !o.Heir}, nil
 }
 
 // View is the read-only, live handle to give other realms.
@@ -178,9 +178,17 @@ func (g *Graph) checkScope(scope string) error {
 	return nil
 }
 
+// ValidAddress is IsValid, lowercase only: bech32 accepts an all-uppercase
+// spelling of the same address, which would otherwise be a second identity
+// (a self-edge, a separate page, a separate In list).
+func ValidAddress(a address) bool {
+	s := a.String()
+	return a.IsValid() && s == strings.ToLower(s)
+}
+
 func checkPair(from, to address) error {
-	if !from.IsValid() || !to.IsValid() {
-		return errors.New("graph: invalid address")
+	if !ValidAddress(from) || !ValidAddress(to) {
+		return errors.New("graph: invalid address (lowercase bech32 only)")
 	}
 	if from == to {
 		return errors.New("graph: an affinity for yourself is not an edge")
@@ -205,6 +213,9 @@ func (g *Graph) Set(scope string, from, to address, weight int, height int64) er
 // Change is what a write did beyond the edge itself: what a realm emits so an
 // indexer can rebuild matches and clusters from events alone.
 type Change struct {
+	// Changed reports that the edge itself changed: false for removing an
+	// edge that did not exist, which is then nothing to announce.
+	Changed bool
 	// Unmatched reports that the pair's match dissolved: its mutual affinity
 	// fell to zero (one side lowered, removed or vetoed).
 	Unmatched bool
@@ -270,6 +281,7 @@ func (g *Graph) Write(scope string, from, to address, weight int, height int64) 
 	t.rescore(from, to, mu)
 	t.relabel(from)
 	t.relabel(to)
+	t.change.Changed = existed || weight != 0
 	return t.change, t.save()
 }
 

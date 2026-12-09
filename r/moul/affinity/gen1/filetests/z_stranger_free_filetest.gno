@@ -4,16 +4,16 @@ package main
 import (
 	"testing"
 
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
-// A realm that is not the named heir cannot free anything. The path is read
-// off the crossing frame, so there is nothing to lie about.
+// A realm that is not the named heir cannot migrate anything. The path is
+// read off the crossing frame, so there is nothing to lie about.
 func main(cur realm) {
-	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
-	v1.Pause(cross(cur), "gno.land/r/moul/affinity/v2")
+	testing.SetRealm(testing.NewUserRealm(gen1.Owner()))
+	gen1.Pause(cross(cur), "gno.land/r/moul/affinity/gen2/v0")
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/moul/main"))
-	v1.Free(cross(cur), "o//x/y")
+	gen1.Migrate(cross(cur), 4)
 }
 
 // Error:

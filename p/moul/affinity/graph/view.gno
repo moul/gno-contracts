@@ -7,9 +7,10 @@ import (
 	"gno.land/p/moul/lineage/v0"
 )
 
-// View is a read-only affinity graph over any lineage Reader: the canonical
-// realm's live map, one of its snapshots, a child layer. It implements
-// affinity.Reader and adds KV, which is what lets another graph attach to it.
+// View is a read-only affinity graph: the canonical realm's live map, one of
+// its snapshots, a child layer. It implements affinity.Reader, and it is
+// what NewChild takes to attach another graph. Only a Graph makes one, so it
+// always knows the prefix its graph writes and whether it is a pin.
 //
 // It is a value type with unexported fields and no writing method, so a
 // realm can hand it to anybody.
@@ -18,13 +19,6 @@ type View struct {
 	pinned bool   // read off a snapshot: a child attaches as Pinned
 	prefix string // the scopes the graph behind it writes, which an heir may take over
 }
-
-// ViewOf reads a graph out of kv.
-func ViewOf(kv lineage.Reader) View { return View{kv: kv} }
-
-// KV is the raw store under the graph, for attaching a child graph or
-// pinning it. Read-only, like everything else here.
-func (v View) KV() lineage.Reader { return v.kv }
 
 func (v View) edge(scope string, from, to address) (edgeVal, bool) {
 	raw, ok := v.kv.Get(edgeKey(scope, from, to))

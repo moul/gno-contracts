@@ -29,8 +29,8 @@
 // as it was copies the rows it needs (examples/snapshot runs its own
 // snapshotting graph), or reads a frozen generation, which never changes.
 //
-// And the owner's two exits: Pause(heir), after which the heir may only free
-// and migrate rows, and Freeze(), after which nobody writes anything, ever.
+// And the owner's two exits: Pause(heir), after which the heir may only
+// migrate rows, and Freeze(), after which nobody writes anything, ever.
 package affinity
 
 import (
@@ -113,7 +113,7 @@ func must(err error) {
 //	Matched      a b scope score
 //	Unmatched    a b scope reason            reason: unmatch, dissolved, bumped
 //	Relabeled    addr scope label
-//	Extension, Paused, Resumed, Frozen, Freed, Migrated: the lifecycle
+//	Extension, Paused, Resumed, Frozen, Migrated: the lifecycle
 
 func emitChange(scope string, from, to address, ch graph.Change) {
 	if ch.Unmatched {
@@ -135,6 +135,9 @@ func emitLabels(scope string, who []address) {
 func write(scope string, from, to address, weight int, via string) {
 	ch, err := g.Write(scope, from, to, weight, runtime.ChainHeight())
 	must(err)
+	if !ch.Changed {
+		return // removing an edge that never existed: nothing to announce
+	}
 	chain.Emit("AffinitySet", "from", from.String(), "to", to.String(), "scope", scope,
 		"weight", strconv.Itoa(weight), "via", via)
 	emitChange(scope, from, to, ch)
@@ -242,7 +245,7 @@ func AllowExtension(cur realm, realmPath string) {
 }
 
 // Pause stops every write and names heir, a realm path, as the one realm that
-// may free and migrate rows. Resume undoes it until the heir has acted.
+// may migrate rows. Resume undoes it until the heir has acted.
 func Pause(cur realm, heir string) {
 	assertOwner(cur)
 	must(g.Pause(heir))
@@ -264,18 +267,12 @@ func Freeze(cur realm) {
 	chain.Emit("Frozen")
 }
 
-// Heir powers: free and migrate, nothing else.
+// The heir's one power: migrate. There is no Free here: freeing a single row
+// would leave its twin index row and the other side's copy of the weight
+// behind, and Migrate already returns each row's deposit to the signer.
 
 func heirPath(cur realm) string {
 	return caller(cur).PkgPath()
-}
-
-// Free deletes one row on the heir's behalf, returning its storage deposit to
-// whoever signs. A raw row power: an heir frees rows it has already replaced
-// with its own, since freeing an edge row here leaves its twin index row.
-func Free(cur realm, key string) {
-	must(g.Free(heirPath(cur), key))
-	chain.Emit("Freed", "heir", heirPath(cur), "key", key)
 }
 
 // Migrate hands the heir up to n rows (lineage.MaxMigrate at most) and

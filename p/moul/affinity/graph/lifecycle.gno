@@ -2,6 +2,7 @@ package graph
 
 import (
 	"errors"
+	"strings"
 
 	"gno.land/p/moul/lineage/v0"
 )
@@ -35,14 +36,22 @@ func (g *Graph) Migrate(caller string, n int) ([]lineage.Entry, error) {
 
 // Absorb stores rows migrated from a paused parent, keeping this graph's own.
 //
-// Refused on a child that owns its scopes (built without Options.Successor):
+// Refused on a child that owns its scopes (built without Options.Heir):
 // the parent's rows under its prefix would land beside the child's own
 // derived rows, which were computed without them.
 func (g *Graph) Absorb(entries []lineage.Entry) (int, error) {
 	if g.owns {
-		return 0, errors.New("graph: this child owns its scopes and hides its parent's rows there; an heir that absorbs is built with Options.Successor")
+		return 0, errors.New("graph: this child owns its scopes and hides its parent's rows there; an heir that absorbs is built with Options.Heir")
 	}
-	return g.kv.Absorb(entries)
+	// Rows outside the prefix are left behind: this graph could never write
+	// or remove them, so their deposit would be stuck here for good.
+	kept := make([]lineage.Entry, 0, len(entries))
+	for _, e := range entries {
+		if s, ok := scopeOf(e.Key); ok && strings.HasPrefix(s, g.prefix) {
+			kept = append(kept, e)
+		}
+	}
+	return g.kv.Absorb(kept)
 }
 
 // Snapshot pins the graph and returns the pin's id. Needs Options.Snapshots.
@@ -68,10 +77,4 @@ func (g *Graph) Pin() (View, error) {
 		return View{}, err
 	}
 	return View{kv: r, pinned: true, prefix: g.prefix}, nil
-}
-
-// IterateRows walks this layer's own rows, tombstones included: what a
-// Migrate would hand over, in that order.
-func (g *Graph) IterateRows(start, end string, cb func(e lineage.Entry) bool) bool {
-	return g.kv.IterateLocal(start, end, cb)
 }

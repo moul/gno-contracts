@@ -2,6 +2,7 @@ package graph
 
 import (
 	"errors"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 // a base graph it does not own. Tags are keyed exactly like the base edge row
 // they qualify, so a lineage.Join pairs the two; profiles have no base row.
 //
-//	o/<scope>/<from>/<to> -> "<height>|tag,tag"   per-edge context
+//	o/<scope>/<from>/<to> -> "<height>:<weight>|tag,tag"   per-edge context
 //	p/<addr>              -> "<interest,...>\n<bio>"
 //
 // A tag row carries the height of the base edge it was written for, and is
@@ -36,25 +37,21 @@ const (
 // attach fields to an edge.
 func EdgeKey(scope string, from, to address) string { return edgeKey(scope, from, to) }
 
-// OutRange is the [start, end) range of from's edges in scope.
-func OutRange(scope string, from address) (string, string) {
-	return prefixRange(outPrefix(scope, from))
+// EncodeTags is the tag row for words attached to a base edge last written at
+// height with weight.
+func EncodeTags(height int64, weight int, words []string) string {
+	return stamp(height, weight) + "|" + strings.Join(words, ",")
 }
 
-// EncodeTags is the tag row for words attached to a base edge last written at
-// height.
-func EncodeTags(height int64, words []string) string {
-	return strconv.FormatInt(height, 10) + "|" + strings.Join(words, ",")
-}
+func stamp(h int64, w int) string { return strconv.FormatInt(h, 10) + ":" + strconv.Itoa(w) }
 
 // tagsFor decodes a tag row, keeping it only when it was written for the base
-// edge as it is now.
-func tagsFor(raw string, baseHeight int64) []string {
+// edge as it is now: same height and same weight, so even a removal and a
+// re-declaration inside one block do not pick the old tags back up unless
+// they restore the very same edge.
+func tagsFor(raw string, e edgeVal) []string {
 	i := strings.IndexByte(raw, '|')
-	if i < 0 || raw[i+1:] == "" {
-		return nil
-	}
-	if h, err := strconv.ParseInt(raw[:i], 10, 64); err != nil || h != baseHeight {
+	if i < 0 || raw[i+1:] == "" || raw[:i] != stamp(e.h, e.w) {
 		return nil
 	}
 	return strings.Split(raw[i+1:], ",")
@@ -140,7 +137,7 @@ func (r Rich) Tags(scope string, from, to address) []string {
 	if !ok {
 		return nil
 	}
-	return tagsFor(raw, e.h)
+	return tagsFor(raw, e)
 }
 
 // Profile is a's self-description.
@@ -158,14 +155,15 @@ type TaggedEdge struct {
 	Tags []string
 }
 
-// OutTagged is from's edges with their tags, in key order, at most limit
-// (capped at MaxList). It walks the base and the extension as one with
+// OutTagged is from's edges with their tags, in Out's order (strongest
+// first), at most limit (MaxList when 0 or more), so the two never list
+// different people. It walks the base and the extension as one with
 // lineage.Join, so a tag whose edge is gone or was rewritten through the
 // base directly is skipped rather than shown dangling.
 func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
 	limit = clampLimit(limit)
 	var out []TaggedEdge
-	start, end := OutRange(scope, from)
+	start, end := prefixRange(outPrefix(scope, from))
 	lineage.Join(r.View.kv, r.ext).Iterate(start, end, func(k string, p lineage.Pair) bool {
 		if !p.HasBase {
 			return false
@@ -173,12 +171,27 @@ func (r Rich) OutTagged(scope string, from address, limit int) []TaggedEdge {
 		e := decodeEdge(p.Base)
 		te := TaggedEdge{Edge: affinity.Edge{From: from, To: lastSegment(k), Weight: e.w, Height: e.h, Scope: scope}}
 		if p.HasExt {
-			te.Tags = tagsFor(p.Ext, e.h)
+			te.Tags = tagsFor(p.Ext, e)
 		}
 		out = append(out, te)
-		return len(out) >= limit
+		return len(out) >= MaxOut
 	})
+	sort.Sort(byTaggedWeight(out))
+	if len(out) > limit {
+		out = out[:limit]
+	}
 	return out
+}
+
+type byTaggedWeight []TaggedEdge
+
+func (s byTaggedWeight) Len() int      { return len(s) }
+func (s byTaggedWeight) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
+func (s byTaggedWeight) Less(i, j int) bool {
+	if s[i].Weight != s[j].Weight {
+		return s[i].Weight > s[j].Weight
+	}
+	return s[i].To < s[j].To
 }
 
 var _ affinity.Rich = Rich{}

@@ -13,7 +13,7 @@ import (
 
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // Render is the home page, or ":<address>" for that address's suggestions.
@@ -27,7 +27,7 @@ func Render(path string) string {
 	if !a.IsValid() {
 		return md.H1("Not found") + "No such address: " + ui.Inline(path) + "\n"
 	}
-	r := v1.Reader()
+	r := gen1.Reader()
 	out := md.H1("People " + ui.Addr(a) + " may like")
 	t := ui.NewTable("who", "score", "mutual friends")
 	for _, s := range r.Suggest("", a, 5) {

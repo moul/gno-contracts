@@ -9,8 +9,8 @@
 // clusters. Nothing it writes ever reaches the first generation, and it has
 // no power over it. If the first generation is frozen, this realm keeps
 // reading it; if it is paused and migrated to an heir, the global rows it
-// inherited leave with the migration, and an ecosystem that wants them
-// re-attaches to the heir.
+// inherited leave with the migration; a graph's parent is fixed when it is
+// built, so this private realm would be redeployed over the heir.
 package scoped
 
 import (
@@ -21,7 +21,7 @@ import (
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/realmpath/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // Scope is the one scope this ecosystem writes.
@@ -33,7 +33,7 @@ const realmPath = "gno.land/r/moul/affinity/examples/scoped/v0"
 var g = followV1()
 
 func followV1() *graph.Graph {
-	gr, err := graph.NewChild(Scope, v1.Reader(), graph.Options{})
+	gr, err := graph.NewChild(Scope, gen1.Reader(), graph.Options{})
 	if err != nil {
 		panic(err.Error())
 	}
@@ -96,10 +96,10 @@ func Render(path string) string {
 	// shown whatever the scope, so only the address is read.
 	req := realmpath.Parse(path)
 	a := address(req.Path)
-	if !a.IsValid() {
+	if !graph.ValidAddress(a) {
 		return md.H1("Not found") + "No such address: " + ui.Inline(req.Path) + "\n"
 	}
 	base := strings.TrimPrefix(realmPath, "gno.land")
-	return md.H1("Inherited, global") + v1.RenderAddress(g.View(), base, "", "", a) +
-		md.H1("Our own, "+Scope) + v1.RenderAddress(g.View(), base, "", Scope, a)
+	return md.H1("Inherited, global") + gen1.RenderAddress(g.View(), base, "", "", a) +
+		md.H1("Our own, "+Scope) + gen1.RenderAddress(g.View(), base, "", Scope, a)
 }

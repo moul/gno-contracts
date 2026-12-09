@@ -269,7 +269,12 @@ func plan(root, ns string, dirs []string, versions []string) (*bundle, error) {
 	}
 	// Resolve every import: in the bundle, live on onyx, or genesis.
 	mapping := map[string]string{}
+	taken := map[string]string{}
 	for _, p := range all {
+		if other, dup := taken[p.path]; dup {
+			return nil, fmt.Errorf("%s and %s would both upload to %s; give one a different -version", other, p.dir, p.path)
+		}
+		taken[p.path] = p.dir
 		mapping[p.module] = p.path
 	}
 	for _, p := range all {
@@ -455,6 +460,31 @@ func addpkgGas(size int) int {
 
 func fee(gas int) int { return int(math.Ceil(float64(gas) * gasPrice)) }
 
+// shellQuote single-quotes s for sh, so no $, backtick or backslash in an
+// argument is ever expanded.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// clearOut empties out only when it is missing, empty, or a previous bundle
+// (it holds a deploy.sh): -out . must never wipe a repository.
+func clearOut(out string) error {
+	entries, err := os.ReadDir(out)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if len(entries) == 0 {
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(out, "deploy.sh")); err != nil {
+		return fmt.Errorf("-out %s is not empty and holds no deploy.sh: refusing to replace it", out)
+	}
+	return os.RemoveAll(out)
+}
+
 func (b *bundle) write(out string) (string, error) {
 	var sb strings.Builder
 	sb.WriteString("#!/bin/sh\n")
@@ -486,13 +516,13 @@ func (b *bundle) write(out string) (string, error) {
 				}
 				a = ref.path
 			}
-			sb.WriteString(" -args " + strconv.Quote(a))
+			sb.WriteString(" -args " + shellQuote(a))
 		}
 		fmt.Fprintf(&sb, " -gas-wanted %d -gas-fee %dugnot -max-deposit %dugnot -broadcast -chainid \"$CHAIN\" -remote \"$REMOTE\" \"$KEY\"\n",
 			callGas, fee(callGas), callDeposit)
 	}
 	script := sb.String()
-	if err := os.RemoveAll(out); err != nil {
+	if err := clearOut(out); err != nil {
 		return "", err
 	}
 	for i, p := range b.pkgs {

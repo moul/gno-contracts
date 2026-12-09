@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // The cost of a graph that has grown: Pairs mutual pairs in a ring, so every
@@ -21,11 +21,11 @@ func p(i int) address { return testutils.TestAddress("p" + strconv.Itoa(i%Pairs)
 func main(cur realm) {
 	for i := 0; i < Pairs; i++ {
 		testing.SetRealm(testing.NewUserRealm(p(i)))
-		v1.Set(cross(cur), "", p(i+1), 50+i)
+		gen1.Set(cross(cur), "", p(i+1), 50+i)
 		testing.SetRealm(testing.NewUserRealm(p(i + 1)))
-		v1.Set(cross(cur), "", p(i), 60+i)
+		gen1.Set(cross(cur), "", p(i), 60+i)
 	}
-	println("v1 rows:", v1.Rows(), "| p0 ties:", len(v1.Reader().Out("", p(0), 0)))
+	println("v1 rows:", gen1.Rows(), "| p0 ties:", len(gen1.Reader().Out("", p(0), 0)))
 }
 
 // Output:

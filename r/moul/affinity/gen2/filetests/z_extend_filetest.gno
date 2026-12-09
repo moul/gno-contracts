@@ -8,8 +8,8 @@ import (
 	"gno.land/p/nt/testutils/v0"
 	iface "gno.land/r/moul/affinity/examples/iface/v0"
 	reader "gno.land/r/moul/affinity/examples/reader/v0"
-	v1 "gno.land/r/moul/affinity/v1"
-	v2 "gno.land/r/moul/affinity/v2"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
+	gen2 "gno.land/r/moul/affinity/gen2/v0"
 )
 
 // EXTEND: v1 is live and stays live. The owner registers v2; a user writes
@@ -20,37 +20,37 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 	carol := testutils.TestAddress("carol")
 
-	println("owner set:", v1.Owner() != "")
-	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
-	v1.AllowExtension(cross(cur), "gno.land/r/moul/affinity/v2")
+	println("owner set:", gen1.Owner() != "")
+	testing.SetRealm(testing.NewUserRealm(gen1.Owner()))
+	gen1.AllowExtension(cross(cur), "gno.land/r/moul/affinity/gen2/v0")
 
 	testing.SetOriginCaller(alice)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v2.Set(cross(cur), "", bob, 80, "climbing,go")
+	gen2.Set(cross(cur), "", bob, 80, "climbing,go")
 	testing.SetOriginCaller(bob)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v2.Set(cross(cur), "", alice, 70, "go")
+	gen2.Set(cross(cur), "", alice, 70, "go")
 	testing.SetOriginCaller(bob)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v2.Set(cross(cur), "", carol, 90, "")
+	gen2.Set(cross(cur), "", carol, 90, "")
 	testing.SetOriginCaller(carol)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v2.Set(cross(cur), "", bob, 90, "")
+	gen2.Set(cross(cur), "", bob, 90, "")
 	testing.SetOriginCaller(alice)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v2.SetProfile(cross(cur), "climbing,go", "hello")
+	gen2.SetProfile(cross(cur), "climbing,go", "hello")
 
-	println("v1 mutual(alice,bob):", v1.Reader().Mutual("", alice, bob))
-	println("v1 state:", v1.State(), "| v2 rows:", v2.Rows())
-	println("v2 tags:", strings.Join(v2.Reader().Tags("", alice, bob), ","))
+	println("v1 mutual(alice,bob):", gen1.Reader().Mutual("", alice, bob))
+	println("v1 state:", gen1.State(), "| v2 rows:", gen2.Rows())
+	println("v2 tags:", strings.Join(gen2.Reader().Tags("", alice, bob), ","))
 
 	// A realm that imports only v1 sees edges written through v2.
 	print(reader.Render(alice.String()))
 
 	// A realm that imports only the ABI takes either generation.
 	people := []address{alice, bob, carol}
-	print(iface.RenderTeams(v1.Reader(), "", people, 2))
-	print(iface.RenderTeams(v2.Reader(), "", people, 2))
+	print(iface.RenderTeams(gen1.Reader(), "", people, 2))
+	print(iface.RenderTeams(gen2.Reader(), "", people, 2))
 }
 
 // Output:

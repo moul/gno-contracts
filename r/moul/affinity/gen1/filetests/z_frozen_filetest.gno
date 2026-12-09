@@ -6,7 +6,7 @@ import (
 
 	"gno.land/p/moul/affinity/graph/v0"
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // FROZEN: nobody writes v1 again, and any number of children build on it with
@@ -18,16 +18,16 @@ func main(cur realm) {
 	bob := testutils.TestAddress("bob")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, 80)
+	gen1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), "", alice, 60)
+	gen1.Set(cross(cur), "", alice, 60)
 
-	testing.SetRealm(testing.NewUserRealm(v1.Owner()))
-	v1.Freeze(cross(cur))
-	println("v1:", v1.State())
+	testing.SetRealm(testing.NewUserRealm(gen1.Owner()))
+	gen1.Freeze(cross(cur))
+	println("v1:", gen1.State())
 
 	for i, prefix := range []string{"one:", "two:"} {
-		k, err := graph.NewChild(prefix, v1.Reader(), graph.Options{})
+		k, err := graph.NewChild(prefix, gen1.Reader(), graph.Options{})
 		if err != nil {
 			panic(err.Error())
 		}
@@ -43,7 +43,7 @@ func main(cur realm) {
 		println("child", i, "inherits", k.Mutual("", alice, bob),
 			"| own one:", k.Mutual("one:", alice, bob), "| own two:", k.Mutual("two:", alice, bob))
 	}
-	println("v1 untouched: one:", v1.Reader().Mutual("one:", alice, bob), "two:", v1.Reader().Mutual("two:", alice, bob))
+	println("v1 untouched: one:", gen1.Reader().Mutual("one:", alice, bob), "two:", gen1.Reader().Mutual("two:", alice, bob))
 }
 
 // Output:

@@ -21,7 +21,7 @@ import (
 	"gno.land/p/moul/affinity/graph/v0"
 	abi "gno.land/p/moul/affinity/v0"
 	"gno.land/p/moul/lineage/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // ext holds what the first generation does not: tags and profiles.
@@ -37,7 +37,7 @@ func user(cur realm) address {
 	// which the runtime makes current on entry (gno AGENTS.md, interrealm).
 	prev := cur.Previous()
 	if !prev.IsUserCall() {
-		panic("call affinity/v2 straight from a wallet: it writes to v1 as the signer, so no realm may stand in between")
+		panic("call affinity generation 2 straight from a wallet: it writes to generation 1 as the signer, so no realm may stand in between")
 	}
 	return prev.Address()
 }
@@ -55,7 +55,7 @@ func Set(cur realm, scope string, to address, weight int, tags string) {
 	from := user(cur)
 	words, err := graph.ParseWords(tags, graph.MaxTags, graph.MaxTagLen)
 	must(err)
-	v1.ExtSet(cross(cur), scope, to, weight)
+	gen1.ExtSet(cross(cur), scope, to, weight)
 
 	k := graph.EdgeKey(scope, from, to)
 	if weight == 0 || len(words) == 0 {
@@ -66,8 +66,8 @@ func Set(cur realm, scope string, to address, weight int, tags string) {
 		}
 		return
 	}
-	e, _ := v1.Reader().Edge(scope, from, to)
-	must(ext.Set(k, graph.EncodeTags(e.Height, words)))
+	e, _ := gen1.Reader().Edge(scope, from, to)
+	must(ext.Set(k, graph.EncodeTags(e.Height, e.Weight, words)))
 	chain.Emit("TagsSet", "from", from.String(), "to", to.String(), "scope", scope,
 		"tags", strings.Join(words, ","))
 }
@@ -80,13 +80,13 @@ func Remove(cur realm, scope string, to address) {
 // Propose asks v1 to match the caller with to.
 func Propose(cur realm, scope string, to address) {
 	user(cur)
-	v1.ExtPropose(cross(cur), scope, to)
+	gen1.ExtPropose(cross(cur), scope, to)
 }
 
 // Unmatch dissolves the caller's match with other, in v1.
 func Unmatch(cur realm, scope string, other address) {
 	user(cur)
-	v1.ExtUnmatch(cross(cur), scope, other)
+	gen1.ExtUnmatch(cross(cur), scope, other)
 }
 
 // SetProfile stores the caller's interests (comma separated, a-z 0-9 -, at
@@ -117,7 +117,7 @@ func Reader() graph.Rich { return rich() }
 var _ abi.Rich = graph.Rich{}
 
 func rich() graph.Rich {
-	return graph.Enrich(v1.Reader(), ext.View())
+	return graph.Enrich(gen1.Reader(), ext.View())
 }
 
 // Rows is how many rows this realm stores itself: tags and profiles only.

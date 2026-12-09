@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	v1 "gno.land/r/moul/affinity/v1"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
 )
 
 // What a social graph costs per edge, pinned: the scenario DESIGN.md quotes.
@@ -20,13 +20,13 @@ func main(cur realm) {
 	carol := testutils.TestAddress("carol")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	v1.Set(cross(cur), "", bob, 80)
+	gen1.Set(cross(cur), "", bob, 80)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	v1.Set(cross(cur), "", alice, 70)
-	v1.Set(cross(cur), "", carol, 90)
+	gen1.Set(cross(cur), "", alice, 70)
+	gen1.Set(cross(cur), "", carol, 90)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	v1.Set(cross(cur), "", bob, 90)
-	println("v1 rows:", v1.Rows())
+	gen1.Set(cross(cur), "", bob, 90)
+	println("v1 rows:", gen1.Rows())
 }
 
 // Output:

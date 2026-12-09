@@ -1,4 +1,4 @@
-module = "gno.land/r/moul/affinity/v1"
+module = "gno.land/r/moul/affinity/gen1/v0"
 gno = "0.9"
 
 # public: this is the canonical graph other realms build on. The second

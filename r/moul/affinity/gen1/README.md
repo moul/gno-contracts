@@ -8,7 +8,8 @@ per edge (DESIGN.md, "Storage layout and bounds").
 - Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`.
 - Owner (the deployer): `Pause(heir)`, `Resume`, `Freeze`, `AllowExtension(path)`,
   `TransferOwnership`.
-- Heir only, while paused: `Free(key)`, `Migrate(n)`. Nothing else.
+- Heir only, while paused: `Migrate(n)`. Nothing else (no single-row `Free`: it would
+  leave an edge's twin index row behind).
 - Registered extension only: `ExtSet`, `ExtPropose`, `ExtUnmatch`, attributed to the
   signer (why that is safe here: DESIGN.md, "Extend").
 - Reads for other realms: `Reader()`, a `graph.View`; `RenderAddress` to reuse the page.

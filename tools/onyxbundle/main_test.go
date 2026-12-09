@@ -23,7 +23,8 @@ gno = "0.9"
   path = "gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/cow/v0"
   revision = "4c02d6d"
 `,
-		"p/moul/orphan/gnomod.toml": "module = \"gno.land/p/moul/orphan/v0\"\ngno = \"0.9\"\n",
+		// live elsewhere, not on onyx: a record for another chain must not count
+		"p/moul/orphan/gnomod.toml": "module = \"gno.land/p/moul/orphan/v0\"\ngno = \"0.9\"\n\n[[deployment]]\n  chain = \"gnoland1\"\n  path = \"gno.land/p/moul/orphan/v0\"\n",
 		"p/moul/lineage/gnomod.toml": `module = "gno.land/p/moul/lineage/v0"
 gno = "0.9"
 # a comment that costs deposit
@@ -84,7 +85,7 @@ func TestRun(t *testing.T) {
 				"-pkgpath gno.land/p/" + testNS + "/lineage/v0 ",
 				"-pkgpath gno.land/r/" + testNS + "/aff/v1 ",
 				"-pkgpath gno.land/r/" + testNS + "/aff/v2 ",
-				"maketx call -pkgpath gno.land/r/" + testNS + "/aff/v1 -func AllowExtension -args \"gno.land/r/" + testNS + "/aff/v2\" -gas-wanted 30000000 -gas-fee 90000ugnot",
+				"maketx call -pkgpath gno.land/r/" + testNS + "/aff/v1 -func AllowExtension -args 'gno.land/r/" + testNS + "/aff/v2' -gas-wanted 30000000 -gas-fee 90000ugnot",
 			},
 			files: map[string][]string{
 				"00/lineage.gno": {`"gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/cow/v0"`},
@@ -94,6 +95,21 @@ func TestRun(t *testing.T) {
 				"02/gnomod.toml": {"private = true"},
 			},
 			absent: []string{"00/lineage_test.gno", "01/filetests"},
+		},
+		{
+			name:    "refuses two packages landing on one path",
+			args:    append([]string{"-version", "r/moul/aff/gen1=v2"}, chain...),
+			wantErr: "would both upload to",
+		},
+		{
+			name:    "refuses a -call into a package outside the bundle",
+			args:    append([]string{"-call", "r/moul/bad:Foo"}, chain...),
+			wantErr: "not in the bundle",
+		},
+		{
+			name: "a call argument is never expanded by the shell",
+			args: append([]string{"-call", "r/moul/aff/gen1:Note:$HOME`id`'x"}, chain...),
+			want: []string{`-args '$HOME` + "`id`" + `'\''x'`},
 		},
 		{
 			name: "a new major for a path already taken",
@@ -151,6 +167,29 @@ func TestRun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// -out . must never wipe a repository: only a missing, empty or previous
+// bundle directory is replaced.
+func TestOutIsNeverAStrangersDirectory(t *testing.T) {
+	root := fixture(t)
+	busy := t.TempDir()
+	if err := os.WriteFile(filepath.Join(busy, "precious.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := run([]string{"-root", root, "-ns", testNS, "-out", busy, "p/moul/lineage"})
+	if err == nil || !strings.Contains(err.Error(), "refusing to replace it") {
+		t.Fatalf("err = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(busy, "precious.txt")); err != nil {
+		t.Fatal("a refused run must leave the directory alone")
+	}
+	out := filepath.Join(t.TempDir(), "bundle")
+	for i := 0; i < 2; i++ { // the second run replaces the first bundle
+		if err := run([]string{"-root", root, "-ns", testNS, "-out", out, "p/moul/lineage"}); err != nil {
+			t.Fatalf("run %d: %s", i, err)
+		}
 	}
 }
 

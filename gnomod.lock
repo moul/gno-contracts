@@ -676,11 +676,11 @@ module = "gno.land/r/moul/affinity/examples/snapshot/v0"
 source = { dir = "r/moul/affinity/examples/snapshot" }
 
 [[module]]
-module = "gno.land/r/moul/affinity/v1"
+module = "gno.land/r/moul/affinity/gen1/v0"
 source = { dir = "r/moul/affinity/gen1" }
 
 [[module]]
-module = "gno.land/r/moul/affinity/v2"
+module = "gno.land/r/moul/affinity/gen2/v0"
 source = { dir = "r/moul/affinity/gen2" }
 
 [[module]]

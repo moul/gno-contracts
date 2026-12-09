@@ -151,8 +151,11 @@ republish: ## replace live PRIVATE realms whose source drifted from the chain (r
 	$(GNOPM) publish -republish $(if $(or $(PRINT),$(if $(or $(PKG),$(ALL)),,1)),-print,) $(if $(KEY),-key $(KEY),) $(PKG)
 
 # The affinity chain on onyx-1, under a signer namespace: what PR #432 published. It writes
-# .cache/onyx-bundle/deploy.sh and never signs; ARGS=-version p/moul/lineage=v1 republishes a
-# path already taken there.
+# .cache/onyx-bundle/deploy.sh and never signs. Every path the first publish took is immutable
+# there; to republish, give each public package a new major, all at once (one left behind
+# makes the run stop half-published): ARGS="$(ONYX_REPUBLISH)". The realms moved to gen1/v0
+# and gen2/v0 in round 3, so those two paths are fresh anyway.
+ONYX_REPUBLISH = -version p/moul/lineage=v1 -version p/moul/affinity=v1 -version p/moul/affinity/graph=v1 -version r/moul/affinity/examples/reader=v1 -version r/moul/affinity/examples/iface=v1
 ONYX_NS       ?= g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z
 AFFINITY_PKGS ?= p/moul/lineage p/moul/affinity p/moul/affinity/graph r/moul/affinity/gen1 r/moul/affinity/gen2 r/moul/affinity/examples/reader r/moul/affinity/examples/scoped r/moul/affinity/examples/snapshot r/moul/affinity/examples/iface
 onyx-bundle: ## write an onyx-1 deploy script for the affinity chain under ONYX_NS; never signs

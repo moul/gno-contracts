@@ -452,7 +452,7 @@ func TestSuccessorInherits(t *testing.T) {
 	_, err := parent.Propose("", alice, bob, 1)
 	must(t, err)
 	must(t, parent.Pause("gno.land/r/heir"))
-	heir, err := NewChild("", parent.View(), Options{Successor: true})
+	heir, err := NewChild("", parent.View(), Options{Heir: true})
 	must(t, err)
 	if heir.Mutual("", alice, bob) != 80 || len(heir.Matches("", bob)) != 1 {
 		t.Errorf("a successor inherits rows and derived rows alike")
@@ -483,10 +483,10 @@ func TestHeirsTakeOnlyWhatTheirParentOwned(t *testing.T) {
 	mid, err := NewChild("x:", gp.View(), Options{})
 	must(t, err)
 	must(t, mid.Pause("gno.land/r/heir"))
-	if _, err := NewChild("", mid.View(), Options{Successor: true}); err == nil {
+	if _, err := NewChild("", mid.View(), Options{Heir: true}); err == nil {
 		t.Errorf("an heir of an x: graph must not take over the global scope, still written by the grandparent")
 	}
-	if _, err := NewChild("x:", mid.View(), Options{Successor: true}); err != nil {
+	if _, err := NewChild("x:", mid.View(), Options{Heir: true}); err != nil {
 		t.Errorf("an heir of an x: graph takes over x: : %s", err.Error())
 	}
 }
