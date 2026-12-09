@@ -29,10 +29,10 @@ gno = "0.9"
 gno = "0.9"
 # a comment that costs deposit
 `,
-		"p/moul/lineage/lineage.gno": "package lineage\n\nimport \"gno.land/p/moul/cow/v0\"\n\nvar _ = cow.NewTree\n",
-		"p/moul/lineage/lineage_test.gno": "package lineage\n\nimport \"gno.land/p/moul/orphan/v0\"\n",
-		"r/moul/aff/gen1/gnomod.toml":      "module = \"gno.land/r/moul/aff/v1\"\ngno = \"0.9\"\n",
-		"r/moul/aff/gen1/a.gno":            "package aff\n\nimport (\n\t\"chain\"\n\t\"gno.land/p/moul/lineage/v0\"\n\t\"gno.land/p/nt/avl/v0\"\n)\n",
+		"p/moul/lineage/lineage.gno":               "package lineage\n\nimport \"gno.land/p/moul/cow/v0\"\n\nvar _ = cow.NewTree\n",
+		"p/moul/lineage/lineage_test.gno":          "package lineage\n\nimport \"gno.land/p/moul/orphan/v0\"\n",
+		"r/moul/aff/gen1/gnomod.toml":              "module = \"gno.land/r/moul/aff/v1\"\ngno = \"0.9\"\n",
+		"r/moul/aff/gen1/a.gno":                    "package aff\n\nimport (\n\t\"chain\"\n\t\"gno.land/p/moul/lineage/v0\"\n\t\"gno.land/p/nt/avl/v0\"\n)\n",
 		"r/moul/aff/gen1/filetests/z_filetest.gno": "package main\n",
 		"r/moul/aff/gen2/gnomod.toml":              "module = \"gno.land/r/moul/aff/v2\"\ngno = \"0.9\"\nprivate = true\n",
 		"r/moul/aff/gen2/b.gno":                    "package aff\n\nimport v1 \"gno.land/r/moul/aff/v1\"\n\nconst self = \"gno.land/r/moul/aff/v2\"\n",
@@ -82,10 +82,10 @@ func TestRun(t *testing.T) {
 			want: []string{
 				"set -eu",
 				"CHAIN=onyx-1",
-				"-pkgpath gno.land/p/" + testNS + "/lineage/v0 ",
-				"-pkgpath gno.land/r/" + testNS + "/aff/v1 ",
-				"-pkgpath gno.land/r/" + testNS + "/aff/v2 ",
-				"maketx call -pkgpath gno.land/r/" + testNS + "/aff/v1 -func AllowExtension -args 'gno.land/r/" + testNS + "/aff/v2' -gas-wanted 30000000 -gas-fee 90000ugnot",
+				"-pkgpath 'gno.land/p/" + testNS + "/lineage/v0' ",
+				"-pkgpath 'gno.land/r/" + testNS + "/aff/v1' ",
+				"-pkgpath 'gno.land/r/" + testNS + "/aff/v2' ",
+				"maketx call -pkgpath 'gno.land/r/" + testNS + "/aff/v1' -func 'AllowExtension' -args 'gno.land/r/" + testNS + "/aff/v2' -gas-wanted 30000000 -gas-fee 90000ugnot",
 			},
 			files: map[string][]string{
 				"00/lineage.gno": {`"gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/cow/v0"`},
@@ -107,6 +107,16 @@ func TestRun(t *testing.T) {
 			wantErr: "not in the bundle",
 		},
 		{
+			name:    "refuses a function name that is not one",
+			args:    append([]string{"-call", "r/moul/aff/gen1:Allow$(id)"}, chain...),
+			wantErr: "is not an exported function name",
+		},
+		{
+			name:    "refuses an unexported function",
+			args:    append([]string{"-call", "r/moul/aff/gen1:allow"}, chain...),
+			wantErr: "is not an exported function name",
+		},
+		{
 			name: "a call argument is never expanded by the shell",
 			args: append([]string{"-call", "r/moul/aff/gen1:Note:$HOME`id`'x"}, chain...),
 			want: []string{`-args '$HOME` + "`id`" + `'\''x'`},
@@ -114,7 +124,7 @@ func TestRun(t *testing.T) {
 		{
 			name: "a new major for a path already taken",
 			args: append([]string{"-version", "p/moul/lineage=v1"}, chain...),
-			want: []string{"-pkgpath gno.land/p/" + testNS + "/lineage/v1 "},
+			want: []string{"-pkgpath 'gno.land/p/" + testNS + "/lineage/v1' "},
 			files: map[string][]string{
 				"01/a.gno": {`"gno.land/p/` + testNS + `/lineage/v1"`},
 			},
@@ -189,6 +199,29 @@ func TestOutIsNeverAStrangersDirectory(t *testing.T) {
 	for i := 0; i < 2; i++ { // the second run replaces the first bundle
 		if err := run([]string{"-root", root, "-ns", testNS, "-out", out, "p/moul/lineage"}); err != nil {
 			t.Fatalf("run %d: %s", i, err)
+		}
+	}
+	// A deploy.sh alone is no proof of a bundle (round-3 review): a directory
+	// with its own deploy.sh and no marker this tool wrote is left alone, and
+	// so is one whose marker says something else.
+	for _, m := range []string{"", "x"} {
+		repo := t.TempDir()
+		for name, body := range map[string]string{"deploy.sh": "#!/bin/sh\n", "main.go": "package main\n"} {
+			if err := os.WriteFile(filepath.Join(repo, name), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if m != "" {
+			if err := os.WriteFile(filepath.Join(repo, marker), []byte(m), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		err := run([]string{"-root", root, "-ns", testNS, "-out", repo, "p/moul/lineage"})
+		if err == nil || !strings.Contains(err.Error(), "refusing to replace it") {
+			t.Fatalf("marker %q: err = %v", m, err)
+		}
+		if _, err := os.Stat(filepath.Join(repo, "main.go")); err != nil {
+			t.Fatalf("marker %q: a refused run must leave the directory alone", m)
 		}
 	}
 }

@@ -138,6 +138,12 @@ func parseCall(s string) (callSpec, error) {
 	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
 		return callSpec{}, fmt.Errorf("-call %q: want dir:Func[:arg,arg]", s)
 	}
+	// A realm function MsgCall can reach is an exported Go identifier. Checking
+	// it here means deploy.sh never carries a name the chain would refuse, or
+	// one that is not a name at all.
+	if !token.IsIdentifier(parts[1]) || !token.IsExported(parts[1]) {
+		return callSpec{}, fmt.Errorf("-call %q: %q is not an exported function name", s, parts[1])
+	}
 	c := callSpec{dir: filepath.Clean(parts[0]), fn: parts[1]}
 	if len(parts) == 3 && parts[2] != "" {
 		c.args = strings.Split(parts[2], ",")
@@ -466,8 +472,17 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// clearOut empties out only when it is missing, empty, or a previous bundle
-// (it holds a deploy.sh): -out . must never wipe a repository.
+// marker is the file every bundle directory holds, written by this tool and
+// by nothing else: clearOut replaces only a directory that carries it, with
+// exactly this content, so a directory that merely holds some deploy.sh (a
+// repository with its own) is never wiped.
+const (
+	marker        = ".onyxbundle"
+	markerContent = "written by tools/onyxbundle; this directory is replaced on every run\n"
+)
+
+// clearOut empties out only when it is missing, empty, or a bundle this tool
+// wrote (it holds the marker): -out . must never wipe a repository.
 func clearOut(out string) error {
 	entries, err := os.ReadDir(out)
 	if errors.Is(err, os.ErrNotExist) {
@@ -479,8 +494,9 @@ func clearOut(out string) error {
 	if len(entries) == 0 {
 		return nil
 	}
-	if _, err := os.Stat(filepath.Join(out, "deploy.sh")); err != nil {
-		return fmt.Errorf("-out %s is not empty and holds no deploy.sh: refusing to replace it", out)
+	raw, err := os.ReadFile(filepath.Join(out, marker))
+	if err != nil || string(raw) != markerContent {
+		return fmt.Errorf("-out %s is not empty and holds no %s written by this tool: refusing to replace it", out, marker)
 	}
 	return os.RemoveAll(out)
 }
@@ -500,14 +516,14 @@ func (b *bundle) write(out string) (string, error) {
 		gas := addpkgGas(size)
 		fmt.Fprintf(&sb, "\n# %s -> %s (%d source bytes)\n", p.dir, p.path, size)
 		fmt.Fprintf(&sb, "gnokey maketx addpkg -pkgdir %s -pkgpath %s -gas-wanted %d -gas-fee %dugnot -max-deposit %dugnot -broadcast -chainid \"$CHAIN\" -remote \"$REMOTE\" \"$KEY\"\n",
-			sub, p.path, gas, fee(gas), deposit(size))
+			sub, shellQuote(p.path), gas, fee(gas), deposit(size))
 	}
 	for _, c := range b.calls {
 		p := b.byDir[c.dir]
 		if p == nil {
 			return "", fmt.Errorf("-call %s: that package is not in the bundle", c.dir)
 		}
-		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", p.dir, c.fn, p.path, c.fn)
+		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", p.dir, c.fn, shellQuote(p.path), shellQuote(c.fn))
 		for _, a := range c.args {
 			if strings.HasPrefix(a, "@") {
 				ref := b.byDir[filepath.Clean(a[1:])]
@@ -537,6 +553,9 @@ func (b *bundle) write(out string) (string, error) {
 		}
 	}
 	if err := os.WriteFile(filepath.Join(out, "deploy.sh"), []byte(script), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(out, marker), []byte(markerContent), 0o644); err != nil {
 		return "", err
 	}
 	return script, nil
