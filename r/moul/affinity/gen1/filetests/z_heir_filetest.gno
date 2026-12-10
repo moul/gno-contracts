@@ -58,8 +58,8 @@ func main(cur realm) {
 }
 
 // Output:
-// before: v1 rows 9 | heir mutual 70
+// before: v1 rows 11 | heir mutual 70
 // v1: paused heir gno.land/r/moul/main
-// migrated in 3 batches: v1 rows 0 | heir rows 9
+// migrated in 3 batches: v1 rows 0 | heir rows 11
 // after: heir mutual 70 | v1 mutual 0
 // carol's edge and its index arrived together: 1 2

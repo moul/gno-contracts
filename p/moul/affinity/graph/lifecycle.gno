@@ -85,7 +85,7 @@ func (g *Graph) SnapshotView(id int) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return View{kv: r, pinned: true, prefix: g.prefix}, nil
+	return View{kv: r, pinned: true, prefix: g.prefix, hl: g.hl}, nil
 }
 
 // Pin is a caller-held snapshot, as a graph. Needs Options.Snapshots.
@@ -94,5 +94,5 @@ func (g *Graph) Pin() (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	return View{kv: r, pinned: true, prefix: g.prefix}, nil
+	return View{kv: r, pinned: true, prefix: g.prefix, hl: g.hl}, nil
 }

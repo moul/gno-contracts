@@ -115,11 +115,11 @@ dissolved on that write; a changed score is updated at both ends.
   expanding the `HopFanout = 16` strongest ties at each hop, minus everyone a declared
   anything about and anyone keeping a away. At most 256 candidates scored, whatever
   the graph's size. One-sided crushes surface nobody: reciprocity is the anti-spam.
-- **Clusters**: weighted label propagation recomputed on touch. Each of the
-  `HopFanout = 16` strongest mutual ties votes for its label with the tie's weight, the current label gets +1 so ties do not
-  flip, the strongest label wins, ties go to the smallest address. A newcomer is their
-  own label. Eventually consistent and approximate: a label moves only when its owner
-  writes, is written about, or calls `Refresh`.
+- **Clusters**: a local modularity move recomputed on touch (loop 2; rounds 1-4 used
+  weighted label propagation, which floods, measured below). A newcomer is their own
+  label. Eventually consistent and approximate: a label moves only when its owner
+  writes, is written about, or calls `Refresh`. Suggestions and clusters decay with
+  edge age (`HalfLife`).
 
 ### Storage layout and bounds
 
@@ -127,9 +127,11 @@ One lineage map of strings on a B+ tree, every key `table/scope/...`:
 
 | row | value | bound |
 |---|---|---|
-| `o/<scope>/<from>/<to>` | `w:h[:rw]`, rw = to's weight for from | `MaxOut = 64` per person per scope |
+| `o/<scope>/<from>/<to>` | `w:h[:rw:rh]`, rw/rh = to's weight for from and its height | `MaxOut = 64` per person per scope |
 | `i/<scope>/<to>/<from>` | `w:h` | anyone can add one; `In` pages in address order |
-| `u/<scope>/<a>` | `deg\|label\|bumps@window\|addr:score,...` | one per person with an edge; k = 8 matches |
+| `u/<scope>/<a>` | `deg\|label\|bumps@window\|addr:score,...[\|strength]` | one per person with an edge; k = 8 matches |
+| `l/<scope>/<label>` | total strength of a cluster (loop 2) | one per cluster |
+| `m/<scope>/m` | twice the scope's total mutual weight (loop 2) | one per scope |
 | `c/<scope>/<from>/<tag>` | `h` (loop 1, private affinity) | `MaxCommits = 16` per person per scope |
 | `k//<addr>` | 64 hex, X25519 public key (loop 1) | one per person, global |
 
@@ -173,6 +175,103 @@ two person rows), reads two edges and two person rows, and per relabel scans one
 person's edges (at most `MaxOut`) and reads `HopFanout = 16` labels. A `Propose`
 touches at most four person rows. Every read walk is capped (`MaxOut`, `MaxList = 64`,
 `HopFanout`, `MaxSuggest = 20`).
+
+## Measured: suggestions and clusters (exploration loop 2, 2026-12-10)
+
+**Time decay, at read time.** An edge counts `2^(-age/HalfLife)` in suggestions and
+clusters, `HalfLife = 2,592,000` blocks (90 days at 3 s), exact at whole half-lives and
+linear between, in integers on a x100 scale. No write per tick: the `o/` row now carries
+the other side's height too (`w:h:rw:rh`, ~8 B), so a decayed mutual is still one read;
+a row without it reads its own height for both. Rewriting an edge at the same weight
+refreshes it. `Options.HalfLife` sets it per graph (0 the default, negative off): an
+event scope wants days, not months. `Mutual`, `Mutuals`, `Out` and `Matches` report the
+weights as declared, so the ABI means what it meant; `Suggest` decays to
+`ChainHeight()`, `SuggestAt` to a given height, and `Refresh(scope, a, height)` takes
+the height its relabel decays to.
+
+**Clustering: label propagation replaced by a local modularity move.** Per touch, a
+takes, among its current label and the `ModCandidates = 4` labels its 16 strongest ties
+pull toward most, the label with the largest gain `k(a,L) - k(a)·tot(L)/2m`. It needs
+each person's strength (a fifth field of `u/`), one `l/<scope>/<label>` row per cluster
+and one `m/<scope>/m` row per scope, kept current on every relabel.
+
+**The harness** (`graph/quality_test.gno`, seeds 1-3, `gno test -v -run TestQuality`): 4
+planted communities of 10, each member tying 4 others in its community (weights 40-100,
+written in the last quarter half-life), 6 bridges, a sybil ring of 10 (each tied at 100
+to its 4 next) with 3 attack ties to honest people; "drift" moves 40% of members, who keep
+3 strong ties (70-100) in a former community written four half-lives ago. Truth is the
+current community. A simulator replays the same writes and touches in memory;
+`TestQualitySimulatorIsTheChain` checks it lands on the chain's labels and strengths
+exactly (it held for label propagation before the switch, and holds for modularity now),
+so the algorithm not on chain compares on equal terms.
+
+| graph | clustering | NMI | purity | clusters | honest in a sybil cluster | P@5 | sybils in honest top 5 | honest people the ring is shown |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| static, no decay | label propagation | 100 | 100% | 4 | 0% | 69% | 5% | 23% |
+| static, no decay | modularity | 98 | 100% | 4 | 0% | 69% | 5% | 23% |
+| static, decay | label propagation | 100 | 100% | 4 | 0% | 69% | 6% | 23% |
+| static, decay | modularity | 100 | 100% | 4 | 0% | 69% | 6% | 23% |
+| drift, no decay | label propagation | **0** | 25% | 1 | 0% | 38% | 0% | 22% |
+| drift, no decay | modularity | 62 | 81% | 5 | 0% | 38% | 0% | 22% |
+| drift, decay | label propagation | 48 | 50% | 2 | 0% | 69% | 7% | 21% |
+| drift, decay | **modularity (kept)** | **94** | **98%** | 4 | 0% | **69%** | 7% | 21% |
+
+Suggestions read no label, so their columns depend on decay only. Read it as:
+
+- **Decay is what fixes suggestions under drift**: precision at 5 goes from 38% to 69%,
+  back to the static level, because the former community's strong old ties stop
+  outranking the current ones.
+- **Label propagation floods.** Under drift, without decay, one label takes the whole
+  graph (NMI 0); with decay it still merges communities pairwise (two clusters). The
+  modularity move refuses a label whose size predicts the ties into it, which is
+  exactly what stops a flood through a few bridges: NMI 94 with decay, 62 without.
+  Weighing every label instead of the 4 strongest changed nothing on any seed.
+- **Sybil containment is reciprocity's, not the clustering's**: no honest person ever
+  shares a label with the ring under either algorithm. The ring's 3 accepted ties show
+  sybils in 5-8% of honest top-5 lists and show the ring 21-23% of honest people; both
+  scale with how many honest people reciprocate a sybil, which nothing on chain can
+  judge.
+- **Ranking**: dividing each middle person's contribution by their tie count (resource
+  allocation) moved P@5 by +1/+2 points static and -1 drift, sybil leak by ±1-2: no
+  consistent gain, so `Suggest` keeps the plain sum. The harness still compares both.
+
+**Cost** (gen1 storage filetests, master `4c8ca19`, marginal = 40 vs 20 pairs):
+
+| | 4 edges | 20 pairs | 40 pairs | marginal per edge |
+|---|--:|--:|--:|--:|
+| round 4 (label propagation) | 15.57M, 9,922 B | 263.4M | 530.7M | 6.68M, 1,977 B |
+| loop 2 (decay + modularity) | 19.04M, 10,815 B | 309.8M | 624.2M | **7.86M (+18%), 1,728 B** |
+
+Priced from a scratch filetest (one lineage row read ~103k gas, one row write ~131k
+in the VM), the move adds per `Set` at most ~10 reads (up to 5 cluster totals and the
+scope total, per relabel) and ~5 writes (the second person row, 2-3 totals, the scope
+total): ≤1.7M, against the 1.18M measured. Storage per edge fell 13%: fewer people carry a
+40-byte label of someone else's (a ring now splits into several clusters, whose founders
+store none), which outweighs the extra height per edge and one row per cluster.
+
+**Limits of the move.** A cluster's total is the sum of its members' strengths **as of
+their last touch**, so it lags their decay until they act (only the relabelled person's
+own strength is refreshed: refreshing its neighbours' would rewrite up to 16 more rows).
+One `l/` row per cluster includes every person alone with ties. The harness is 50
+people: it measures the mechanism, not a million users, and it measures a converged
+state (everybody refreshed three times at the end), which is kinder than a real chain.
+Rows written before loop 2 decode (an `o/` row without `rh` reads its own height for
+both sides, a `u/` row without a strength reads 0, missing totals read 0), so totals
+stay consistent with what is stored but undercount until people are touched: on an heir
+of a pre-loop-2 parent, the first relabels keep the old labels.
+
+**Review of loop 2** (fresh reviewer, code only; no High), fixed:
+- `Suggest` divided each path's product before summing, so four half-lives on every
+  term rounded to 0 and candidates ranked by address alone. It now ranks by the
+  unrounded sum and divides once for the `Score` shown (`TestAgedSuggestionsStillRank`).
+- The simulator test compared labels and strengths, not the `l/` and `m/` rows: it now
+  compares them too, and `TestTotalsStayTheSumOfTheirMembers` pins the invariant
+  through a veto, Remove, Propose and Unmatch, a Reveal, decay, and an heir halfway
+  through and after a migration.
+- A child used the package default half-life, not its parent's: it inherits now, and an
+  heir must keep its parent's (the totals it inherits were computed with it).
+- Overflow: `Options.HalfLife` is capped at `MaxHalfLife = 2^40` blocks, and the gain's
+  `k(a)·tot/2m` scales tot and 2m down together past 2^40 (`share`).
 
 ## Private affinity: a commitment the other side answers (exploration loop 1, 2026-12-10)
 
@@ -491,8 +590,9 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 
 ## Limits, said plainly
 
-- Clusters are approximate and lag until touched. There is no member list per
-  cluster (it would be an unbounded index); `Cluster(a)` is a label.
+- Clusters are approximate and lag until touched, and a cluster's total lags its
+  members' decay until they act. There is no member list per cluster (it would be an
+  unbounded index); `Cluster(a)` is a label.
 - `In` is unranked: anybody can add an in-edge to anybody, so it pages in address
   order (`after`) instead.
 - A child graph needs a `graph.View` parent; a foreign `affinity.Reader` can be read

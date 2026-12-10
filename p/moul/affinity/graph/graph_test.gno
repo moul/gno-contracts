@@ -261,7 +261,7 @@ func TestClusters(t *testing.T) {
 	both(t, g, "", erin, frank, 90, 90)
 	both(t, g, "", frank, dave, 90, 90)
 	for _, a := range []address{alice, bob, carol, dave, erin, frank} {
-		_, err := g.Refresh("", a)
+		_, err := g.Refresh("", a, 1)
 		must(t, err)
 	}
 	l1, l2 := g.Cluster("", alice), g.Cluster("", dave)

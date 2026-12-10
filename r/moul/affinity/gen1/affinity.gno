@@ -4,9 +4,11 @@
 //
 // People declare how they feel about each other (-100..100, per scope), and
 // only what is mutual counts: discovery walks mutual ties two hops out,
-// clusters form by label propagation over them, and a match list of
-// MatchSlots fills by incremental deferred acceptance. Everything is in the
-// graph package; this realm wires it to the chain and decides who may do what.
+// clusters form by local modularity moves over them, both weighing a tie less
+// as it ages, and a match list of MatchSlots fills by incremental deferred
+// acceptance. A declaration can also stay private until the person it is for
+// answers it (private.gno). Everything is in the graph package; this realm
+// wires it to the chain and decides who may do what.
 //
 // # Reading it, from another realm
 //
@@ -27,7 +29,8 @@
 // No snapshots: the graph sits on a B+ tree, about 4.4x cheaper per row
 // than the copy-on-write tree a snapshot needs. A realm that wants the graph
 // as it was copies the rows it needs (examples/snapshot runs its own
-// snapshotting graph), or reads a frozen generation, which never changes.
+// snapshotting graph), or reads a frozen generation, whose rows never change
+// (its suggestions still age: decay is computed when read).
 //
 // And the owner's two exits: Pause(heir), after which the heir may only
 // migrate rows and register its own Reader for everyone who follows this
@@ -193,7 +196,7 @@ func unmatch(scope string, a, b address, via string) {
 // Refresh recomputes the caller's cluster label from their ties' current
 // labels, without writing an edge.
 func Refresh(cur realm, scope string) {
-	ch, err := g.Refresh(scope, caller(cur).Address())
+	ch, err := g.Refresh(scope, caller(cur).Address(), runtime.ChainHeight())
 	must(err)
 	emitLabels(scope, ch.Relabeled)
 }

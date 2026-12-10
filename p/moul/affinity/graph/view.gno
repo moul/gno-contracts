@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"chain/runtime"
 	"sort"
 
 	"gno.land/p/moul/affinity/v0"
@@ -19,6 +20,7 @@ type View struct {
 	pinned bool           // read off a snapshot: a child attaches as Pinned
 	prefix string         // the scopes the graph behind it writes, which an heir may take over
 	over   lineage.Reader // for an heir's View, the parent it was built over
+	hl     int64          // half-life of suggestions and clusters; 0 means none
 }
 
 // HeirOf reports whether v is the live View of a graph built with
@@ -140,7 +142,31 @@ func (v View) mutuals(scope string, a address) []affinity.Match {
 	return out
 }
 
-// Suggest ranks people two mutual hops from a.
+// mutualsAt is mutuals with every tie decayed to block now, scores scaled by
+// 100 (0..10000), strongest first; a tie decayed to nothing is left out.
+func (v View) mutualsAt(scope string, a address, now int64) []affinity.Match {
+	var out []affinity.Match
+	start, end := prefixRange(outPrefix(scope, a))
+	n := 0
+	v.kv.Iterate(start, end, func(k, raw string) bool {
+		n++
+		if mu := decodeEdge(raw).mutualAt(now, v.hl); mu > 0 {
+			out = append(out, affinity.Match{Addr: lastSegment(k), Score: mu})
+		}
+		return n >= MaxOut
+	})
+	sort.Sort(byScore(out))
+	return out
+}
+
+// Suggest ranks people two mutual hops from a, at the current block height
+// (SuggestAt).
+func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
+	return v.SuggestAt(scope, a, n, runtime.ChainHeight())
+}
+
+// SuggestAt ranks people two mutual hops from a, with every tie decayed to
+// block now.
 //
 // score(c) = sum over shared b of Mutual(a,b) * Mutual(b,c) / 100, expanding
 // only a's HopFanout strongest ties and, from each, that person's HopFanout
@@ -152,7 +178,17 @@ func (v View) mutuals(scope string, a address) []affinity.Match {
 // reading at most 1+HopFanout edge ranges of MaxOut rows each, whatever the
 // graph's size, so the answer costs the same for the first user and the
 // millionth.
-func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
+func (v View) SuggestAt(scope string, a address, n int, now int64) []affinity.Suggestion {
+	return v.suggest(scope, a, n, now, rankPlain)
+}
+
+// The ranking modes the quality harness compares (quality_test.gno).
+const (
+	rankPlain = iota // sum of products of the two ties
+	rankShare        // each middle person's ties share one unit: divided by their tie count
+)
+
+func (v View) suggest(scope string, a address, n int, now int64, mode int) []affinity.Suggestion {
 	if n <= 0 || n > MaxSuggest {
 		n = MaxSuggest
 	}
@@ -164,7 +200,7 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 		rows++
 		b := lastSegment(k)
 		known[b] = true
-		if mu := decodeEdge(raw).mutual(); mu > 0 {
+		if mu := decodeEdge(raw).mutualAt(now, v.hl); mu > 0 {
 			hop1 = append(hop1, affinity.Match{Addr: b, Score: mu})
 		}
 		return rows >= MaxOut
@@ -174,11 +210,16 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 		hop1 = hop1[:HopFanout]
 	}
 
-	score := map[address]int{}
+	// Ties are on the x100 scale of mutualAt, so a product is x10^4: the
+	// products are summed and ranked whole, and divided by 10^6 only for the
+	// Score shown, which is Mutual*Mutual/100 summed when nothing decayed.
+	// Dividing each term first rounded every aged tie to 0 (loop-2 review).
+	score := map[address]int64{}
 	via := map[address]int{}
 	var order []address // first-seen order, sorted below: maps are never a sort
 	for _, b := range hop1 {
-		hop2 := v.mutuals(scope, b.Addr)
+		hop2 := v.mutualsAt(scope, b.Addr, now)
+		deg := int64(len(hop2))
 		if len(hop2) > HopFanout {
 			hop2 = hop2[:HopFanout]
 		}
@@ -189,15 +230,19 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 			if _, seen := via[c.Addr]; !seen {
 				order = append(order, c.Addr)
 			}
-			score[c.Addr] += b.Score * c.Score / 100
+			term := int64(b.Score) * int64(c.Score)
+			if mode == rankShare {
+				term = term * HopFanout / deg
+			}
+			score[c.Addr] += term
 			via[c.Addr]++
 		}
 	}
-	out := make([]affinity.Suggestion, 0, len(order))
+	out := make([]ranked, 0, len(order))
 	for _, c := range order {
-		out = append(out, affinity.Suggestion{Addr: c, Score: score[c], Via: via[c]})
+		out = append(out, ranked{affinity.Suggestion{Addr: c, Score: int(score[c] / 1000000), Via: via[c]}, score[c]})
 	}
-	sort.Sort(bySuggestion(out))
+	sort.Sort(byRaw(out))
 	res := make([]affinity.Suggestion, 0, n)
 	for _, s := range out {
 		if len(res) >= n {
@@ -206,12 +251,32 @@ func (v View) Suggest(scope string, a address, n int) []affinity.Suggestion {
 		if v.weight(scope, s.Addr, a) < 0 {
 			continue // they keep a away
 		}
-		res = append(res, s)
+		res = append(res, s.Suggestion)
 	}
 	return res
 }
 
-// Cluster is a's community label, a's own address until label propagation
+// ranked is a suggestion with the unrounded score it is ranked by.
+type ranked struct {
+	affinity.Suggestion
+	raw int64
+}
+
+type byRaw []ranked
+
+func (s byRaw) Len() int      { return len(s) }
+func (s byRaw) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
+func (s byRaw) Less(i, j int) bool {
+	if s[i].raw != s[j].raw {
+		return s[i].raw > s[j].raw
+	}
+	if s[i].Via != s[j].Via {
+		return s[i].Via > s[j].Via
+	}
+	return s[i].Addr < s[j].Addr
+}
+
+// Cluster is a's community label, a's own address until a modularity move
 // has given it another.
 func (v View) Cluster(scope string, a address) address {
 	if raw, ok := v.kv.Get(personKey(scope, a)); ok {
@@ -260,20 +325,6 @@ func (s byScore) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
 func (s byScore) Less(i, j int) bool {
 	if s[i].Score != s[j].Score {
 		return s[i].Score > s[j].Score
-	}
-	return s[i].Addr < s[j].Addr
-}
-
-type bySuggestion []affinity.Suggestion
-
-func (s bySuggestion) Len() int      { return len(s) }
-func (s bySuggestion) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s bySuggestion) Less(i, j int) bool {
-	if s[i].Score != s[j].Score {
-		return s[i].Score > s[j].Score
-	}
-	if s[i].Via != s[j].Via {
-		return s[i].Via > s[j].Via
 	}
 	return s[i].Addr < s[j].Addr
 }

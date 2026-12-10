@@ -1,8 +1,9 @@
 # affinity/graph
 
 The affinity graph, implementing `p/moul/affinity`'s `Reader` on a `p/moul/lineage`
-map: progressive discovery (two mutual hops), clusters (label propagation on touch)
-and an incremental matching that improves on Gale-Shapley for a one-sided,
+map: progressive discovery (two mutual hops), clusters (a local modularity move on
+touch), both decaying with edge age (`HalfLife`, 90 days, computed when read, per graph
+with `Options.HalfLife`), and an incremental matching that improves on Gale-Shapley for a one-sided,
 many-to-many, moving market.
 
 ```go
@@ -24,7 +25,10 @@ onto its paused parent's heir with `Reparent`, which accepts only a View for whi
 map (tags per edge, a profile per person): a `rich.Reader`.
 
 Three row kinds: `o/` (edge, carrying the other side's weight), `i/` (the same edge by
-target), `u/` (one per person: out-degree, cluster label, matches, bump counter). Private
+target), `u/` (one per person: out-degree, cluster label, matches, bump counter,
+strength), plus the modularity totals `l/` (one per cluster) and `m/` (one per scope),
+measured against label propagation in `quality_test.gno` (DESIGN.md, "Measured:
+suggestions and clusters"). Private
 affinity adds two: `c/` (a commitment, `Commit`/`Reveal`/`Withdraw`/`Sweep`, hashes from
 `DirKey` and `CommitTag`) and `k/` (a published X25519 key, `SetPublicKey`).
 
