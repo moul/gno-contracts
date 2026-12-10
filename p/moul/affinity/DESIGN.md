@@ -25,7 +25,38 @@ r/moul/affinity/examples/reader    imports v1 only, zero state
 r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope, Reparent
 r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
 r/moul/affinity/examples/iface     imports the ABI only, takes any Reader
+r/moul/affinity/examples/teams     own "hackathon:" graph over v1: teams of 4 from matches, clusters, ties (loop 3)
+r/moul/affinity/examples/events    own "event:" graph over v1: intros among attendees, ratings in event:<id>: (loop 3)
 ```
+
+The walkthrough for a realm that wants to build on it, with copy-paste snippets, is
+`r/moul/affinity/README.md`.
+
+### The ecosystem demo (exploration loop 3, 2026-12-10)
+
+Two realms that import v1 and use it in their own scope, the pattern @moul asked for
+from the start:
+
+- **teams** runs `graph.NewChild("hackathon:", gen1.Reader(), {HalfLife: a week})`.
+  `Build(reader, scope, people, k)` takes any `affinity.Reader`: matched pairs join
+  first (strongest first, as far as k allows), each group takes its members' most
+  common cluster, groups are seated largest first into the team sharing their label,
+  else the one they have the most mutual affinity with; a veto, in the scope or in the
+  global graph it reads through, rules a team out. It reads each participant once (two
+  `Out` scans, one `Mutuals` scan, cluster, matches), then works in memory.
+- **events** runs one child over the `event:` prefix, so every `event:<id>:` scope is
+  its own. An intro is an attendee two global mutual hops away (a's 16 strongest ties,
+  each scanned once), restricted to the attendee list, minus whoever a rated at the
+  event and whoever keeps a away.
+
+Decided: both are **private** (nothing imports them, so a fix redeploys in place;
+redeploying wipes their rosters, which a demo can afford). Both have the permissionless
+`Reparent` of examples/scoped, so a paused v1's migration does not silently drop the
+global vetoes they honour. The loop-3 review found a griefing path: one account could
+create all 32 events forever; now an organizer holds one live event, may remove an
+attendee and closes it to free the slot, and teams' organizer (its deployer, read in
+`init` like v1's owner) may kick and start a new round. Intros and team sums read
+weights as declared; only the scopes' clusters and suggestions decay.
 
 ## Gale-Shapley, and why it is the wrong tool here
 

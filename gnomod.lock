@@ -668,6 +668,10 @@ module = "gno.land/r/moul/advent/v3"
 source = { dir = "r/moul/advent" }
 
 [[module]]
+module = "gno.land/r/moul/affinity/examples/events/v0"
+source = { dir = "r/moul/affinity/examples/events" }
+
+[[module]]
 module = "gno.land/r/moul/affinity/examples/iface/v0"
 source = { dir = "r/moul/affinity/examples/iface" }
 
@@ -682,6 +686,10 @@ source = { dir = "r/moul/affinity/examples/scoped" }
 [[module]]
 module = "gno.land/r/moul/affinity/examples/snapshot/v0"
 source = { dir = "r/moul/affinity/examples/snapshot" }
+
+[[module]]
+module = "gno.land/r/moul/affinity/examples/teams/v0"
+source = { dir = "r/moul/affinity/examples/teams" }
 
 [[module]]
 module = "gno.land/r/moul/affinity/gen1/v0"
