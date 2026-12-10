@@ -236,15 +236,19 @@ func TestCommentNeverBreaksTheLine(t *testing.T) {
 
 func TestDeposit(t *testing.T) {
 	tests := []struct {
+		path       string
 		size, want int
 	}{
-		{0, 1_000_000},
-		{38279, 4_253_715}, // 0.85 x 100 x 38,279 + 1 GNOT
-		{100_000, 9_500_000},
+		{"gno.land/p/ns/x/v0", 0, 1_000_000},
+		{"gno.land/p/ns/x/v0", 38279, 4_253_715}, // 0.85 x 100 x 38,279 + 1 GNOT
+		{"gno.land/p/ns/x/v0", 100_000, 9_500_000},
+		// The round-4 refusal: gen1/v0 needed 4,336,100 for 43,361 bytes.
+		{"gno.land/r/ns/affinity/gen1/v0", 43361, 6_203_320}, // 1.2 x 100 x 43,361 + 1 GNOT
+		{"gno.land/r/ns/x/v0", 100_000, 13_000_000},
 	}
 	for _, tt := range tests {
-		if got := deposit(tt.size); got != tt.want {
-			t.Errorf("deposit(%d) = %d, want %d", tt.size, got, tt.want)
+		if got := deposit(tt.path, tt.size); got != tt.want {
+			t.Errorf("deposit(%s, %d) = %d, want %d", tt.path, tt.size, got, tt.want)
 		}
 	}
 }

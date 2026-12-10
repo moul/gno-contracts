@@ -27,12 +27,14 @@
 //
 // # Sizing
 //
-// Measured on onyx-1 on 2026-12-09: a package stores about 0.79 byte per
-// source byte uploaded, and the storage price is 100 ugnot a byte. The
-// max-deposit is 0.85 x 100 ugnot per source byte plus 1 GNOT of headroom
-// (an earlier estimate scaled from cow was 8x short and got a package
-// refused). A -call gets 30,000,000 gas: AllowExtension used 8,569,805 and the
-// 5,000,000 it was first given ran out.
+// Measured on onyx-1 on 2026-12-09: a p/ package stores about 0.79 byte per
+// source byte uploaded, a realm about 1 byte (its package value, its globals'
+// initial state), and the storage price is 100 ugnot a byte. The max-deposit
+// is 0.85 x 100 ugnot per source byte for a p/ package and 1.2 x for a realm,
+// plus 1 GNOT of headroom each: the round-4 publish gave realms 0.85 and the
+// approver refused two of them as deposit-short (gen1/v0 needed 4,336,100
+// ugnot for 43,361 bytes). A -call gets 30,000,000 gas: AllowExtension used
+// 8,569,805 and the 5,000,000 it was first given ran out.
 package main
 
 import (
@@ -52,7 +54,8 @@ import (
 const (
 	onyxChainID   = "onyx-1"
 	onyxRemote    = "https://rpc.onyx.testnets.gno.land:443"
-	depositRatio  = 0.85      // ugnot-bytes stored per source byte, with margin over the measured 0.79
+	depositRatio  = 0.85      // p/: bytes stored per source byte, with margin over the measured 0.79
+	realmRatio    = 1.2       // r/: bytes stored per source byte, with margin over the measured ~1
 	storagePrice  = 100       // ugnot per stored byte
 	depositFloor  = 1_000_000 // 1 GNOT of headroom on every upload
 	callGas       = 30_000_000
@@ -451,9 +454,15 @@ func (p *pkg) size() int {
 	return n
 }
 
-// deposit is the max-deposit for an upload of size source bytes.
-func deposit(size int) int {
-	return int(math.Ceil(depositRatio*storagePrice*float64(size))) + depositFloor
+// deposit is the max-deposit for an upload of size source bytes to path: a
+// realm (a path under gno.land/r/) stores more per source byte than a pure
+// package.
+func deposit(path string, size int) int {
+	ratio := depositRatio
+	if strings.HasPrefix(path, "gno.land/r/") {
+		ratio = realmRatio
+	}
+	return int(math.Ceil(ratio*storagePrice*float64(size))) + depositFloor
 }
 
 func addpkgGas(size int) int {
@@ -527,7 +536,7 @@ func (b *bundle) write(out string) (string, error) {
 		gas := addpkgGas(size)
 		fmt.Fprintf(&sb, "\n# %s -> %s (%d source bytes)\n", comment(p.dir), comment(p.path), size)
 		fmt.Fprintf(&sb, "gnokey maketx addpkg -pkgdir %s -pkgpath %s -gas-wanted %d -gas-fee %dugnot -max-deposit %dugnot -broadcast -chainid \"$CHAIN\" -remote \"$REMOTE\" \"$KEY\"\n",
-			sub, shellQuote(p.path), gas, fee(gas), deposit(size))
+			sub, shellQuote(p.path), gas, fee(gas), deposit(p.path, size))
 	}
 	for _, c := range b.calls {
 		p := b.byDir[c.dir]
