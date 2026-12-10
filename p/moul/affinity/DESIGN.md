@@ -586,7 +586,10 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 7. **Onyx bundles** are written by `tools/onyxbundle` (`make onyx-bundle`): the
    chain's own paths move to the signer's namespace, shared deps resolve from their
    gnomod.toml `[[deployment]]` record, max-deposit is 0.85 x 100 ugnot per source byte
-   plus 1 GNOT, a call gets 30,000,000 gas, and any chain id but onyx-1 is refused.
+   for a `p/` package and 3.0 x for a realm (loop 3: the round-4 refusals show realms
+   storing 2.33-2.75 bytes per bundled source byte, not the ~1 the brief assumed, so 1.2
+   would have refused gen1/v1 again), plus 1 GNOT, a call gets 30,000,000 gas, and any
+   chain id but onyx-1 is refused.
    Round 4: every path and function name in deploy.sh is single-quoted, a `-call`
    function must be an exported identifier, and `-out` is replaced only when it holds
    the `.onyxbundle` marker this tool wrote (a deploy.sh alone is not proof).

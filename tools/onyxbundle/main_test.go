@@ -242,9 +242,11 @@ func TestDeposit(t *testing.T) {
 		{"gno.land/p/ns/x/v0", 0, 1_000_000},
 		{"gno.land/p/ns/x/v0", 38279, 4_253_715}, // 0.85 x 100 x 38,279 + 1 GNOT
 		{"gno.land/p/ns/x/v0", 100_000, 9_500_000},
-		// The round-4 refusal: gen1/v0 needed 4,336,100 for 43,361 bytes.
-		{"gno.land/r/ns/affinity/gen1/v0", 43361, 6_203_320}, // 1.2 x 100 x 43,361 + 1 GNOT
-		{"gno.land/r/ns/x/v0", 100_000, 13_000_000},
+		// The round-4 refusals: gen1/v0, 18,599 source bytes, needed
+		// 4,336,100; scoped/v1, 5,982, needed 1,644,500. Both fit now.
+		{"gno.land/r/ns/affinity/gen1/v0", 18599, 6_579_700}, // 3.0 x 100 x 18,599 + 1 GNOT
+		{"gno.land/r/ns/affinity/examples/scoped/v1", 5982, 2_794_600},
+		{"gno.land/r/ns/x/v0", 100_000, 31_000_000},
 	}
 	for _, tt := range tests {
 		if got := deposit(tt.path, tt.size); got != tt.want {

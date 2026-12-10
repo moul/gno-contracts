@@ -20,7 +20,8 @@ when it is missing, empty or a previous bundle, and call arguments are single-qu
   imported from where its gnomod.toml `[[deployment]]` record says it lives on onyx-1.
   No record is an error.
 - Anything else (`p/nt/...`, stdlibs) is onyx's genesis and is left as is.
-- Max-deposit is `0.85 x 100 ugnot` per source byte for a `p/` package and `1.2 x` for a
+- Max-deposit is `0.85 x 100 ugnot` per source byte for a `p/` package and `3.0 x` for a
   realm, plus 1 GNOT (measured on onyx: a package stores about 0.79 byte per source byte,
-  a realm about 1). A `-call` gets 30,000,000 gas.
+  a realm 2.33 to 2.75, from the two round-4 refusals). It is a cap, so headroom costs
+  nothing. A `-call` gets 30,000,000 gas.
 - Any chain id but `onyx-1` is refused.

@@ -28,13 +28,15 @@
 // # Sizing
 //
 // Measured on onyx-1 on 2026-12-09: a p/ package stores about 0.79 byte per
-// source byte uploaded, a realm about 1 byte (its package value, its globals'
-// initial state), and the storage price is 100 ugnot a byte. The max-deposit
-// is 0.85 x 100 ugnot per source byte for a p/ package and 1.2 x for a realm,
-// plus 1 GNOT of headroom each: the round-4 publish gave realms 0.85 and the
-// approver refused two of them as deposit-short (gen1/v0 needed 4,336,100
-// ugnot for 43,361 bytes). A -call gets 30,000,000 gas: AllowExtension used
-// 8,569,805 and the 5,000,000 it was first given ran out.
+// source byte uploaded, and the storage price is 100 ugnot a byte. A realm
+// stores far more (its package value, its globals' initial state): the
+// round-4 publish gave realms 0.85 and the approver refused two, gen1/v0
+// with 18,599 source bytes needing 43,361 stored (2.33 per source byte) and
+// scoped/v1 with 5,982 needing 16,445 (2.75). So the max-deposit is 0.85 x
+// 100 ugnot per source byte for a p/ package and 3.0 x for a realm, plus 1
+// GNOT of headroom each; a max-deposit is a cap, so headroom costs nothing.
+// A -call gets 30,000,000 gas: AllowExtension used 8,569,805 and the
+// 5,000,000 it was first given ran out.
 package main
 
 import (
@@ -55,7 +57,7 @@ const (
 	onyxChainID   = "onyx-1"
 	onyxRemote    = "https://rpc.onyx.testnets.gno.land:443"
 	depositRatio  = 0.85      // p/: bytes stored per source byte, with margin over the measured 0.79
-	realmRatio    = 1.2       // r/: bytes stored per source byte, with margin over the measured ~1
+	realmRatio    = 3.0       // r/: bytes stored per source byte, with margin over the measured 2.33-2.75
 	storagePrice  = 100       // ugnot per stored byte
 	depositFloor  = 1_000_000 // 1 GNOT of headroom on every upload
 	callGas       = 30_000_000
