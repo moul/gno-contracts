@@ -130,6 +130,8 @@ One lineage map of strings on a B+ tree, every key `table/scope/...`:
 | `o/<scope>/<from>/<to>` | `w:h[:rw]`, rw = to's weight for from | `MaxOut = 64` per person per scope |
 | `i/<scope>/<to>/<from>` | `w:h` | anyone can add one; `In` pages in address order |
 | `u/<scope>/<a>` | `deg\|label\|bumps@window\|addr:score,...` | one per person with an edge; k = 8 matches |
+| `c/<scope>/<from>/<tag>` | `h` (loop 1, private affinity) | `MaxCommits = 16` per person per scope |
+| `k//<addr>` | 64 hex, X25519 public key (loop 1) | one per person, global |
 
 Three row kinds where there were five. Mutual needs no row: each side's edge carries
 the other side's weight, so `Mutual` is one read and `Mutuals` the scan of a's own
@@ -171,6 +173,94 @@ two person rows), reads two edges and two person rows, and per relabel scans one
 person's edges (at most `MaxOut`) and reads `HopFanout = 16` labels. A `Propose`
 touches at most four person rows. Every read walk is capped (`MaxOut`, `MaxList = 64`,
 `HopFanout`, `MaxSuggest = 20`).
+
+## Private affinity: a commitment the other side answers (exploration loop 1, 2026-12-10)
+
+Every edge is public, so a one-sided crush is visible to everyone. A private
+declaration is a commitment instead (`graph/private.gno`, gen1 `Commit`, `Reveal`,
+`Withdraw`, `Sweep`, `SetPublicKey`):
+
+```
+pair = sha256("affinity/pair/v0\n" scope "\n" lo "\n" hi "\n" X25519(mine, theirs))   off chain
+dir  = sha256("affinity/dir/v0\n" pair "\n" from "\n" to)                             graph.DirKey
+tag  = sha256("affinity/commit/v0\n" scope "\n" from "\n" to "\n" weight "\n" dir)     graph.CommitTag
+```
+
+1. Each person publishes an X25519 public key once (`k//<addr>`, global). Low-order
+   keys, which would make every pair key with their owner computable by anybody, are
+   refused (the fourteen encodings Go's `crypto/ecdh` refuses, checked).
+2. A commits `CommitTag(scope, A, B, wA, DirKey(pair, A, B))`: one row
+   `c/<scope>/<A>/<tag>` holding the height.
+3. B, who computes the same pair key (X25519 is symmetric), finds A's row by trying 100
+   weights, and answers with `Reveal(scope, A, dirAB, wA, wB, myTag)`. The contract
+   recomputes A's tag, deletes A's row, and `Set`s both edges at this height. B needs no
+   commitment of its own: B's signature is B's consent. If B had committed toward A too,
+   `myTag` withdraws it in the same call.
+
+**Why a pair key, and why a direction key on top.** The contract has to recognise a
+commitment as one toward the revealer without anybody else being able to. A private
+salt per commitment cannot do it: nobody but its author could recompute it. A key only
+the two people can compute can, and the tag is the proof: only A can store a row under
+A, and only a holder of the key can compute A's tag. The pair key binds both addresses
+(lo, hi) and the scope, so one leaked key opens one pair in one scope. The direction key
+is the round-1 review's fix (High): a reveal used to send the pair key and both
+weights, so a reveal **refused** on chain (it is still in the block, arguments included)
+published the key that reads the revealer's own commitment. Now a reveal sends only the
+other side's direction key: a refused one shows at most the other side's commitments
+toward the revealer, never the revealer's.
+
+**Threat model, honestly.**
+
+| who | learns |
+|---|---|
+| anybody watching the chain | that A committed, when, in which scope, how many are pending (A signed a transaction; the row is under A). Never toward whom, never how much: the tag is a hash keyed by 256 secret bits, so neither the enumerable address space nor the 200-value weight domain can be brute-forced |
+| the target B | **whether A committed toward B, and at what weight, without answering**: B computes the key and tests 100 tags. Inherent: whoever can answer a commitment can recognise it. And B can make it public at will: by answering (both edges appear, then B may remove its own and leave A's standing alone), or by publishing the pair or direction key anywhere, since A's tag stays in the chain's history (the `Committed` event, the transaction) after any withdraw, sweep or expiry |
+| a third party C | nothing from copying A's tag into C's own list (`TestPrivateCannotBeForged`), nothing from republishing B's public key as C's (the pair key binds the two addresses) |
+| an RPC node | the key, if the user computes `CommitTag` through `vm/qeval`, or simulates a `Reveal` for gas, instead of locally. A client checks the row, its expiry, vetoes and MaxOut from public reads before it broadcasts |
+| everybody, after a reveal | the pair, both weights, and A's direction key: any **other** pending commitment of A toward B in that scope (another weight) opens too, and so would a later one. Withdraw the others first, and do not commit toward the same person in that scope again |
+
+So it hides a one-sided crush from everyone **except its object**, where the public
+graph hid it from no one, and **only for as long as both people keep the key secret,
+forever**: a tag never leaves the history. Not hidden: activity. **The count stays public, and that is a
+decision, not a leak to fix**: A's transaction and A's row are on chain whatever the
+contract renders, so hiding it in Render would be theatre. Instead the protocol makes the
+count meaningless as a measure of crushes: a decoy (64 random hex digits) is
+indistinguishable from a real tag, so a count is an upper bound. Render shows no
+per-person count.
+
+**Rules decided.** A private declaration is an affinity, 1..100: a veto is public by
+nature. A public statement wins over an older commitment: a side that already has a
+public edge for the other keeps it, and a public veto on either side refuses the reveal,
+so a public "no" is never overridden by an older private "yes" (`TestPublicWinsOverPrivate`).
+`Reveal` is the one place a write is not the caller's own edge: the other side stored
+that tag under its own address, and nobody else could have. `MaxCommits = 16` per person
+per scope bounds the scan and the parked storage; the MaxOut check runs before anything
+is written, so a refusal keeps the row. A root with a prefix (`NewRoot("dao:")`) stores
+no keys: its users publish theirs on a graph with prefix `""`.
+
+**Expiry and the deposit.** A commitment is revealable for `CommitTTL = 200,000` blocks
+(about a week at 3 s). After that `Reveal` refuses it, and anybody may `Sweep` it: the
+signer of the transaction that frees bytes receives their refund (measured, below), so
+the sweeper collects the author's deposit. That is the cleanup incentive, and the reason
+to `Withdraw` your own in time. A `Commit` also deletes its author's own expired rows on
+the way. Measured (`gen1/filetests/z_commit_storage_filetest.gno`, master `4c8ca19`):
+**~516 B per commitment, 51,600 ugnot**, ~2.0M gas per `Commit` in the VM.
+
+**Composition.** Commitments are graph rows like the other three, keyed
+`table/scope/...`, so nothing new was needed: `Mutual`, `Suggest`, clusters and
+matches read `o/` and `u/` only, so they see revealed pairs only; a child that owns its
+scopes hides its parent's commitments there (`masked`); `Migrate` hands commitments and
+keys to the heir like any row, and the heir's graph answers them
+(`TestPrivateComposesWithLineage`). Keys are global (`k//<addr>`): only a graph with
+prefix `""` stores them, and a child reads its parent's.
+
+**Paused v1 strands commitments until its heir offers the calls** (round-1 review,
+Medium, kept and stated): a paused lineage map refuses every write, so `Commit`,
+`Withdraw`, `Sweep`, `Reveal` and `SetPublicKey` all fail on v1 from `Pause` on, and a
+migrated commitment can be answered, withdrawn or swept only where the heir realm
+exposes them. **An heir of v1 must expose all five**, like it must expose
+`SetHeirReader`/`HeirReader` for its own successor; no heir exists yet, so this is the
+rule it is written against.
 
 ## The lineage map
 

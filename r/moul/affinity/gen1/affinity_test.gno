@@ -254,6 +254,11 @@ func ExampleRender() {
 	//
 	// Then open your own page: append `:<your address>` to this one, and `?scope=<scope>` for a scope other than the global one.
 	//
+	// ## Keep it private
+	// A commitment names nobody: publish an X25519 key, derive the pair key with theirs, commit `graph.CommitTag(scope, you, them, weight, dir)`. The one person who can read it is the one it is for; when they answer it with Reveal, both edges appear. Everyone sees that you committed, nobody else can tell toward whom. Compute everything locally, never through a node.
+	//
+	// [Publish my key](/r/moul/affinity/gen1/v0$help&func=SetPublicKey&key=) · [Commit](/r/moul/affinity/gen1/v0$help&func=Commit&scope=&tag=) · [Answer a commitment](/r/moul/affinity/gen1/v0$help&func=Reveal&dir=&myTag=&myWeight=&scope=&theirWeight=&to=)
+	//
 	// ## Read it from your realm
 	// ```go
 	// r := gen1.Reader() // affinity.Reader, read-only

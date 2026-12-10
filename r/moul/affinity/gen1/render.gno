@@ -72,6 +72,16 @@ func renderHome() string {
 	out += "Then open your own page: append " + md.InlineCode(":<your address>") +
 		" to this one, and " + md.InlineCode("?scope=<scope>") + " for a scope other than the global one.\n\n"
 
+	out += md.H2("Keep it private")
+	out += "A commitment names nobody: publish an X25519 key, derive the pair key with theirs, " +
+		"commit " + md.InlineCode("graph.CommitTag(scope, you, them, weight, dir)") +
+		". The one person who can read it is the one it is for; when they answer it with Reveal, " +
+		"both edges appear. Everyone sees that you committed, nobody else can tell toward whom. " +
+		"Compute everything locally, never through a node.\n\n"
+	out += ui.Action("Publish my key", "SetPublicKey", "key", "") +
+		" · " + ui.Action("Commit", "Commit", "scope", "", "tag", "") +
+		" · " + ui.Action("Answer a commitment", "Reveal", "scope", "", "to", "", "dir", "", "theirWeight", "", "myWeight", "", "myTag", "") + "\n\n"
+
 	out += md.H2("Read it from your realm")
 	out += md.LanguageCodeBlock("go", `r := gen1.Reader() // affinity.Reader, read-only
 r.Suggest("", addr, 5)   // people addr may like

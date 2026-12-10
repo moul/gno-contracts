@@ -24,7 +24,9 @@ onto its paused parent's heir with `Reparent`, which accepts only a View for whi
 map (tags per edge, a profile per person): a `rich.Reader`.
 
 Three row kinds: `o/` (edge, carrying the other side's weight), `i/` (the same edge by
-target), `u/` (one per person: out-degree, cluster label, matches, bump counter).
+target), `u/` (one per person: out-degree, cluster label, matches, bump counter). Private
+affinity adds two: `c/` (a commitment, `Commit`/`Reveal`/`Withdraw`/`Sweep`, hashes from
+`DirKey` and `CommitTag`) and `k/` (a published X25519 key, `SetPublicKey`).
 
 Bounds: `MaxOut = 64` edges per person per scope, `MaxList = 64`, `HopFanout = 16`,
 `MaxSuggest = 20`, `MatchSlots = 8`, `MaxBumps = 4` per `BumpWindow = 1000` blocks;

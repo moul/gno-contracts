@@ -6,6 +6,10 @@ per scope); only mutual ties count for suggestions, clusters and matches. Demo o
 per edge (DESIGN.md, "Storage layout and bounds").
 
 - Anyone: `Set`, `Remove`, `Propose`, `Unmatch`, `Refresh`.
+- Private affinity, a commitment only its object can read and answer: `SetPublicKey`,
+  `Commit`, `Reveal` (the answer, both edges appear), `Withdraw`, and `Sweep` for anybody's
+  expired one (the sweeper collects its deposit). Threat model: DESIGN.md, "Private
+  affinity".
 - Owner (the deployer): `Pause(heir)` (one way; calling it again renames the heir
   until the first has acted), `Freeze`, `AllowExtension(path)`,
   `TransferOwnership`.
