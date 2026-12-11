@@ -97,6 +97,25 @@ func TestRun(t *testing.T) {
 			absent: []string{"00/lineage_test.gno", "01/filetests"},
 		},
 		{
+			name: "imports a -live package from the namespace and uploads only the rest",
+			args: []string{"-live", "p/moul/lineage=v2", "r/moul/aff/gen1"},
+			want: []string{"-pkgpath 'gno.land/r/" + testNS + "/aff/v1' "},
+			files: map[string][]string{
+				"00/a.gno": {`"gno.land/p/` + testNS + `/lineage/v2"`},
+			},
+			absent: []string{"01"},
+		},
+		{
+			name:    "refuses a package both uploaded and -live",
+			args:    append([]string{"-live", "p/moul/lineage=v2"}, chain...),
+			wantErr: "both in the bundle and -live",
+		},
+		{
+			name:    "refuses a -live without a major",
+			args:    []string{"-live", "p/moul/lineage", "r/moul/aff/gen1"},
+			wantErr: "want dir=vN",
+		},
+		{
 			name:    "refuses two packages landing on one path",
 			args:    append([]string{"-version", "r/moul/aff/gen1=v2"}, chain...),
 			wantErr: "would both upload to",

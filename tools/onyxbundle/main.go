@@ -92,9 +92,10 @@ func run(args []string) error {
 	chainID := fs.String("chain-id", onyxChainID, "target chain; only onyx-1 is accepted")
 	ns := fs.String("ns", "", "signer address whose namespace receives the bundle (required)")
 	out := fs.String("out", "", "output directory, replaced on every run (required)")
-	var calls, versions multiFlag
+	var calls, versions, lives multiFlag
 	fs.Var(&calls, "call", "after the uploads, call dir:Func[:arg,arg...]; an arg @dir is that package's onyx path (repeatable)")
 	fs.Var(&versions, "version", "dir=vN: publish dir at a new major on onyx, for a path already taken there (repeatable)")
+	fs.Var(&lives, "live", "dir=vN: dir is already live under -ns at major vN; import it from there and upload nothing (repeatable)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -105,9 +106,9 @@ func run(args []string) error {
 		return fmt.Errorf("-ns %q is not a g1 address", *ns)
 	}
 	if *out == "" || fs.NArg() == 0 {
-		return errors.New("usage: onyxbundle -ns <g1...> -out <dir> [-call dir:Func:args] [-version dir=vN] <pkgdir>...")
+		return errors.New("usage: onyxbundle -ns <g1...> -out <dir> [-call dir:Func:args] [-version dir=vN] [-live dir=vN] <pkgdir>...")
 	}
-	b, err := plan(*root, *ns, fs.Args(), versions)
+	b, err := plan(*root, *ns, fs.Args(), versions, lives)
 	if err != nil {
 		return err
 	}
@@ -248,15 +249,43 @@ func withMajor(path, v string) (string, error) {
 	return path + "/" + v, nil
 }
 
-func plan(root, ns string, dirs []string, versions []string) (*bundle, error) {
+func plan(root, ns string, dirs, versions, lives []string) (*bundle, error) {
 	known, err := indexDeployments(root)
 	if err != nil {
 		return nil, err
+	}
+	// -live: a package an earlier bundle already published under ns. Its
+	// gnomod.toml carries no record of it (that is written on main, for the
+	// repository's own namespace), so the operator names the major it took.
+	liveDir := map[string]bool{}
+	for _, l := range lives {
+		d, major, ok := strings.Cut(l, "=")
+		if !ok || d == "" {
+			return nil, fmt.Errorf("-live %q: want dir=vN", l)
+		}
+		d = filepath.Clean(d)
+		raw, err := os.ReadFile(filepath.Join(root, d, "gnomod.toml"))
+		if err != nil {
+			return nil, fmt.Errorf("-live %q: %w", l, err)
+		}
+		m := parseGnomod(string(raw))
+		path, err := ownPath(m.module, ns)
+		if err != nil {
+			return nil, err
+		}
+		if path, err = withMajor(path, major); err != nil {
+			return nil, err
+		}
+		known[m.module] = path
+		liveDir[d] = true
 	}
 	b := &bundle{ns: ns, byDir: map[string]*pkg{}}
 	byModule := map[string]*pkg{}
 	var all []*pkg
 	for _, d := range dirs {
+		if liveDir[filepath.Clean(d)] {
+			return nil, fmt.Errorf("%s is both in the bundle and -live: upload it or import it, not both", d)
+		}
 		p, err := loadPkg(root, filepath.Clean(d))
 		if err != nil {
 			return nil, err
