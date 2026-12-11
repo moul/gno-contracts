@@ -10,11 +10,14 @@ const svg = (body, label) =>
     <defs>
       <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fill-ink"/></marker>
       <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fill-acc"/></marker>
+      <marker id="arr-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fill-warn"/></marker>
       <marker id="arr-mut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-fill-mut"/></marker>
     </defs>${body}</svg>`;
 
+// Light fills (neutral, yellow) take dark letters, the rest white ones.
+const LIGHT = new Set(["cn", "c3"]);
 const person = (x, y, label, cls = "c0", r = 30) =>
-  `<g><circle cx="${x}" cy="${y}" r="${r}" class="node ${cls}"/><text x="${x}" y="${y + 8}" class="s-node-label" text-anchor="middle">${label}</text></g>`;
+  `<g><circle cx="${x}" cy="${y}" r="${r}" class="node ${cls}"/><text x="${x}" y="${y + 8}" class="s-node-label${LIGHT.has(cls) ? " on-light" : ""}" text-anchor="middle">${label}</text></g>`;
 const text = (x, y, s, cls = "s-text", anchor = "middle") => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
 const line = (x1, y1, x2, y2, cls = "s-edge", marker = "") =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"${marker ? ` marker-end="url(#${marker})"` : ""}/>`;
@@ -33,7 +36,7 @@ export const STEPS = [
     points: ["A vouch is transitive: Alice pays for Dave's lie", "Sybils vouch for each other at no cost", "A follow looks like an endorsement, even one-sided"],
     svg: () => svg(`
       ${text(250, 60, "a chain of vouches", "s-head")}
-      ${line(110, 200, 190, 200, "s-edge", "arr")}${line(250, 200, 330, 200, "s-edge", "arr")}${line(390, 200, 450, 200, "s-edge s-warn-stroke", "arr")}
+      ${line(110, 200, 190, 200, "s-edge", "arr")}${line(250, 200, 330, 200, "s-edge", "arr")}${line(390, 200, 450, 200, "s-edge s-warn-stroke", "arr-warn")}
       ${person(80, 200, "A", "c0")}${person(220, 200, "B", "c0")}${person(360, 200, "C", "c0")}${person(480, 200, "D", "cw")}
       ${text(480, 270, "D lies", "s-warn")}
       ${text(250, 330, "A, B and C all lose", "s-text")}
@@ -56,7 +59,7 @@ export const STEPS = [
       ${line(140, 290, 356, 290, "s-edge s-dash", "arr")}${text(250, 275, "60", "s-num")}
       ${text(680, 305, "mutual = 0", "s-big")}
       ${person(110, 450, "D", "cn")}${person(390, 450, "A", "c0")}
-      ${line(140, 450, 356, 450, "s-edge s-warn-stroke", "arr")}${text(250, 435, "-50", "s-num s-warn")}
+      ${line(140, 450, 356, 450, "s-edge s-warn-stroke", "arr-warn")}${text(250, 435, "-50", "s-num s-warn")}
       ${text(250, 498, "keeps away", "s-warn")}
       ${text(680, 465, "veto, hidden", "s-big s-warn")}`, "Two people at 90 and 85 are mutual at 85; a one-sided 60 counts for nothing; a -50 keeps them apart"),
   },
@@ -73,20 +76,20 @@ export const STEPS = [
       <line x1="480" y1="70" x2="480" y2="500" class="s-rule"/>
       ${text(730, 50, "incremental, k slots", "s-head")}
       ${person(730, 280, "A", "c0", 38)}
-      ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * Math.PI * 2 - Math.PI / 2; const x = 730 + Math.cos(a) * 165, y = 280 + Math.sin(a) * 165; const weak = i === 5; return `${line(730 + Math.cos(a) * 40, 280 + Math.sin(a) * 40, x - Math.cos(a) * 24, y - Math.sin(a) * 24, weak ? "s-edge s-dash s-warn-stroke" : "s-edge s-thick")}${person(x, y, weak ? "20" : String(90 - i * 5), weak ? "cw" : "c2", 24)}`; }).join("")}
-      ${person(560, 470, "new", "c3", 30)}
-      <path d="M588 448 Q620 410 592 396" class="s-edge s-acc-stroke s-thick" marker-end="url(#arr-acc)"/>
-      ${text(730, 520, "a 70 proposal bumps the weakest (20)", "s-small")}`, "Gale-Shapley on a bipartite market beside a person with eight match slots, where a stronger proposal displaces the weakest"),
+      ${[90, 85, 80, 75, 65, 20, 60, 55].map((v, i) => { const a = (i / 8) * Math.PI * 2 - Math.PI / 2; const x = 730 + Math.cos(a) * 165, y = 280 + Math.sin(a) * 165; const weak = v === 20; return `${line(730 + Math.cos(a) * 40, 280 + Math.sin(a) * 40, x - Math.cos(a) * 24, y - Math.sin(a) * 24, weak ? "s-edge s-warn-stroke" : "s-edge s-thick")}${person(x, y, String(v), weak ? "cw" : "c2", 24)}${weak ? text(x - 34, y + 8, "✕", "s-warn") : ""}`; }).join("")}
+      ${person(545, 485, "70", "c3", 30)}
+      <path d="M560 456 Q585 420 597 418" class="s-edge s-acc-stroke s-thick" marker-end="url(#arr-acc)"/>
+      ${text(700, 520, "a new 70 bumps the weakest (20)", "s-small")}`, "Gale-Shapley on a bipartite market beside a person with eight match slots, where a stronger proposal displaces the weakest"),
   },
   {
     title: "Clusters, with decay",
     lead: "Each person carries a cluster label, recomputed when they or their ties change, and old ties fade.",
-    points: ["a local modularity move: join the label your strongest ties pull toward", "an edge counts 2^(-age / half-life): 90 days here, a week for a hackathon", "measured: under drift, decay takes NMI from 62 to 94"],
+    points: ["a local modularity move: join the label your strongest ties pull toward", "an edge counts 2^(-age / half-life): 90 days here, a week for a hackathon", "measured: when people move on, decay lifts agreement with the true communities from 62 to 94 (NMI)"],
     svg: () => {
       const groups = [
-        { cx: 220, cy: 220, cls: "c0", n: 5 },
-        { cx: 700, cy: 200, cls: "c1", n: 4 },
-        { cx: 470, cy: 410, cls: "c2", n: 4 },
+        { cx: 220, cy: 190, cls: "c0", n: 5 },
+        { cx: 700, cy: 170, cls: "c1", n: 4 },
+        { cx: 470, cy: 370, cls: "c2", n: 4 },
       ];
       let body = "";
       const pts = groups.map((g) => Array.from({ length: g.n }, (_, i) => {
@@ -94,9 +97,9 @@ export const STEPS = [
         return { x: g.cx + Math.cos(a) * 85, y: g.cy + Math.sin(a) * 75, cls: g.cls };
       }));
       pts.forEach((ps) => ps.forEach((p, i) => ps.slice(i + 1).forEach((q) => { body += line(p.x, p.y, q.x, q.y, "s-edge s-thick"); })));
-      body += `<line x1="${pts[0][0].x}" y1="${pts[0][0].y}" x2="${pts[2][2].x}" y2="${pts[2][2].y}" class="s-edge" opacity=".3"/>`;
-      body += `<line x1="${pts[1][2].x}" y1="${pts[1][2].y}" x2="${pts[0][0].x}" y2="${pts[0][0].y}" class="s-edge s-thick" opacity=".18"/>`;
-      body += text(470, 150, "an old tie, faded", "s-small");
+      body += `<line x1="${pts[0][0].x}" y1="${pts[0][0].y}" x2="${pts[2][2].x}" y2="${pts[2][2].y}" class="s-edge s-mut-stroke s-dash"/>`;
+      body += `<line x1="${pts[1][2].x}" y1="${pts[1][2].y}" x2="${pts[0][0].x}" y2="${pts[0][0].y}" class="s-edge s-mut-stroke s-dash"/>`;
+      body += text(470, 125, "old ties, faded", "s-small");
       pts.forEach((ps) => ps.forEach((p) => { body += `<circle cx="${p.x}" cy="${p.y}" r="22" class="node ${p.cls}"/>`; }));
       body += text(480, 525, "weight × 2^(−age / half-life)", "s-num");
       return svg(body, "Three coloured clusters of people, strong recent ties drawn thick and an old tie between clusters faded");
@@ -112,7 +115,7 @@ export const STEPS = [
       ${line(148, 160, 216, 160, "s-edge", "arr")}
       ${person(850, 160, "B", "c1", 36)}
       <path d="M812 175 Q680 260 524 185" class="s-edge s-acc-stroke s-dash" marker-end="url(#arr-acc)"/>
-      ${text(690, 290, "only B can recompute it", "s-text s-acc")}
+      ${text(690, 262, "only B can recompute it", "s-text s-acc")}
       ${person(480, 360, "C", "cn", 30)}
       ${text(480, 425, "sees: “A committed”", "s-text")}
       <line x1="60" y1="460" x2="900" y2="460" class="s-rule"/>
@@ -136,7 +139,7 @@ export const STEPS = [
       let body = box(v1.x, v1.y, v1.w, v1.h, "gen1 v1", "s-box s-box-main", "the canonical graph");
       rows.forEach((r, i) => {
         const y = r.y + 40, x0 = v1.x + v1.w, x1 = 600;
-        const d = r.dir === "in" ? `M${x1} ${y} C 460 ${y}, 420 ${v1.y + 70}, ${x0} ${v1.y + 70}` : `M${x0} ${v1.y + 70} C 420 ${v1.y + 70}, 460 ${y}, ${x1} ${y}`;
+        const d = r.dir === "in" ? `M${x1} ${y} C 420 ${y}, ${x0 - 60} ${v1.y - 60}, ${x0 - 70} ${v1.y - 4}` : `M${x0} ${v1.y + 70} C 420 ${v1.y + 70}, 460 ${y}, ${x1} ${y}`;
         body += `<path d="${d}" class="s-edge ${r.dir === "move" ? "s-thick" : ""}" marker-end="url(#arr)" fill="none"/>`;
         body += mover(d, r.dir === "move" ? "1.6s" : "2.6s", `node ${r.cls}`, motion, `${i * 0.35}s`);
         if (r.dir === "move") body += mover(d, "1.6s", `node ${r.cls}`, motion, `${0.8 + i * 0.35}s`);
@@ -152,12 +155,12 @@ export const STEPS = [
     points: ["teams: a child graph over hackathon:, teams of 4 by rule C", "events: event:<id>: scopes, intros among attendees only", "iface: the ABI alone, any Reader, even a foreign one"],
     svg: () => svg(`
       ${box(360, 190, 240, 110, "gen1 v1", "s-box s-box-main", "affinity.Reader")}
-      ${box(40, 20, 260, 100, "teams", "s-box", "hackathon:")}
-      ${box(660, 20, 260, 100, "events", "s-box", "event:&lt;id&gt;:")}
+      ${box(40, 20, 260, 100, "teams", "s-box", "scope hackathon:")}
+      ${box(660, 20, 260, 100, "events", "s-box", "scope event:&lt;id&gt;:")}
       ${box(40, 370, 260, 100, "iface", "s-box", "any Reader")}
       ${box(660, 370, 260, 100, "your realm", "s-box s-box-dash", "one import")}
       ${line(300, 90, 380, 186, "s-edge", "arr")}${line(660, 90, 580, 186, "s-edge", "arr")}
       ${line(300, 400, 380, 304, "s-edge", "arr")}${line(660, 400, 580, 304, "s-edge s-acc-stroke", "arr-acc")}
-      ${text(480, 525, "graph.NewChild(\u201cyours:\u201d, gen1.Reader(), …)", "s-code")}`, "gen1 in the middle, read by the teams, events and iface examples and by your own realm"),
+      ${text(480, 525, "graph.NewChild(\"yours:\", gen1.Reader(), …)", "s-code")}`, "gen1 in the middle, read by the teams, events and iface examples and by your own realm"),
   },
 ];

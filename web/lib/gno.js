@@ -4,7 +4,14 @@
 
 export const NETWORKS = {
   mainnet: { chainId: "gnoland-1", rpc: "https://rpc.gno.land:443", web: "https://gno.land" },
-  onyx: { chainId: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land" },
+  // Both public onyx RPCs answer with `access-control-allow-origin: *` (checked
+  // for the advent page, which used to set this itself). text/plain keeps a
+  // read a simple request: a preflight is what a rate limiter's 429, sent
+  // without CORS headers, turns into an opaque network error.
+  onyx: {
+    chainId: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land",
+    rpcs: ["https://rpc.onyx.testnets.gno.land:443", "https://onyx.rpc.onbloc.xyz:443"], contentType: "text/plain",
+  },
   staging: { chainId: "staging", rpc: "https://rpc.staging.gno.land:443", web: "https://staging.gno.land" },
   local: { chainId: "dev", rpc: "http://127.0.0.1:26657", web: "http://127.0.0.1:8888" },
 };

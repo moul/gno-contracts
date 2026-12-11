@@ -141,7 +141,7 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 
 .story-head { display: flex; align-items: baseline; gap: .8rem; }
 .story-head h2 { margin: 0; font-size: clamp(1.4rem, 3.2vw, 2.4rem); line-height: 1.15; }
-.story-n { font: 600 14px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+.story-n { font: 600 18px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
 .story-lead { font-size: clamp(1.02rem, 1.8vw, 1.35rem); margin: .5rem 0 .8rem; max-width: 52rem; }
 .story-body { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr); gap: 1.2rem; align-items: center; }
 .story-svg { width: 100%; height: auto; display: block; }
@@ -151,8 +151,8 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 .story-nav button { font-size: 1.05rem; padding: .5rem 1.1rem; }
 .story-nav button:disabled { opacity: .35; cursor: default; }
 .story-dots { display: inline-flex; gap: .4rem; }
-.story-dots .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--line); }
-.story-dots .dot.on { background: var(--accent); }
+.story-dots .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--muted); opacity: .45; }
+.story-dots .dot.on { background: var(--accent); opacity: 1; }
 .story-nav button { white-space: nowrap; }
 /* A phone shows the diagram at a width its text stays readable at (about
    14 px), and scrolls it sideways. */
@@ -163,11 +163,12 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
   .story-nav button { padding: .45rem .7rem; }
   .story-art { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .story-art .story-svg { min-width: 660px; }
+  .story-art::after { content: "← scroll the picture →"; display: block; text-align: center; font-size: 12px; color: var(--muted); }
 }
 .aff-graph.narrow .g-label { font-size: 26px; stroke-width: 6px; }
 
 .s-text { fill: var(--fg); font-size: 24px; }
-.s-small { fill: var(--muted); font-size: 21px; }
+.s-small { fill: var(--muted); font-size: 23px; }
 .s-head { fill: var(--fg); font-size: 28px; font-weight: 700; }
 .s-big { fill: var(--fg); font-size: 34px; font-weight: 700; }
 .s-num { fill: var(--fg); font: 700 26px ui-monospace, Menlo, monospace; }
@@ -183,7 +184,8 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 .s-box-main { stroke: var(--accent); stroke-width: 4; }
 .s-box-dash { stroke-dasharray: 10 8; stroke: var(--accent); }
 .s-box-label { fill: var(--fg); font-size: 26px; font-weight: 700; }
-.s-fill-ink { fill: var(--fg); } .s-fill-acc { fill: var(--accent); } .s-fill-mut { fill: var(--muted); }
+.s-fill-ink { fill: var(--fg); } .s-fill-acc { fill: var(--accent); } .s-fill-mut { fill: var(--muted); } .s-fill-warn { fill: var(--warn); }
+.s-node-label.on-light { fill: #111; stroke: rgb(255 255 255 / .35); }
 
 body.presenting header, body.presenting footer, body.presenting .crumbs, body.presenting .tabs, body.presenting #pane, body.presenting .aff-bar { display: none; }
 body.presenting main { max-width: none; padding: 1.5rem 3vw; }
@@ -200,7 +202,7 @@ body.presenting .story-svg { max-height: 68vh; }
 .e-pending { stroke: var(--accent); stroke-dasharray: 4 6; opacity: .9; animation: pending-pulse 1.2s ease-in-out infinite; }
 .e.hl { opacity: 1; }
 .g-arrow { fill: var(--muted); }
-.g-label { fill: var(--fg); font-size: 15px; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.g-label { fill: var(--fg); font-size: 21px; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 .g-empty { fill: var(--muted); font-size: 22px; }
 .n { cursor: pointer; outline: none; }
 .n:hover circle.node, .n:focus circle.node { stroke: var(--fg); }
@@ -208,7 +210,7 @@ body.presenting .story-svg { max-height: 68vh; }
 .n.sel .g-label { font-weight: 700; }
 .me-ring { fill: none; stroke: var(--accent); stroke-width: 3; }
 .n.pending { opacity: .6; }
-.aff-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .5rem; font-size: 13px; }
+.aff-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .5rem; font-size: 15px; }
 .aff-legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: middle; }
 .ln { display: inline-block; width: 1.6rem; height: 0; border-top: 3px solid var(--fg); opacity: .6; }

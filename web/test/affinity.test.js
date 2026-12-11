@@ -209,7 +209,8 @@ test("a rate-limited RPC leaves the last web on screen, marked stale, and retrie
   await h.flush();
   assert.match(h.$("[data-status]").innerHTML, /stale · from 1 min ago · next try in 30s/);
   assert.ok(h.$("[data-graph]").innerHTML.includes(`data-addr="${T[1]}"`), "the web stays");
-  assert.match(h.msg(), /did not answer/);
+  assert.match(h.msg(), /public RPC is busy: showing the web from 1 min ago/);
+  assert.ok(!/rate limited/.test(h.msg()), "no raw error text on screen");
   // Not before the next try is due, then a good read clears it.
   const reads = chain.reads;
   H.clock.now += 10_000;

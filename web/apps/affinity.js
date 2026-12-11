@@ -145,6 +145,7 @@ export function mount(el, ctx) {
   $("[data-present]").addEventListener("click", () => {
     const on = !globalThis.document?.body.classList.contains("presenting");
     globalThis.document?.body.classList.toggle("presenting", on);
+    $("[data-present]").textContent = on ? "✕ Exit" : "⛶ Present";
     if (on) el.requestFullscreen?.().catch(() => {});
     else if (globalThis.document?.fullscreenElement) globalThis.document.exitFullscreen?.();
   });
@@ -157,7 +158,11 @@ export function mount(el, ctx) {
   };
   // Esc in full screen is the browser's and never reaches onKey: leaving full
   // screen any way leaves present mode too.
-  const onFullscreen = () => { if (!globalThis.document?.fullscreenElement) globalThis.document?.body.classList.remove("presenting"); };
+  const onFullscreen = () => {
+    if (globalThis.document?.fullscreenElement) return;
+    globalThis.document?.body.classList.remove("presenting");
+    $("[data-present]").textContent = "⛶ Present";
+  };
   globalThis.document?.addEventListener("keydown", onKey);
   globalThis.document?.addEventListener("fullscreenchange", onFullscreen);
   drawStep();
@@ -231,7 +236,9 @@ export function mount(el, ctx) {
       fails++;
       nextAt = Date.now() + Math.min(300_000, 30_000 * 2 ** (fails - 1));
       retrying = { reason: `${reason(e)}: ${e.message}` };
-      msg(snap ? `onyx-1 did not answer (${e.message}); showing the web from ${ago(Date.now() - lastOk)}` : `onyx-1 did not answer: ${e.message}`);
+      // Calm words for a busy public RPC; the raw error goes to the console.
+      console.warn?.("affinity: read failed", e);
+      msg(snap ? `onyx-1's public RPC is busy: showing the web from ${ago(Date.now() - lastOk)}, retrying soon.` : "onyx-1's public RPC is busy: retrying soon.");
     } finally {
       busy = false;
       if (!fails) retrying = null;
@@ -298,7 +305,7 @@ export function mount(el, ctx) {
       const tip = person?.profile?.interests?.length ? ` · ${person.profile.interests.join(", ")}` : "";
       return `<g class="${cls}" data-addr="${a}" tabindex="0" role="button" aria-label="${esc(short(a))}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">
         <circle r="${a === me ? R + 3 : R}" class="node ${slot >= 0 ? "c" + slot : "cn"}"/>${a === me ? `<circle r="${R + 9}" class="me-ring"/>` : ""}
-        <text y="${R + (narrow ? 32 : 21)}" text-anchor="middle" class="g-label">${a === me ? "you" : esc(short(a))}</text><title>${esc(a + tip)}</title></g>`;
+        <text y="${R + (narrow ? 32 : 26)}" text-anchor="middle" class="g-label">${a === me ? "you" : esc(short(a))}</text><title>${esc(a + tip)}</title></g>`;
     }).join("");
     g.innerHTML = `<defs><marker id="g-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="g-arrow"/></marker></defs>${edgeSvg}${nodeSvg}`;
     const counts = cl.labels.slice(0, 8).map((l, i) => `<span><i class="sw c${i}"></i>cluster ${esc(short(l))} · ${cl.size.get(l)}</span>`).join("");
@@ -307,7 +314,8 @@ export function mount(el, ctx) {
       <span><i class="ln ln-one"></i>one-sided</span><span class="muted">vetoes are never drawn</span>`;
   }
 
-  const personLink = (a) => `<button class="linkish" data-pick="${a}">${esc(short(a))}</button>`;
+  // A person the crawl did not load (a partial read) is named, not drawn: say so.
+  const personLink = (a) => `<button class="linkish" data-pick="${a}">${esc(short(a))}</button>${snap && !snap.people.has(a) ? ' <span class="muted small">not loaded</span>' : ""}`;
 
   function drawPerson() {
     const box = $("[data-person]");
