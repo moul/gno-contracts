@@ -81,12 +81,15 @@ async function viewHome() {
   for (const app of FEATURED) {
     const c = byPath.get(app.path);
     const off = !app.href && c && !live(c);
+    // An app live on other networks only links there (`?net=` wins on load).
+    const elsewhere = app.onchain && !app.onchain[net] ? Object.keys(app.onchain)[0] : "";
+    const href = app.href || `${elsewhere ? `?net=${elsewhere}` : ""}#${short(app.path)}`;
     main.querySelector("#featured").append(h(`
-      <a class="card${app.module || app.href ? " app" : ""}${off ? " off" : ""}" href="${app.href || "#" + short(app.path)}">
+      <a class="card${app.module || app.href ? " app" : ""}${off ? " off" : ""}" href="${href}">
         <div><strong>${esc(app.title)}</strong>${app.module || app.href ? ` ${LIVE}` : ""}</div>
         <span class="muted">${esc(app.blurb || c?.description || "")}</span>
         <code>${esc(short(app.path))}</code>
-        ${off ? `<span class="tag warn">not on ${net}</span>` : ""}
+        ${off ? `<span class="tag warn">not on ${net}</span>` : ""}${elsewhere ? `<span class="tag">on ${esc(elsewhere)}</span>` : ""}
       </a>`));
   }
 
@@ -118,7 +121,9 @@ async function viewRealm(route) {
   // canonical path stays the identity, in the URL and against the catalog;
   // every call to the chain goes to `onchain` or it asks about a path that is
   // not there.
-  const onchain = entry?.published?.[net]?.path || pkgpath;
+  // A featured app may name its live path per network itself (`onchain`), for
+  // a package the catalog on main does not list yet (affinity, live on onyx).
+  const onchain = app?.onchain?.[net] || entry?.published?.[net]?.path || pkgpath;
   const moved = onchain !== pkgpath;
 
   main.innerHTML = `
@@ -143,6 +148,9 @@ async function viewRealm(route) {
         if (typeof opts === "string") throw new Error("call(func, args, { send, onSubmit }): pass the amount as { send }");
         return wallet.call(net, onchain, func, a, opts.send || "", { slot: main.querySelector("#sim-slot"), onSubmit: opts.onSubmit });
       },
+      // callPath is call for an app that drives several realms.
+      callPath: (pkgPath, func, a = [], opts = {}) =>
+        wallet.call(net, pkgPath, func, a, opts.send || "", { slot: main.querySelector("#sim-slot"), onSubmit: opts.onSubmit }),
     });
   }
 
