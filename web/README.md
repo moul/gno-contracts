@@ -96,11 +96,17 @@ generation 2 address page per person (`vm/qrender`), crawled breadth first from 
 hackathon's participants, the events' attendees and the connected address, at most 40
 pages, one at a time, once a minute. The public onyx RPC rate-limits (a 429 without
 CORS headers, which a browser reports as a CORS failure) and leaves some requests
-hanging, so every read
-has a 12 s deadline and three tries with backoff (the RPC's own retry time on a 429),
+hanging, so the client gives each of the two onyx RPCs 8 s before it asks the other,
+every read has a 20 s deadline and three tries with backoff (the RPC's own retry time on a 429),
 and a refresh that fails keeps the last web on screen, marked stale, with the time of
 the next try (30 s, doubling to 5 min). The last good web is kept in `localStorage`, so
-a projector that boots while the RPC refuses still has something to show. Pure logic
+a projector that boots while the RPC refuses still has something to show. An RPC
+can also fall behind: on 2026-12-11 `rpc.onyx` sat 5,900 blocks back, catching up,
+and answered "package not found" for a realm published since. So the app asks
+both RPCs for their `status` before reading (at most once per five minutes) and
+asks one that is catching up, or 30 blocks behind the other, last; and any page
+that gets "package not found" from one RPC asks the other before believing it
+(`lib/gno.js`, `test/rpc.test.js`). Pure logic
 lives in [`apps/affinity-data.js`](./apps/affinity-data.js) and the story in
 [`apps/affinity-story.js`](./apps/affinity-story.js); `test/affinity.test.js` drives
 all three.

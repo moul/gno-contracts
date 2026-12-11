@@ -31,7 +31,8 @@ const GW = 1000, GH = 620;
 // visitor well under the public onyx RPC's limiter (measured: a burst of
 // ~40 reads in a few seconds from one host gets 429s without CORS headers).
 const REFRESH_MS = 60_000;
-const READ_TIMEOUT_MS = 12_000;
+// The client gives each of onyx's two RPCs 8 s before it asks the other.
+const READ_TIMEOUT_MS = 20_000;
 const CACHE_KEY = "affinity:onyx:snapshot";
 
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
@@ -207,6 +208,9 @@ export function mount(el, ctx) {
     busy = true; retrying = null; status();
     const current = fresh();
     try {
+      // An RPC that fell behind would show an old web and miss the newest
+      // realms; at most once per five minutes, it costs a status per RPC.
+      await withTimeout(Promise.resolve(client.checkSync?.()), ctx.timeout || READ_TIMEOUT_MS).catch(() => {});
       const people = evalAddresses(await read(() => client.eval(LIVE.teams, "People()", LIVE.teams)));
       const tms = parseTeams(await read(() => client.eval(LIVE.teams, "Teams()", LIVE.teams)));
       const evs = parseEvents(await read(() => client.render(LIVE.events, "", LIVE.events)));
@@ -369,7 +373,7 @@ export function mount(el, ctx) {
     const joinedPending = queue.items.some((x) => x.kind === "join");
     const inIt = me && teamsPeople?.includes(me);
     let t = `<h3>Hackathon teams <a class="small" href="https://onyx.testnets.gno.land${LIVE.teams.replace(/^gno\.land/, "")}" target="_blank" rel="noopener">realm ↗</a></h3>
-      <p class="muted">A child graph over <code>hackathon:</code> that reads generation 1 live. Teams of 4: matches and strong mutual ties sit together, nobody with someone they keep away.</p>`;
+      <p class="muted">A child graph over <code>hackathon:</code> that reads generation 1 live. Teams of about 4 (rule C): a match or a mutual tie of 50 or more always sits together, even if that leaves a team short; weaker ties only decide who fills a seat; nobody sits with someone they keep away.</p>`;
     if (!teams) t += `<p class="muted">${reads ? "reading…" : "on onyx-1"}</p>`;
     else {
       t += `<p>${teamsPeople.length} of 32 places taken. ${inIt ? "You are in." : joinedPending ? '<span class="pending-chip">joining…</span>' : `<button data-join ${me ? "" : "disabled"}>Join the hackathon</button>`}</p>`;

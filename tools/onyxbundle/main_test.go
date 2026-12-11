@@ -82,6 +82,7 @@ func TestRun(t *testing.T) {
 			want: []string{
 				"set -eu",
 				"CHAIN=onyx-1",
+				`REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"`,
 				"-pkgpath 'gno.land/p/" + testNS + "/lineage/v0' ",
 				"-pkgpath 'gno.land/r/" + testNS + "/aff/v1' ",
 				"-pkgpath 'gno.land/r/" + testNS + "/aff/v2' ",

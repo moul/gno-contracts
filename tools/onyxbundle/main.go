@@ -567,10 +567,13 @@ func (b *bundle) write(out string) (string, error) {
 	sb.WriteString("#!/bin/sh\n")
 	sb.WriteString("# Written by tools/onyxbundle. onyx-1 only; nothing here was signed or sent.\n")
 	sb.WriteString("# Run as: KEY=<gnokey key name for " + b.ns + "> sh deploy.sh\n")
+	// rpc.onyx sat 5,900 blocks behind, catching up, on 2026-12-11: a node that
+	// is not at the tip cannot take a broadcast, so the signer can pick another.
+	sb.WriteString("# REMOTE=https://onyx.rpc.onbloc.xyz:443 picks another RPC; check its /status first.\n")
 	sb.WriteString("set -eu\n")
 	sb.WriteString(`: "${KEY:?name of the gnokey key holding ` + b.ns + `}"` + "\n")
 	sb.WriteString(`cd "$(dirname "$0")"` + "\n")
-	sb.WriteString("CHAIN=" + onyxChainID + "\nREMOTE=" + onyxRemote + "\n")
+	sb.WriteString("CHAIN=" + onyxChainID + "\nREMOTE=\"${REMOTE:-" + onyxRemote + "}\"\n")
 	for i, p := range b.pkgs {
 		sub := fmt.Sprintf("%02d", i)
 		size := p.size()

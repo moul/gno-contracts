@@ -11,6 +11,9 @@ export const NETWORKS = {
   onyx: {
     chainId: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land",
     rpcs: ["https://rpc.onyx.testnets.gno.land:443", "https://onyx.rpc.onbloc.xyz:443"], contentType: "text/plain",
+    // rpc.onyx often leaves a request hanging, and on 2026-12-11 it sat
+    // 5,900 blocks behind, catching up: 8 s each, then the next one.
+    timeout: 8000,
   },
   staging: { chainId: "staging", rpc: "https://rpc.staging.gno.land:443", web: "https://staging.gno.land" },
   local: { chainId: "dev", rpc: "http://127.0.0.1:26657", web: "http://127.0.0.1:8888" },
@@ -56,6 +59,17 @@ export class NetworkError extends QueryError {
 // When nothing says how long, wait this much before the next try.
 const DEFAULT_RETRY_AFTER = 300;
 const lockedUntil = new Map(); // rpc URL -> epoch ms
+
+// A node that is catching up still answers, from an old state: "package not
+// found" for whatever was published since it fell behind, stale values for the
+// rest. Such an RPC is asked last for this long. LAG_BLOCKS is how far behind
+// the highest of a network's RPCs counts as behind.
+const ASIDE_MS = 5 * 60_000;
+const LAG_BLOCKS = 30;
+const asideUntil = new Map(); // rpc URL -> epoch ms
+const syncedAt = new Map(); // network -> epoch ms of the last status check
+const isAside = (url) => (asideUntil.get(url) || 0) > Date.now();
+const notFound = (base) => /package not found|InvalidPkgPath/i.test(`${base.Log || ""} ${JSON.stringify(base.Error || "")}`);
 
 // What a page remembers per network across reloads: the RPC that last
 // answered, and the lockouts still running. Storage may be absent or denied.
@@ -104,6 +118,62 @@ export class Client {
       if (this.endpoints.includes(url) && at > Date.now()) lockedUntil.set(url, Math.max(at, lockedUntil.get(url) || 0));
     }
     this.endpoint = this.endpoints.includes(saved.preferred) ? saved.preferred : this.endpoints[0];
+    if (isAside(this.endpoint)) this.endpoint = this.endpoints.find((u) => !isAside(u)) || this.endpoint;
+  }
+
+  // setAside asks url last for ASIDE_MS: it answered from behind the others.
+  // The preferred RPC moves to the next one that is not set aside.
+  setAside(url) {
+    if (this.endpoints.length < 2) return;
+    asideUntil.set(url, Date.now() + ASIDE_MS);
+    if (url !== this.endpoint) return;
+    const next = this.endpoints.find((u) => !isAside(u));
+    if (next) { this.endpoint = next; remember(this.net, { preferred: next }); }
+  }
+
+  // checkSync asks every RPC of a network that lists several for its status,
+  // at most once per ASIDE_MS per network, and sets aside any that is catching
+  // up or LAG_BLOCKS behind the highest. A page that cares about fresh state
+  // calls it before reading; one with a single RPC skips it. It never throws:
+  // an RPC that does not answer is simply not compared.
+  async checkSync() {
+    if (this.endpoints.length < 2 || Date.now() - (syncedAt.get(this.net) || 0) < ASIDE_MS) return null;
+    syncedAt.set(this.net, Date.now());
+    const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "status", params: {} });
+    const seen = (await Promise.all(this.endpoints.map(async (url) => {
+      if ((lockedUntil.get(url) || 0) > Date.now()) return null;
+      try {
+        const { status, body } = await this.fetchOne(url, payload);
+        if (status !== 200) return null;
+        const s = body?.result?.sync_info;
+        return s ? { url, height: Number(s.latest_block_height) || 0, catchingUp: Boolean(s.catching_up) } : null;
+      } catch { return null; }
+    }))).filter(Boolean);
+    const top = Math.max(0, ...seen.map((s) => s.height));
+    for (const s of seen) if (s.catchingUp || s.height < top - LAG_BLOCKS) this.setAside(s.url);
+    return seen;
+  }
+
+  // fetchOne posts payload to one RPC, under the network's per-RPC deadline
+  // when it has one and another RPC to move on to. It returns { status, body,
+  // limited }: body is null when the answer is not JSON, limited is a 429,
+  // which also locks that RPC out. A deadline throws, like any transport failure.
+  async fetchOne(url, payload) {
+    const ms = this.endpoints.length > 1 ? this.cfg.timeout : 0;
+    const ctl = ms && typeof AbortController === "function" ? new AbortController() : null;
+    const id = ctl ? setTimeout(() => ctl.abort(new Error(`no answer in ${ms / 1000}s`)), ms) : null;
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": this.cfg.contentType || "application/json" }, body: payload, ...(ctl ? { signal: ctl.signal } : {}) });
+      let body;
+      try { body = await res.json(); } catch (e) { if (ctl?.signal.aborted) throw e; body = null; }
+      if (res.status === 429 || isRateLimit(body?.error)) {
+        this.lockout(retryAfterSeconds(res.headers?.get?.("retry-after"), `${body?.error?.message || ""} ${body?.error?.data || ""}`), url);
+        return { status: 429, body, limited: true };
+      }
+      return { status: res.ok ? 200 : res.status || -1, body };
+    } finally {
+      if (id !== null) clearTimeout(id);
+    }
   }
 
   // retryAt is when at least one of this client's RPCs accepts calls again;
@@ -125,30 +195,28 @@ export class Client {
   }
 
   // post sends one JSON-RPC abci_query and returns the parsed body. Each RPC
-  // is asked at most once per call, preferred first; a locked-out one is not
-  // asked at all, since every call during a lockout extends it.
+  // is asked at most once per call, preferred first and set-aside ones last;
+  // a locked-out one is not asked at all, since every call during a lockout
+  // extends it.
   async post(path, data) {
     const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data } });
     const tried = [];
     let netErr = null, httpErr = null;
-    for (const url of [this.endpoint, ...this.endpoints.filter((u) => u !== this.endpoint)]) {
+    const order = [this.endpoint, ...this.endpoints.filter((u) => u !== this.endpoint)];
+    for (const url of [...order.filter((u) => !isAside(u)), ...order.filter(isAside)]) {
       if ((lockedUntil.get(url) || 0) > Date.now()) continue;
       tried.push(endpointName(url));
       let res;
       try {
-        res = await fetch(url, { method: "POST", headers: { "Content-Type": this.cfg.contentType || "application/json" }, body: payload });
+        res = await this.fetchOne(url, payload);
       } catch (error) {
         netErr = error;
         continue;
       }
-      let body;
-      try { body = await res.json(); } catch { body = null; }
-      if (res.status === 429 || isRateLimit(body?.error)) {
-        this.lockout(retryAfterSeconds(res.headers?.get?.("retry-after"), `${body?.error?.message || ""} ${body?.error?.data || ""}`), url);
-        continue;
-      }
-      if (!res.ok || !body) {
-        httpErr = new QueryError(`${this.net}: ${res.ok ? "unreadable answer" : `HTTP ${res.status}`} from ${endpointName(url)}`, res.status || -1);
+      if (res.limited) continue;
+      const { status, body } = res;
+      if (status !== 200 || !body) {
+        httpErr = new QueryError(`${this.net}: ${status === 200 ? "unreadable answer" : `HTTP ${status}`} from ${endpointName(url)}`, status);
         continue;
       }
       if (url !== this.endpoint) {
@@ -162,11 +230,24 @@ export class Client {
     throw httpErr || new NetworkError(this.net, tried);
   }
 
-  async abci(path, data) {
+  // abci runs one query. "package not found" from one of several RPCs is asked
+  // once more of the next: a node that fell behind says it about everything
+  // published since. When the next one says it too, the package really is
+  // missing and the first RPC is trusted again.
+  async abci(path, data, retriedFrom = "") {
     const body = await this.post(path, b64encode(data));
     if (body.error) throw new QueryError(body.error.data || body.error.message);
     const base = body.result.response.ResponseBase;
-    if (base.Error) throw new QueryError(firstLine(base.Log) || base.Error["@type"]);
+    if (base.Error) {
+      if (notFound(base) && this.endpoints.length > 1) {
+        if (!retriedFrom) {
+          const first = this.endpoint;
+          this.setAside(first);
+          if (this.endpoint !== first) return this.abci(path, data, first);
+        } else asideUntil.delete(retriedFrom);
+      }
+      throw new QueryError(firstLine(base.Log) || base.Error["@type"]);
+    }
     return base.Data ? b64decode(base.Data) : "";
   }
 
