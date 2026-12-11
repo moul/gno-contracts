@@ -10,7 +10,7 @@ export const LIVE = {
   net: "onyx",
   gen1: `gno.land/r/${NS}/affinity/gen1/v1`,
   gen2: `gno.land/r/${NS}/affinity/gen2/v1`,
-  teams: `gno.land/r/${NS}/affinity/examples/teams/v1`,
+  teams: `gno.land/r/${NS}/affinity/examples/teams/v2`,
   events: `gno.land/r/${NS}/affinity/examples/events/v0`,
 };
 

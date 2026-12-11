@@ -98,7 +98,7 @@ test("edgesOf: mutual, matched, one-sided, and a veto never drawn", () => {
 });
 
 test("parsers for the teams and events answers, as onyx-1 returns them", () => {
-  const teams = `(slice[(struct{(slice[("${T[3]}" .uverse.address),("${T[1]}" .uverse.address),("${T[2]}" .uverse.address)] [].uverse.address),(230 int),(0 int)} gno.land/r/${NS}/affinity/examples/teams/v1.Team),(struct{(slice[("${T[5]}" .uverse.address),("${T[4]}" .uverse.address)] [].uverse.address),(90 int),(0 int)} gno.land/r/${NS}/affinity/examples/teams/v1.Team)] []gno.land/r/${NS}/affinity/examples/teams/v1.Team)`;
+  const teams = `(slice[(struct{(slice[("${T[3]}" .uverse.address),("${T[1]}" .uverse.address),("${T[2]}" .uverse.address)] [].uverse.address),(230 int),(0 int)} gno.land/r/${NS}/affinity/examples/teams/v2.Team),(struct{(slice[("${T[5]}" .uverse.address),("${T[4]}" .uverse.address)] [].uverse.address),(90 int),(0 int)} gno.land/r/${NS}/affinity/examples/teams/v2.Team)] []gno.land/r/${NS}/affinity/examples/teams/v2.Team)`;
   assert.deepEqual(parseTeams(teams), [{ members: [T[3], T[1], T[2]], cohesion: 230, matched: 0 }, { members: [T[5], T[4]], cohesion: 90, matched: 0 }]);
   const intros = `(slice[(struct{("${T[3]}" .uverse.address),(59 int),(1 int)} x.Intro),(struct{("${T[2]}" .uverse.address),(52 int),(1 int)} x.Intro)] []x.Intro)`;
   assert.deepEqual(parseIntros(intros), [{ addr: T[3], score: 59 }, { addr: T[2], score: 52 }]);
