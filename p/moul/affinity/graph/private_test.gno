@@ -209,7 +209,7 @@ func TestHeirAnswersEveryPrivateCall(t *testing.T) {
 
 	heir, err := NewChild("", parent.View(), Options{Heir: true})
 	must(t, err)
-	now := int64(10 + CommitTTL/2) // dave's has expired, the others have not
+	now := int64(1 + CommitTTL + 1) // dave's (block 1) has expired, alice's (block 10) has not
 	must(t, heir.SetPublicKey(bob, key))
 	must(t, heir.Withdraw("", carol, carolTag))
 	must(t, heir.Sweep("", dave, daveTag, now))
