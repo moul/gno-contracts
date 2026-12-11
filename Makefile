@@ -24,7 +24,7 @@ HOME_TX      ?= /tmp/home.tx.json
 .PHONY: help lint test fmt guards toolcheck guard-examples guard-render bench bench-report \
 	guard-readmes guard-private guard-untrusted-render guard-tables guard-tables-update audit-patterns audit-patterns-update gnovet gnovet-update review-advice \
 	verify deps deps-chain bump-deps manifest readme readmes gen check \
-	sync graph publish republish status home-push home-packages report preview site web test-web clean
+	sync graph publish republish onyx-bundle status home-push home-packages report preview site web test-web clean
 
 help: ## show this help
 	@awk 'BEGIN{FS=":.*?## "} /^##@/{printf "\n%s\n",substr($$0,5)} /^[a-z][a-z-]*:.*?## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -149,6 +149,26 @@ publish: ## publish what the chain is missing, in dependency order; PRINT=1 plan
 # removes it. Add PRINT=1 to keep planning.
 republish: ## replace live PRIVATE realms whose source drifted from the chain (resets their state); no PKG= and no ALL=1 only plans; slow without PKG=; KEY= names the gnokey key
 	$(GNOPM) publish -republish $(if $(or $(PRINT),$(if $(or $(PKG),$(ALL)),,1)),-print,) $(if $(KEY),-key $(KEY),) $(PKG)
+
+# The affinity chain on onyx-1, under a signer namespace: what PR #432 published. It writes
+# .cache/onyx-bundle/deploy.sh and never signs. Every path the first publish took is immutable
+# there (a private realm's too, for this purpose: republishing it in place would reset it), so
+# to republish give each package already on onyx a new major, all at once (one left behind
+# makes the run stop half-published): ARGS="$(ONYX_REPUBLISH)". Checked against onyx-1 on
+# 2026-12-10: lineage, affinity, graph, reader, iface, scoped and snapshot are live at v0 and v1
+# under ONYX_NS, rich, page, gen1 and gen2 at v0; teams and events are fresh.
+ONYX_REPUBLISH = -version p/moul/lineage=v2 -version p/moul/affinity=v2 -version p/moul/affinity/rich=v1 -version p/moul/affinity/graph=v2 -version p/moul/affinity/page=v1 -version r/moul/affinity/gen1=v1 -version r/moul/affinity/gen2=v1 -version r/moul/affinity/examples/reader=v2 -version r/moul/affinity/examples/iface=v2 -version r/moul/affinity/examples/scoped=v2 -version r/moul/affinity/examples/snapshot=v2
+#
+# What the 3dc8394 publish (2026-12-10) left live under ONYX_NS, for a partial bundle that
+# uploads only what changed and imports the rest from there: ARGS="$(ONYX_LIVE) -version ..."
+# with AFFINITY_PKGS= naming the changed packages and ONYX_CALLS= empty.
+ONYX_LIVE = -live p/moul/lineage=v2 -live p/moul/affinity=v2 -live p/moul/affinity/rich=v1 -live p/moul/affinity/graph=v2 -live p/moul/affinity/page=v1 -live r/moul/affinity/gen1=v1 -live r/moul/affinity/gen2=v1
+ONYX_NS       ?= g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z
+AFFINITY_PKGS ?= p/moul/lineage p/moul/affinity p/moul/affinity/rich p/moul/affinity/graph p/moul/affinity/page p/moul/affinity/teams r/moul/affinity/gen1 r/moul/affinity/gen2 r/moul/affinity/examples/reader r/moul/affinity/examples/scoped r/moul/affinity/examples/snapshot r/moul/affinity/examples/iface r/moul/affinity/examples/teams r/moul/affinity/examples/events
+ONYX_OUT      ?= $(CURDIR)/.cache/onyx-bundle
+ONYX_CALLS    ?= -call 'r/moul/affinity/gen1:AllowExtension:@r/moul/affinity/gen2'
+onyx-bundle: ## write an onyx-1 deploy script for the affinity chain under ONYX_NS; never signs
+	go -C tools tool onyxbundle -root $(CURDIR) -ns $(ONYX_NS) -out $(ONYX_OUT) $(ONYX_CALLS) $(ARGS) $(AFFINITY_PKGS)
 
 status: ## refresh on-chain upload status for every network; needs gnokey
 	$(GNOCONTRACTS) status $(if $(NET),-net $(NET),)

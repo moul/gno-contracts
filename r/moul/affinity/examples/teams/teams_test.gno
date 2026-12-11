@@ -1,0 +1,223 @@
+package teams
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	builder "gno.land/p/moul/affinity/teams/v0"
+	"gno.land/p/nt/testutils/v0"
+	"gno.land/p/nt/uassert/v0"
+	gen1 "gno.land/r/moul/affinity/gen1/v0"
+	gen2 "gno.land/r/moul/affinity/gen2/v0"
+)
+
+func reset() {
+	g = mustGraph()
+	people = nil
+}
+
+func hacker(i int) address { return testutils.TestAddress("hacker" + strconv.Itoa(i)) }
+
+func teamOf(ts []builder.Team, a address) int { return builder.TeamOf(ts, a) }
+
+// Eight hackers in two friend groups of four, each group tied all round in
+// the hackathon scope; 0 and 4 matched across the groups; 3 vetoes 7 in the
+// global graph. testing.SetRealm lasts for the calling frame only, so every
+// call below sets it itself.
+func TestTeams(cur realm, t *testing.T) {
+	reset()
+	for i := 0; i < 8; i++ {
+		testing.SetRealm(testing.NewUserRealm(hacker(i)))
+		Join(cross(cur))
+	}
+	for _, grp := range [][]int{{0, 1, 2, 3}, {4, 5, 6, 7}} {
+		for _, i := range grp {
+			for _, j := range grp {
+				if i != j {
+					testing.SetRealm(testing.NewUserRealm(hacker(i)))
+					Set(cross(cur), hacker(j), 60+i+j)
+				}
+			}
+		}
+	}
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Set(cross(cur), hacker(4), 90)
+	testing.SetRealm(testing.NewUserRealm(hacker(4)))
+	Set(cross(cur), hacker(0), 90)
+	testing.SetRealm(testing.NewUserRealm(hacker(4)))
+	Propose(cross(cur), hacker(0))
+	testing.SetRealm(testing.NewUserRealm(hacker(3)))
+	gen1.Set(cross(cur), "", hacker(7), -50)
+
+	// The match (90) beats every tie inside the groups (73 at most), so 0 and
+	// 4 sit together and their two groups stay whole: teams of 3, 3 and 2,
+	// not two teams of 4 that would break the groups' strongest ties.
+	ts := Teams()
+	uassert.Equal(t, 3, len(ts))
+	total := 0
+	for _, tm := range ts {
+		uassert.True(t, len(tm.Members) <= TeamSize)
+		uassert.True(t, tm.Cohesion > 0)
+		total += len(tm.Members)
+	}
+	uassert.Equal(t, 8, total)
+	uassert.Equal(t, teamOf(ts, hacker(0)), teamOf(ts, hacker(4)), "a match sits together")
+	uassert.NotEqual(t, teamOf(ts, hacker(3)), teamOf(ts, hacker(7)), "a global veto never shares a team")
+
+	// The hackathon owns its scope: generation 1's "hackathon:" rows are hidden.
+	testing.SetRealm(testing.NewUserRealm(hacker(1)))
+	gen1.Set(cross(cur), Scope, hacker(2), -100)
+	uassert.True(t, Reader().Mutual(Scope, hacker(1), hacker(2)) > 0)
+}
+
+func TestTeamsRules(cur realm, t *testing.T) {
+	reset()
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Join(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	uassert.AbortsContains(t, cur, "already joined", func() { Join(cross(cur)) })
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	uassert.AbortsContains(t, cur, "has not joined", func() { Set(cross(cur), hacker(1), 50) })
+	testing.SetRealm(testing.NewUserRealm(hacker(1)))
+	uassert.AbortsContains(t, cur, "has not joined", func() { Set(cross(cur), hacker(0), 50) })
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Leave(cross(cur))
+	uassert.Equal(t, 0, len(People()))
+	for i := 0; i < MaxPeople; i++ {
+		testing.SetRealm(testing.NewUserRealm(hacker(100 + i)))
+		Join(cross(cur))
+	}
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	uassert.AbortsContains(t, cur, "full", func() { Join(cross(cur)) })
+	uassert.Equal(t, MaxPeople/TeamSize, len(Teams()), "strangers fill teams evenly")
+
+	// The organizer cleans a roster filled by strangers.
+	testing.SetRealm(testing.NewUserRealm(hacker(100)))
+	uassert.AbortsContains(t, cur, "only the organizer", func() { Kick(cross(cur), hacker(101)) })
+	testing.SetRealm(testing.NewUserRealm(Organizer()))
+	Kick(cross(cur), hacker(101))
+	uassert.Equal(t, MaxPeople-1, len(People()))
+	testing.SetRealm(testing.NewUserRealm(Organizer()))
+	NewRound(cross(cur))
+	uassert.Equal(t, 0, len(People()))
+
+	// Removing an edge works toward somebody who left.
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Join(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(hacker(1)))
+	Join(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Set(cross(cur), hacker(1), 70)
+	testing.SetRealm(testing.NewUserRealm(hacker(1)))
+	Leave(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	Set(cross(cur), hacker(1), 0)
+	_, ok := Reader().Edge(Scope, hacker(0), hacker(1))
+	uassert.False(t, ok)
+
+	testing.SetRealm(testing.NewUserRealm(hacker(0)))
+	uassert.AbortsContains(t, cur, "no registered heir", func() { Reparent(cross(cur)) })
+}
+
+// The live end-to-end run on onyx-1 (2026-12-10, PR 432), replayed: six
+// accounts over generation 1, generation 2 and this realm. Community A is t1
+// t2 t3 (mutual 70 to 90), community B is t4 t5 (mutual 90), a weak bridge t3
+// t4 (20 and 25), t6 one-sided toward t2 and vetoing t1, everything in the
+// global scope as it was declared live. Not a filetest: this realm is private,
+// and a filetest can neither import a private realm nor see its package.
+func TestLiveOnyx(cur realm, t *testing.T) {
+	reset()
+	ts := make([]address, 7)
+	for i := 1; i <= 6; i++ {
+		ts[i] = testutils.TestAddress("t" + strconv.Itoa(i))
+	}
+	for _, e := range [][3]int{
+		{1, 2, 90}, {2, 1, 85}, {1, 3, 80}, {3, 1, 75}, {2, 3, 70}, {3, 2, 80},
+		{4, 5, 90}, {5, 4, 90},
+		{3, 4, 20}, {4, 3, 25},
+		{6, 2, 60},  // one-sided
+		{6, 1, -50}, // veto
+	} {
+		testing.SetRealm(testing.NewUserRealm(ts[e[0]]))
+		gen1.Set(cross(cur), "", ts[e[1]], e[2])
+	}
+	r := gen1.Reader()
+
+	uassert.Equal(t, 85, r.Mutual("", ts[1], ts[2]), "min of 90 and 85")
+	sug := r.Suggest("", ts[1], 5)
+	uassert.Equal(t, 1, len(sug))
+	uassert.Equal(t, ts[4], sug[0].Addr, "t4 through t3")
+	uassert.Equal(t, 15, sug[0].Score)
+	uassert.Equal(t, r.Cluster("", ts[1]), r.Cluster("", ts[3]))
+	uassert.NotEqual(t, r.Cluster("", ts[1]), r.Cluster("", ts[5]))
+
+	// The veto and the one-sided edge, never exercised live.
+	uassert.Equal(t, 0, r.Mutual("", ts[6], ts[1]))
+	uassert.Equal(t, 0, r.Mutual("", ts[6], ts[2]), "one-sided is not mutual")
+	uassert.Equal(t, 0, len(r.Suggest("", ts[6], 5)), "a veto and a one-sided edge open no path")
+	for _, s := range r.Suggest("", ts[2], 5) {
+		uassert.NotEqual(t, ts[6], s.Addr)
+	}
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	uassert.AbortsContains(t, cur, "no mutual affinity", func() { gen1.Propose(cross(cur), "", ts[6]) }, "vetoed")
+	testing.SetRealm(testing.NewUserRealm(ts[2]))
+	uassert.AbortsContains(t, cur, "no mutual affinity", func() { gen1.Propose(cross(cur), "", ts[6]) }, "one-sided")
+
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	gen1.Propose(cross(cur), "", ts[2])
+	uassert.Equal(t, ts[2], r.Matches("", ts[1], 0)[0].Addr)
+
+	// Generation 2 writes through to generation 1.
+	testing.SetRealm(testing.NewUserRealm(gen1.Owner()))
+	gen1.AllowExtension(cross(cur), "gno.land/r/moul/affinity/gen2/v0")
+	testing.SetOriginCaller(ts[5])
+	testing.SetRealm(testing.NewUserRealm(ts[5]))
+	gen2.Set(cross(cur), "", ts[6], 60, "rust,climbing")
+	e, ok := r.Edge("", ts[5], ts[6])
+	uassert.True(t, ok)
+	uassert.Equal(t, 60, e.Weight)
+	uassert.Equal(t, "rust,climbing", strings.Join(gen2.Reader().Tags("", ts[5], ts[6]), ","))
+
+	// The hackathon: everybody joins, one edge in the hackathon scope.
+	for i := 1; i <= 6; i++ {
+		testing.SetRealm(testing.NewUserRealm(ts[i]))
+		Join(cross(cur))
+	}
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	Set(cross(cur), ts[2], 80)
+
+	proposed := Teams()
+	uassert.Equal(t, 2, len(proposed))
+	uassert.Equal(t, teamOf(proposed, ts[4]), teamOf(proposed, ts[5]), "the strongest pair is never split by a bridge")
+	uassert.Equal(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[2]))
+	uassert.Equal(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[3]))
+	uassert.NotEqual(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[6]), "a global veto never shares a team")
+}
+
+// Five hackers: 0-1-2 tied all round, 3 and 4 tied to each other. An Example
+// has no realm to call from, so it fills the realm's state directly.
+func ExampleRender() {
+	reset()
+	for i := 0; i < 5; i++ {
+		people = append(people, hacker(i))
+	}
+	for _, p := range [][2]int{{0, 1}, {1, 2}, {0, 2}, {3, 4}} {
+		g.Set(Scope, hacker(p[0]), hacker(p[1]), 80, 1)
+		g.Set(Scope, hacker(p[1]), hacker(p[0]), 70, 1)
+	}
+	print(Render(""))
+	// Output:
+	// # Hackathon teams
+	// Join, say whom you would like to build with, and the graph proposes teams of 4: matched pairs and ties of 50 or more (yours here, else your global ones) stay together, weaker ties only decide seating, nobody sits with someone they keep away. This realm reads generation 1 live and owns `hackathon:`.
+	//
+	// [Join](/r/moul/affinity/examples/teams/v0$help&func=Join) · [I would build with](/r/moul/affinity/examples/teams/v0$help&func=Set&to=&weight=50) · [Pair me for sure](/r/moul/affinity/examples/teams/v0$help&func=Propose&to=)
+	//
+	// ## Proposed teams
+	// 5 of 32 places taken.
+	//
+	// | team | members | cohesion | matched pairs |
+	// | --- | --- | --- | --- |
+	// | 1 | `g1dpskx6…xux4`, `g1dpskx6…d4u8`, `g1dpskx6…f0fq` | 210 | 0 |
+	// | 2 | `g1dpskx6…9glf`, `g1dpskx6…zxnj` | 70 | 0 |
+}

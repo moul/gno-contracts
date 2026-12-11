@@ -48,17 +48,19 @@ function makeEl() {
 // request is MADE, so every answer is a snapshot of the chain at that moment,
 // and it is only delivered when the test flushes. That is what lets a test
 // hold an old read in flight while the chain moves on.
-export function mount(app, { answer, address = ME, wallet: mode = "gnokey", setup = () => {} }) {
+// answer gets the realm path as a third argument, for an app that reads
+// several realms; ctx adds fields to what the app is mounted with.
+export function mount(app, { answer, address = ME, wallet: mode = "gnokey", setup = () => {}, ctx = {} }) {
   const el = makeEl();
   setup(el);
 
   const pending = [];
-  const req = (kind, expr) => new Promise((resolve, reject) => {
+  const req = (kind, expr, path) => new Promise((resolve, reject) => {
     let out;
-    try { out = answer(kind, expr); } catch (e) { out = e; }
+    try { out = answer(kind, expr, path); } catch (e) { out = e; }
     pending.push(() => (out instanceof Error ? reject(out) : resolve(out)));
   });
-  const client = { eval: (_, expr) => req("eval", expr), render: (_, args) => req("render", args) };
+  const client = { eval: (path, expr) => req("eval", expr, path), render: (path, args) => req("render", args, path) };
 
   const calls = [];
   const adena = [];
@@ -75,11 +77,18 @@ export function mount(app, { answer, address = ME, wallet: mode = "gnokey", setu
     return new Promise((resolve, reject) => adena.push({ resolve, reject }));
   };
 
+  const callPath = async (path, func, args = [], opts = {}) => {
+    calls.push({ path, func, args });
+    opts.onSubmit?.();
+    if (mode === "gnokey") return { manual: true };
+    return new Promise((resolve, reject) => adena.push({ resolve, reject }));
+  };
+
   let poll = null;
   const realSetInterval = globalThis.setInterval;
   globalThis.setInterval = (fn) => { poll = fn; return 0; };
   try {
-    app.mount(el, { client, net: "test", path: "gno.land/r/test", call, wallet });
+    app.mount(el, { client, net: "test", path: "gno.land/r/test", call, callPath, wallet, ...ctx });
   } finally {
     globalThis.setInterval = realSetInterval;
   }
