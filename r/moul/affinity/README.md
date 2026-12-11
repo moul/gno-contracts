@@ -13,7 +13,7 @@ and the copy-paste.
 | [`gen2`](./gen2) | `r/moul/affinity/gen2/v0` | the richer successor: writes base edges THROUGH generation 1, adds tags and profiles, reads both joined; its own lifecycle for its rows |
 | [`examples/reader`](./examples/reader) | `.../examples/reader/v0` | imports gen1, holds nothing, renders "people you may like" |
 | [`examples/scoped`](./examples/scoped) | `.../examples/scoped/v0` | its own `example:` graph FOLLOW-attached to gen1, owning its scope; `Reparent` onto gen1's heir |
-| [`examples/teams`](./examples/teams) | `.../examples/teams/v0` | a hackathon team builder in `hackathon:`: teams of 4 from matches, clusters and mutual ties |
+| [`examples/teams`](./examples/teams) | `.../examples/teams/v0` | a hackathon team builder in `hackathon:`: teams of 4 from matches, then the strongest ties (scope first, else global) |
 | [`examples/events`](./examples/events) | `.../examples/events/v0` | an event matchmaker: intros among attendees only, ratings in `event:<id>:` |
 | [`examples/snapshot`](./examples/snapshot) | `.../examples/snapshot/v0` | a contest in rounds on its own snapshotting graph |
 | [`examples/iface`](./examples/iface) | `.../examples/iface/v0` | depends on the ABI only; team builder over any Reader |

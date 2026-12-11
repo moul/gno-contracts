@@ -1,6 +1,8 @@
 package events
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
@@ -75,6 +77,75 @@ func TestIntros(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsContains(t, cur, "must attend", func() { Met(cross(cur), "devcon", bob, 50) })
+}
+
+// The live end-to-end run on onyx-1 (2026-12-10, PR 432), replayed over
+// generation 1 and this realm: A = t1 t2 t3 (mutual 70 to 90), B = t4 t5
+// (mutual 90), a weak bridge t3 t4 (20 and 25), t6 one-sided toward t2 and
+// vetoing t1, all global. The veto and the one-sided edge were never
+// exercised live. Not a filetest: this realm is private, and a filetest can
+// neither import a private realm nor see its package.
+func TestLiveOnyx(cur realm, t *testing.T) {
+	reset()
+	ts := make([]address, 7)
+	for i := 1; i <= 6; i++ {
+		ts[i] = testutils.TestAddress("t" + strconv.Itoa(i))
+	}
+	for _, e := range [][3]int{
+		{1, 2, 90}, {2, 1, 85}, {1, 3, 80}, {3, 1, 75}, {2, 3, 70}, {3, 2, 80},
+		{4, 5, 90}, {5, 4, 90},
+		{3, 4, 20}, {4, 3, 25},
+		{6, 2, 60},  // one-sided
+		{6, 1, -50}, // veto
+	} {
+		testing.SetRealm(testing.NewUserRealm(ts[e[0]]))
+		gen1.Set(cross(cur), "", ts[e[1]], e[2])
+	}
+
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	Create(cross(cur), "onyx", "Onyx live run")
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	uassert.AbortsContains(t, cur, "already attending", func() { Attend(cross(cur), "onyx") }, "the organizer attends from Create")
+	for i := 2; i <= 6; i++ {
+		testing.SetRealm(testing.NewUserRealm(ts[i]))
+		Attend(cross(cur), "onyx")
+	}
+	uassert.Equal(t, 6, len(Attendees("onyx")))
+
+	names := func(list []Intro) string {
+		var out []string
+		for _, in := range list {
+			for i := 1; i <= 6; i++ {
+				if ts[i] == in.Addr {
+					out = append(out, "t"+strconv.Itoa(i)+"="+strconv.Itoa(in.Score))
+				}
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	// t1 reaches its own ties through each other, and t4 over the bridge.
+	uassert.Equal(t, "t3=59 t2=52 t4=15", names(Intros("onyx", ts[1])))
+	uassert.Equal(t, "t3=18", names(Intros("onyx", ts[5])))
+	uassert.Equal(t, "", names(Intros("onyx", ts[6])), "one-sided and a veto open no path")
+
+	// t2 answers t6: now t1 and t6 are two hops apart, and the veto still
+	// keeps them out of each other's intros.
+	testing.SetRealm(testing.NewUserRealm(ts[2]))
+	gen1.Set(cross(cur), "", ts[6], 60)
+	for _, in := range Intros("onyx", ts[1]) {
+		uassert.NotEqual(t, ts[6], in.Addr, "t6 keeps t1 away")
+	}
+	for _, in := range Intros("onyx", ts[6]) {
+		uassert.NotEqual(t, ts[1], in.Addr, "t6 vetoed t1")
+	}
+	uassert.Equal(t, "t3=42", names(Intros("onyx", ts[6])))
+
+	// Met lands in the event's scope only, and leaves the intros.
+	testing.SetRealm(testing.NewUserRealm(ts[1]))
+	Met(cross(cur), "onyx", ts[4], 40)
+	uassert.Equal(t, "t3=59 t2=52", names(Intros("onyx", ts[1])))
+	_, ok := gen1.Reader().Edge(Scope("onyx"), ts[1], ts[4])
+	uassert.False(t, ok)
 }
 
 func TestEventRules(cur realm, t *testing.T) {

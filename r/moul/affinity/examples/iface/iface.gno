@@ -35,63 +35,128 @@ type Team struct {
 	Cohesion int
 }
 
-// Teams splits people into teams of at most size, keeping clusters together,
-// then maximising mutual affinity, and never seating two people together
-// when either keeps the other away. Deterministic: same reader, same people,
-// same teams.
+// Teams splits people into teams of at most size, never seating two people
+// together when either keeps the other away. Deterministic: same reader,
+// same people, same teams.
+//
+//  1. Groups grow pair by pair, strongest mutual affinity first: a pair joins
+//     its two groups when they fit in size together and nobody in one keeps
+//     anybody in the other away. So a pair is split only by a veto, or when
+//     one of the two is tied at least as strongly to somebody in their own
+//     team (seating cluster by cluster split the strongest pair for a weak
+//     bridge on onyx-1, PR 432).
+//  2. Groups are seated largest first, into the team with room they have
+//     the most affinity with, a shared cluster breaking a tie, else a team of
+//     their own while fewer exist than len(people)/size rounded up.
+//
+// Bounded: at most MaxPeople people, three reads per pair.
 func Teams(r abi.Reader, scope string, people []address, size int) []Team {
 	if size < 1 {
 		size = 1
 	}
-	if len(people) > MaxPeople {
-		people = people[:MaxPeople]
-	}
-	order := make([]member, 0, len(people))
+	var who []address
 	seen := map[address]bool{}
 	for _, p := range people {
-		if seen[p] {
+		if !seen[p] && len(who) < MaxPeople {
+			seen[p] = true
+			who = append(who, p)
+		}
+	}
+	mu := map[string]int{}
+	veto := map[string]bool{}
+	var ties []tie
+	for i, a := range who {
+		for _, b := range who[i+1:] {
+			ab, _ := r.Edge(scope, a, b)
+			ba, _ := r.Edge(scope, b, a)
+			if abi.Vetoed(ab.Weight, ba.Weight) {
+				veto[key(a, b)] = true
+			} else if m := r.Mutual(scope, a, b); m > 0 {
+				mu[key(a, b)] = m
+				ties = append(ties, tie{a, b, m})
+			}
+		}
+	}
+	sort.Sort(byTie(ties))
+	vetoed := func(xs, ys []address) bool {
+		for _, x := range xs {
+			for _, y := range ys {
+				if veto[key(x, y)] {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	sum := func(xs, ys []address) int {
+		s := 0
+		for _, x := range xs {
+			for _, y := range ys {
+				s += mu[key(x, y)]
+			}
+		}
+		return s
+	}
+
+	group := map[address]int{}
+	groups := make([][]address, len(who))
+	for i, a := range who {
+		group[a], groups[i] = i, []address{a}
+	}
+	for _, t := range ties {
+		ga, gb := group[t.a], group[t.b]
+		if ga == gb || len(groups[ga])+len(groups[gb]) > size || vetoed(groups[ga], groups[gb]) {
 			continue
 		}
-		seen[p] = true
-		order = append(order, member{addr: p, label: r.Cluster(scope, p)})
+		for _, x := range groups[gb] {
+			group[x] = ga
+		}
+		groups[ga] = append(groups[ga], groups[gb]...)
+		groups[gb] = nil
 	}
-	sort.Sort(byLabel(order))
-	maxTeams := (len(order) + size - 1) / size
 
+	var order []member
+	for _, gr := range groups {
+		if len(gr) > 0 {
+			order = append(order, member{addrs: gr, label: r.Cluster(scope, gr[0])})
+		}
+	}
+	sort.Sort(bySize(order))
+	maxTeams := (len(who) + size - 1) / size
 	var teams []Team
+	var labels []address
 	for _, m := range order {
-		best, bestScore := -1, 0
+		best, bestScore, bestShared := -1, -1, false
 		for i, t := range teams {
-			if len(t.Members) >= size || vetoedWith(r, scope, m.addr, t.Members) {
+			if len(t.Members)+len(m.addrs) > size || vetoed(t.Members, m.addrs) {
 				continue
 			}
-			s := 0
-			for _, o := range t.Members {
-				s += r.Mutual(scope, m.addr, o)
-			}
-			if best < 0 || s > bestScore {
-				best, bestScore = i, s
+			s, shared := sum(t.Members, m.addrs), labels[i] == m.label
+			if s > bestScore || (s == bestScore && shared && !bestShared) {
+				best, bestScore, bestShared = i, s, shared
 			}
 		}
-		if best < 0 || (bestScore == 0 && len(teams) < maxTeams) {
-			teams = append(teams, Team{Members: []address{m.addr}})
+		if best < 0 || (bestScore == 0 && !bestShared && len(teams) < maxTeams) {
+			teams = append(teams, Team{Members: append([]address{}, m.addrs...)})
+			labels = append(labels, m.label)
 			continue
 		}
-		teams[best].Members = append(teams[best].Members, m.addr)
-		teams[best].Cohesion += bestScore
+		teams[best].Members = append(teams[best].Members, m.addrs...)
+	}
+	for i := range teams {
+		ms := teams[i].Members
+		for j, a := range ms {
+			teams[i].Cohesion += sum([]address{a}, ms[j+1:])
+		}
 	}
 	return teams
 }
 
-func vetoedWith(r abi.Reader, scope string, a address, members []address) bool {
-	for _, o := range members {
-		ab, _ := r.Edge(scope, a, o)
-		ba, _ := r.Edge(scope, o, a)
-		if abi.Vetoed(ab.Weight, ba.Weight) {
-			return true
-		}
+func key(a, b address) string {
+	if a < b {
+		return a.String() + "|" + b.String()
 	}
-	return false
+	return b.String() + "|" + a.String()
 }
 
 // RenderTeams is Teams as markdown, with interests when r is a
@@ -122,24 +187,49 @@ func Render(path string) string {
 	}
 	return md.H1("A team builder on the affinity ABI") +
 		"This realm imports only the interface package. Give it any affinity.Reader " +
-		"and a group, and it forms teams that keep clusters together, maximise mutual " +
-		"affinity and never seat two people together when either keeps the other away.\n\n" +
+		"and a group, and it forms teams around the strongest mutual ties first, so a strong pair " +
+		"is never split for a weak bridge, and never seats two people together when either keeps " +
+		"the other away.\n\n" +
 		md.LanguageCodeBlock("go", `teams := iface.Teams(affinity.Reader(), "", people, 4)
 md := iface.RenderTeams(affinity.Reader(), "", people, 4)`)
 }
 
+// member is one group to seat, under its first member's cluster label.
 type member struct {
-	addr  address
+	addrs []address
 	label address
 }
 
-type byLabel []member
+// bySize seats larger groups first, then by label and first member.
+type bySize []member
 
-func (s byLabel) Len() int      { return len(s) }
-func (s byLabel) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s byLabel) Less(i, j int) bool {
+func (s bySize) Len() int      { return len(s) }
+func (s bySize) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
+func (s bySize) Less(i, j int) bool {
+	if len(s[i].addrs) != len(s[j].addrs) {
+		return len(s[i].addrs) > len(s[j].addrs)
+	}
 	if s[i].label != s[j].label {
 		return s[i].label < s[j].label
 	}
-	return s[i].addr < s[j].addr
+	return s[i].addrs[0] < s[j].addrs[0]
+}
+
+// tie is a mutual pair, a before b in the people list.
+type tie struct {
+	a, b  address
+	score int
+}
+
+// byTie is strongest first, then by the pair's addresses.
+type byTie []tie
+
+func (s byTie) Len() int      { return len(s) }
+func (s byTie) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
+func (s byTie) Less(i, j int) bool {
+	if s[i].score != s[j].score {
+		return s[i].score > s[j].score
+	}
+	ki, kj := key(s[i].a, s[i].b), key(s[j].a, s[j].b)
+	return ki < kj
 }

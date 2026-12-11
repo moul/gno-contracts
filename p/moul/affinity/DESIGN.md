@@ -25,7 +25,7 @@ r/moul/affinity/examples/reader    imports v1 only, zero state
 r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope, Reparent
 r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
 r/moul/affinity/examples/iface     imports the ABI only, takes any Reader
-r/moul/affinity/examples/teams     own "hackathon:" graph over v1: teams of 4 from matches, clusters, ties (loop 3)
+r/moul/affinity/examples/teams     own "hackathon:" graph over v1: teams of 4 from matches, then strongest ties (loop 3)
 r/moul/affinity/examples/events    own "event:" graph over v1: intros among attendees, ratings in event:<id>: (loop 3)
 ```
 
@@ -38,12 +38,23 @@ Two realms that import v1 and use it in their own scope, the pattern @moul asked
 from the start:
 
 - **teams** runs `graph.NewChild("hackathon:", gen1.Reader(), {HalfLife: a week})`.
-  `Build(reader, scope, people, k)` takes any `affinity.Reader`: matched pairs join
-  first (strongest first, as far as k allows), each group takes its members' most
-  common cluster, groups are seated largest first into the team sharing their label,
-  else the one they have the most mutual affinity with; a veto, in the scope or in the
-  global graph it reads through, rules a team out. It reads each participant once (two
-  `Out` scans, one `Mutuals` scan, cluster, matches), then works in memory.
+  `Build(reader, scope, people, k)` takes any `affinity.Reader`: groups grow pair by
+  pair, matched pairs first, then every tie, strongest first, as far as k allows; then
+  groups are seated largest first into the team they have the most affinity with, a
+  shared cluster only breaking a tie. A pair's affinity is its mutual in the scope, else
+  its global mutual. A veto, in the scope or in the global graph it reads through, rules
+  a team out. It reads each participant once (two `Out` scans, two `Mutuals` scans,
+  cluster, matches), then works in memory.
+- **The live onyx-1 run (2026-12-10) found the first cut wrong.** It seated groups by
+  cluster first and filled a cluster's team greedily: with A = t1 t2 t3, B = t4 t5 at
+  90 and a 20/25 bridge t3 t4, t4 joined A's team and t5 sat alone. And the hackathon
+  scope was nearly empty, because the communities were declared globally. Now a pair is
+  split only by a veto, or when one of the two is matched or tied at least as strongly
+  inside their own team (`teams.TestBuildKeepsStrongPairs`, random graphs, and
+  `TestLiveOnyx`, the whole run replayed with the veto and the one-sided edge it never
+  exercised). The cost: an explicit match can leave a team of 2 rather than break two
+  groups' strongest ties to make two teams of 4. examples/iface had the same flaw and
+  the same fix.
 - **events** runs one child over the `event:` prefix, so every `event:<id>:` scope is
   its own. An intro is an attendee two global mutual hops away (a's 16 strongest ties,
   each scanned once), restricted to the attendee list, minus whoever a rated at the
