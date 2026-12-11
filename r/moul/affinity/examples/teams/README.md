@@ -9,17 +9,15 @@ days.
   and start a `NewRound` with an empty roster.
 - `Set(to, weight)`, `Propose(to)`, `Unmatch`, `Refresh`: the graph's own calls, in
   `hackathon:` only, between participants (removing an edge works toward anybody).
-- `Teams()` proposes teams of at most 4. Groups grow pair by pair: matched pairs first,
-  then every tie, strongest first, as far as the team size allows. A pair's affinity is
-  its mutual in `hackathon:`, else its global mutual, so people who already like each
-  other start together. Clusters only break ties when the rest is seated. Never two
-  people when either keeps the other away, in `hackathon:` or in the global graph. A pair
-  is split only by a veto, or when one of the two is matched or tied at least as strongly
-  inside their own team: the live onyx-1 run put a weak bridge before the strongest pair,
-  which seating by cluster first allowed. The price: a group is never broken up to fill
-  a team, so there can be more, smaller teams than people/4 (two triangles and a pair
-  make 3 + 3 + 2). `Build(reader, scope, people, k)` is the same over any
-  `affinity.Reader`.
+- `Teams()` proposes teams of at most 4 with
+  [`p/moul/affinity/teams`](../../../../../p/moul/affinity/teams/README.md), rule C:
+  matched pairs and ties of mutual 50 or more stay together, weaker ties only decide
+  seating among the places left. A pair's affinity is its mutual in `hackathon:`, else
+  its global mutual, so people who already like each other start together. Never two
+  people when either keeps the other away, in `hackathon:` or in the global graph. Two
+  weak triangles and a weak pair make two teams of 4; two strong ones and a strong pair
+  make 3 + 3 + 2, because a strong group is never broken up. `teams.Build(reader,
+  scope, people, k)` is the same over any `affinity.Reader`.
 - `Reparent()`: anybody, once generation 1 is paused and its heir registered, so the
   global vetoes keep counting.
 

@@ -29,6 +29,10 @@ module = "gno.land/p/moul/affinity/rich/v0"
 source = { dir = "p/moul/affinity/rich" }
 
 [[module]]
+module = "gno.land/p/moul/affinity/teams/v0"
+source = { dir = "p/moul/affinity/teams" }
+
+[[module]]
 module = "gno.land/p/moul/affinity/v0"
 source = { dir = "p/moul/affinity" }
 

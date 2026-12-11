@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gno.land/p/moul/affinity/graph/v0"
+	builder "gno.land/p/moul/affinity/teams/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 	gen1 "gno.land/r/moul/affinity/gen1/v0"
@@ -19,16 +19,7 @@ func reset() {
 
 func hacker(i int) address { return testutils.TestAddress("hacker" + strconv.Itoa(i)) }
 
-func teamOf(ts []Team, a address) int {
-	for i, t := range ts {
-		for _, m := range t.Members {
-			if m == a {
-				return i
-			}
-		}
-	}
-	return -1
-}
+func teamOf(ts []builder.Team, a address) int { return builder.TeamOf(ts, a) }
 
 // Eight hackers in two friend groups of four, each group tied all round in
 // the hackathon scope; 0 and 4 matched across the groups; 3 vetoes 7 in the
@@ -196,130 +187,12 @@ func TestLiveOnyx(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(ts[1]))
 	Set(cross(cur), ts[2], 80)
 
-	teams := Teams()
-	uassert.Equal(t, 2, len(teams))
-	uassert.Equal(t, teamOf(teams, ts[4]), teamOf(teams, ts[5]), "the strongest pair is never split by a bridge")
-	uassert.Equal(t, teamOf(teams, ts[1]), teamOf(teams, ts[2]))
-	uassert.Equal(t, teamOf(teams, ts[1]), teamOf(teams, ts[3]))
-	uassert.NotEqual(t, teamOf(teams, ts[1]), teamOf(teams, ts[6]), "a global veto never shares a team")
-}
-
-// What a pair declared in the scope overrides its global mutual, even when
-// lower: globally a-b and c-d are at 90, in the hackathon a-c and b-d are at
-// 60 and a-b, c-d only at 10, so the teams of 2 are a-c and b-d.
-func TestBuildScopeOverridesGlobal(t *testing.T) {
-	gr, err := graph.NewRoot("", graph.Options{})
-	uassert.NoError(t, err)
-	a, b, c, d := hacker(50), hacker(51), hacker(52), hacker(53)
-	for _, e := range []struct {
-		scope string
-		x, y  address
-		w     int
-	}{
-		{"", a, b, 90}, {"", c, d, 90},
-		{Scope, a, b, 10}, {Scope, c, d, 10},
-		{Scope, a, c, 60}, {Scope, b, d, 60},
-	} {
-		for _, p := range [][2]address{{e.x, e.y}, {e.y, e.x}} {
-			_, err := gr.Set(e.scope, p[0], p[1], e.w, 1)
-			uassert.NoError(t, err)
-		}
-	}
-	teams := Build(gr.View(), Scope, []address{a, b, c, d}, 2)
-	uassert.Equal(t, 2, len(teams))
-	uassert.Equal(t, teamOf(teams, a), teamOf(teams, c))
-	uassert.Equal(t, teamOf(teams, b), teamOf(teams, d))
-	uassert.Equal(t, 120, teams[0].Cohesion+teams[1].Cohesion, "cohesion reads the scope's 60, not the global 90")
-}
-
-// xorshift is a deterministic generator for the property test.
-type xorshift uint64
-
-func (x *xorshift) next(n int) int {
-	*x ^= *x << 13
-	*x ^= *x >> 7
-	*x ^= *x << 17
-	return int(uint64(*x) % uint64(n))
-}
-
-// TestBuildKeepsStrongPairs: on random small graphs (ties in the scope and
-// globally, some vetoes, no matches), no proposal separates a pair whose
-// affinity is higher than every tie either of the two has inside their own
-// team, unless one keeps the other away. Every person is seated once, and no
-// team is larger than k.
-func TestBuildKeepsStrongPairs(t *testing.T) {
-	const scope = "hackathon:"
-	for seed := 1; seed <= 24; seed++ {
-		rng := xorshift(uint64(seed) * 0x9E3779B97F4A7C15)
-		n, k := 4+rng.next(6), 2+rng.next(3)
-		gr, err := graph.NewRoot("", graph.Options{})
-		uassert.NoError(t, err)
-		ppl := make([]address, n)
-		for i := range ppl {
-			ppl[i] = testutils.TestAddress("p" + strconv.Itoa(seed) + "-" + strconv.Itoa(i))
-		}
-		for i := range ppl {
-			for j := range ppl {
-				if i == j || rng.next(3) == 0 {
-					continue
-				}
-				w := 1 + rng.next(100)
-				if rng.next(12) == 0 {
-					w = -w
-				}
-				s := scope
-				if rng.next(4) == 0 {
-					s = ""
-				}
-				_, err := gr.Set(s, ppl[i], ppl[j], w, 1)
-				uassert.NoError(t, err)
-			}
-		}
-		v := gr.View()
-		aff := func(a, b address) int {
-			if m := v.Mutual(scope, a, b); m > 0 {
-				return m
-			}
-			return v.Mutual("", a, b)
-		}
-		away := func(a, b address) bool {
-			for _, s := range []string{scope, ""} {
-				for _, e := range [][2]address{{a, b}, {b, a}} {
-					if ed, ok := v.Edge(s, e[0], e[1]); ok && ed.Weight < 0 {
-						return true
-					}
-				}
-			}
-			return false
-		}
-		teams := Build(v, scope, ppl, k)
-		seated := 0
-		for _, tm := range teams {
-			uassert.True(t, len(tm.Members) <= k, "seed "+strconv.Itoa(seed)+": a team over k")
-			seated += len(tm.Members)
-		}
-		uassert.Equal(t, n, seated, "seed "+strconv.Itoa(seed)+": everybody seated once")
-		best := func(a address) int {
-			m := 0
-			for _, x := range teams[teamOf(teams, a)].Members {
-				if x != a && aff(a, x) > m {
-					m = aff(a, x)
-				}
-			}
-			return m
-		}
-		for i, a := range ppl {
-			for _, b := range ppl[i+1:] {
-				m := aff(a, b)
-				if m == 0 || teamOf(teams, a) == teamOf(teams, b) || away(a, b) {
-					continue
-				}
-				if m > best(a) && m > best(b) {
-					t.Errorf("seed %d, k %d: split a pair at %d whose best ties inside are %d and %d", seed, k, m, best(a), best(b))
-				}
-			}
-		}
-	}
+	proposed := Teams()
+	uassert.Equal(t, 2, len(proposed))
+	uassert.Equal(t, teamOf(proposed, ts[4]), teamOf(proposed, ts[5]), "the strongest pair is never split by a bridge")
+	uassert.Equal(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[2]))
+	uassert.Equal(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[3]))
+	uassert.NotEqual(t, teamOf(proposed, ts[1]), teamOf(proposed, ts[6]), "a global veto never shares a team")
 }
 
 // Five hackers: 0-1-2 tied all round, 3 and 4 tied to each other. An Example
@@ -336,7 +209,7 @@ func ExampleRender() {
 	print(Render(""))
 	// Output:
 	// # Hackathon teams
-	// Join, say whom you would like to build with, and the graph proposes teams of 4: matched pairs together, then the strongest ties (yours here, else your global ones), nobody with someone they keep away. This realm reads generation 1 live and owns `hackathon:`.
+	// Join, say whom you would like to build with, and the graph proposes teams of 4: matched pairs and ties of 50 or more (yours here, else your global ones) stay together, weaker ties only decide seating, nobody sits with someone they keep away. This realm reads generation 1 live and owns `hackathon:`.
 	//
 	// [Join](/r/moul/affinity/examples/teams/v0$help&func=Join) · [I would build with](/r/moul/affinity/examples/teams/v0$help&func=Set&to=&weight=50) · [Pair me for sure](/r/moul/affinity/examples/teams/v0$help&func=Propose&to=)
 	//

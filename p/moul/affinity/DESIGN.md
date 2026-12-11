@@ -19,13 +19,14 @@ p/moul/affinity/v0       ABI only: Edge, Reader, ValidateScope, MutualOf (stdlib
 p/moul/affinity/rich/v0  the optional ABI: rich.Reader (Tags, Profile), Profile  <- affinity
 p/moul/affinity/graph/v0 the implementation                                    <- lineage, affinity, rich
 p/moul/affinity/page/v0  an address page from any affinity.Reader              <- affinity
+p/moul/affinity/teams/v0 the one team builder, rule C, over any affinity.Reader <- affinity
 r/moul/affinity/gen1/v0  generation 1, the canonical graph ("v1" below)        <- graph, page
 r/moul/affinity/gen2/v0  generation 2, the richer successor ("v2" below)       <- gen1, graph, page, rich
 r/moul/affinity/examples/reader    imports v1 only, zero state
 r/moul/affinity/examples/scoped    own "example:" graph, FOLLOW-attached to v1, owning its scope, Reparent
 r/moul/affinity/examples/snapshot  a contest in rounds, its own snapshotting graph
-r/moul/affinity/examples/iface     imports the ABI only, takes any Reader
-r/moul/affinity/examples/teams     own "hackathon:" graph over v1: teams of 4 from matches, then strongest ties (loop 3)
+r/moul/affinity/examples/iface     imports the ABI and the teams library only, takes any Reader
+r/moul/affinity/examples/teams     own "hackathon:" graph over v1: teams of 4 with the teams library (loop 3)
 r/moul/affinity/examples/events    own "event:" graph over v1: intros among attendees, ratings in event:<id>: (loop 3)
 ```
 
@@ -56,6 +57,21 @@ from the start:
   to fill a team, so `len(people)/k` rounded up is a target, not a bound: two triangles
   and a pair make 3 + 3 + 2 for k = 4, however weak their ties, where the first cut made
   two teams of 4. examples/iface had the same flaw and the same fix.
+- **Rule C (2026-12-11, @moul's decision on that cost)**: only a match or a tie of
+  mutual `teams.Glue = 50` or more glues two people into a team; a weaker tie only
+  decides seating. The "never split" property now holds from 50 up: a pair at 50 or
+  more is split only by a veto, or by a match or a tie at least as strong inside one of
+  the two's own team. Weak ties still grow groups, strongest first, but only while the
+  groups pack into the target number of teams (first-fit decreasing on the group
+  sizes), so they never leave a team short: two weak triangles and a weak pair make
+  4 + 4, two strong ones and a strong pair still make 3 + 3 + 2. Among equal weak ties
+  the pair more tied to the rest goes first, so a weak triangle closes before a weak pair
+  takes its places (`teams/filetests/z_rule_c_filetest.gno`, `z_live_onyx_filetest.gno`,
+  `TestNeverSplitAboveGlue`).
+- **One builder** (2026-12-11): the builder lives in `p/moul/affinity/teams`, a pure
+  library on the ABI; examples/teams and examples/iface call it, so the two copies that
+  had drifted (iface read pairwise with `Edge`, ignored matches and the global
+  fallback) are one. iface still imports no graph and no realm.
 - **events** runs one child over the `event:` prefix, so every `event:<id>:` scope is
   its own. An intro is an attendee two global mutual hops away (a's 16 strongest ties,
   each scanned once), restricted to the attendee list, minus whoever a rated at the
@@ -642,6 +658,25 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 15. **The review's leftovers, decided**: page links render only a lowercase
     alphanumeric address as a link (a foreign Reader can return anything), and
     onyxbundle replaces control characters in the `#` lines of deploy.sh.
+
+### 2026-12-11, rule C and the web app
+
+16. **A match glues at any score.** Rule C names ties; a match is both people asking to
+    sit together ("Pair me for sure" in the teams Render), so it keeps gluing whatever
+    its mutual. The cost: a weak match can still leave a team short, which only the two
+    people who proposed it can cause.
+17. **iface returns `teams.Team`** (with `Matched`) instead of its own type: one shape
+    for one builder. iface is not on mainnet, so its signature is still free.
+18. **iface now reads the global scope as a fallback** like examples/teams, since the
+    library does; a caller passing `""` sees no difference.
+19. **The library's import is aliased `builder`** in examples/teams: a realm named
+    `teams` importing a package named `teams` compiles, and reads like a recursion.
+20. **The web app reads onyx-1 only**, the one chain the affinity packages are live on;
+    its card points there (`?net=onyx`) and its Render, Functions and Source tabs read
+    the live `gen1/v1` path (`onchain` in `web/apps/index.js`). One gen2 address page
+    per person (`vm/qrender`) is the whole read: profile, mutual ties, clusters,
+    suggestions, matches, declared and declared about, so a crawl costs one call per
+    person, capped at 40.
 
 
 ## Limits, said plainly

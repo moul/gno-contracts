@@ -4,11 +4,12 @@
 //
 // Participants Join, declare in the hackathon scope whom they would like to
 // build with (Set), and may lock a pairing in with Propose, the graph's
-// incremental matching. Teams() then proposes groups of at most TeamSize:
-// matched pairs sit together first, then the strongest ties, a pair's
-// affinity being its mutual in the hackathon scope or else its global one, and
-// two people never share a team when either keeps the other away, in the
-// hackathon scope or in the global graph it reads through.
+// incremental matching. Teams() then proposes groups of at most TeamSize with
+// p/moul/affinity/teams: matched pairs and ties of mutual 50 or more sit
+// together, weaker ties only decide seating, a pair's affinity being its
+// mutual in the hackathon scope or else its global one, and two people never
+// share a team when either keeps the other away, in the hackathon scope or in
+// the global graph it reads through.
 //
 // It owns "hackathon:" (generation 1 accepts any scope, so anybody could
 // write rows there; this graph hides them) and reads every other scope of
@@ -28,12 +29,11 @@ import (
 	"chain"
 	"chain/runtime"
 	"chain/runtime/unsafe"
-	"sort"
 	"strconv"
 	"strings"
 
 	"gno.land/p/moul/affinity/graph/v0"
-	abi "gno.land/p/moul/affinity/v0"
+	builder "gno.land/p/moul/affinity/teams/v0"
 	"gno.land/p/moul/kit/ui/v0"
 	"gno.land/p/moul/md/v0"
 	gen1 "gno.land/r/moul/affinity/gen1/v0"
@@ -45,8 +45,8 @@ const (
 	// TeamSize is the most people a proposed team holds.
 	TeamSize = 4
 	// MaxPeople bounds the participants, and with them Teams(): the builder
-	// compares people pairwise, so its reads grow with the square.
-	MaxPeople = 32
+	// compares groups pairwise, and counts its own builder.MaxPeople at most.
+	MaxPeople = builder.MaxPeople
 	// HalfLife is a week at 3 s a block, for the hackathon scope's clusters.
 	HalfLife = 201600
 
@@ -227,296 +227,31 @@ func People() []address { return append([]address{}, people...) }
 // scope.
 func Reader() graph.View { return g.View() }
 
-// Team is one proposed team.
-type Team struct {
-	Members []address
-	// Cohesion is the sum of affinity over every pair in the team: the
-	// pair's mutual in the scope, else its global mutual.
-	Cohesion int
-	// Matched is how many of its pairs are matches.
-	Matched int
-}
-
-// Teams proposes teams of at most TeamSize from the participants.
-func Teams() []Team { return Build(g.View(), Scope, people, TeamSize) }
-
-// Build proposes teams of at most k from people, reading r in scope. It
-// takes any affinity.Reader, so another realm can run it over its own graph.
-//
-// A pair's affinity is its mutual in scope, or its global mutual when it has
-// none in scope: a hackathon starts from who already likes whom, and what
-// the pair declared for the hackathon overrides it.
-//
-//  1. Groups grow pair by pair: matched pairs first, strongest first, then
-//     every other pair with affinity, strongest first. A pair joins its two
-//     groups when they fit in k together and nobody in one keeps anybody in
-//     the other away.
-//  2. Groups are seated largest first: into the team with room they have the
-//     most affinity with, a shared cluster label breaking a tie, else a team
-//     of their own while fewer teams exist than len(people)/k rounded up. A
-//     veto, either way, rules a team out.
-//
-// So a pair ends up split only when one of the two keeps the other away, or
-// one of them is matched, or tied at least as strongly, to somebody in their
-// own team (the live onyx-1 run seated a weak bridge before the strongest
-// pair, which seating by cluster first allowed; TestBuildKeepsStrongPairs).
-// The price: a group is never broken up to fill a team, so len(people)/k
-// rounded up is a target, not a bound. Two triangles and a pair make three
-// teams of 3, 3 and 2 for k = 4, however weak their ties.
-//
-// Deterministic, and bounded: at most MaxPeople people, each read once (two
-// Out scans, two Mutuals scans, their cluster and matches), then pure work.
-func Build(r abi.Reader, scope string, people []address, k int) []Team {
-	if k < 1 {
-		k = 1
-	}
-	in := map[address]bool{}
-	var who []address
-	for _, p := range people {
-		if !in[p] && len(who) < MaxPeople {
-			in[p] = true
-			who = append(who, p)
-		}
-	}
-	scopes := []string{scope}
-	if scope != abi.Global {
-		scopes = append(scopes, abi.Global)
-	}
-	f := facts{veto: map[string]bool{}, mu: map[string]int{}}
-	scoped := map[string]bool{} // the pair has a mutual in scope, which wins
-	var ties []pair
-	for _, a := range who {
-		for _, s := range scopes {
-			for _, e := range r.Out(s, a, 0) {
-				if e.Weight < 0 && in[e.To] {
-					f.veto[key(a, e.To)] = true
-				}
-			}
-		}
-		for _, s := range scopes {
-			for _, m := range r.Mutuals(s, a, 0) {
-				if !in[m.Addr] || m.Score <= 0 {
-					continue
-				}
-				kk := key(a, m.Addr)
-				if _, seen := f.mu[kk]; !seen {
-					ties = append(ties, ordered(a, m.Addr))
-				}
-				if s == scope {
-					f.mu[kk], scoped[kk] = m.Score, true
-				} else if !scoped[kk] {
-					f.mu[kk] = m.Score
-				}
-			}
-		}
-	}
-	for i := range ties {
-		ties[i].score = f.mu[key(ties[i].a, ties[i].b)]
-	}
-	sort.Sort(byPairScore(ties))
-
-	// 1. Matched pairs, strongest first, then by pair; then every tie.
-	var pairs []pair
-	for _, a := range who {
-		for _, m := range r.Matches(scope, a, 0) {
-			if in[m.Addr] && a < m.Addr {
-				pairs = append(pairs, pair{a, m.Addr, m.Score})
-			}
-		}
-	}
-	sort.Sort(byPairScore(pairs))
-	group := map[address]int{} // person -> group index
-	var groups [][]address
-	for _, a := range who {
-		group[a] = len(groups)
-		groups = append(groups, []address{a})
-	}
-	for _, list := range [][]pair{pairs, ties} {
-		for _, p := range list {
-			ga, gb := group[p.a], group[p.b]
-			if ga == gb || len(groups[ga])+len(groups[gb]) > k || f.vetoed(groups[ga], groups[gb]) {
-				continue
-			}
-			for _, x := range groups[gb] {
-				group[x] = ga
-			}
-			groups[ga] = append(groups[ga], groups[gb]...)
-			groups[gb] = nil
-		}
-	}
-
-	// 2. Seat the groups, each under its members' most common cluster label.
-	var seats []seat
-	for _, gr := range groups {
-		if len(gr) == 0 {
-			continue
-		}
-		seats = append(seats, seat{members: gr, label: commonLabel(r, scope, gr)})
-	}
-	sort.Sort(bySeat(seats))
-	maxTeams := (len(who) + k - 1) / k
-	var teams []seat
-	for _, s := range seats {
-		best, bestScore, bestShared := -1, -1, false
-		for i, t := range teams {
-			if len(t.members)+len(s.members) > k || f.vetoed(t.members, s.members) {
-				continue
-			}
-			score, shared := f.sum(t.members, s.members), t.label == s.label
-			if score > bestScore || (score == bestScore && shared && !bestShared) {
-				best, bestScore, bestShared = i, score, shared
-			}
-		}
-		if best < 0 || (bestScore == 0 && !bestShared && len(teams) < maxTeams) {
-			teams = append(teams, seat{members: append([]address{}, s.members...), label: s.label})
-			continue
-		}
-		teams[best].members = append(teams[best].members, s.members...)
-	}
-
-	out := make([]Team, 0, len(teams))
-	for _, t := range teams {
-		tm := Team{Members: t.members}
-		for i, a := range t.members {
-			for _, b := range t.members[i+1:] {
-				tm.Cohesion += f.mu[key(a, b)]
-			}
-		}
-		for _, p := range pairs {
-			if contains(t.members, p.a) && contains(t.members, p.b) {
-				tm.Matched++
-			}
-		}
-		out = append(out, tm)
-	}
-	return out
-}
-
-type pair struct {
-	a, b  address
-	score int
-}
-
-// ordered is the pair a, b with the smaller address first.
-func ordered(a, b address) pair {
-	if b < a {
-		a, b = b, a
-	}
-	return pair{a: a, b: b}
-}
-
-type byPairScore []pair
-
-func (s byPairScore) Len() int      { return len(s) }
-func (s byPairScore) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s byPairScore) Less(i, j int) bool {
-	if s[i].score != s[j].score {
-		return s[i].score > s[j].score
-	}
-	if s[i].a != s[j].a {
-		return s[i].a < s[j].a
-	}
-	return s[i].b < s[j].b
-}
-
-type seat struct {
-	members []address
-	label   address
-}
-
-// bySeat seats larger groups first, a label's groups together.
-type bySeat []seat
-
-func (s bySeat) Len() int      { return len(s) }
-func (s bySeat) Swap(i, j int) { s[i], s[j] = s[j], s[i] }
-func (s bySeat) Less(i, j int) bool {
-	if len(s[i].members) != len(s[j].members) {
-		return len(s[i].members) > len(s[j].members)
-	}
-	if s[i].label != s[j].label {
-		return s[i].label < s[j].label
-	}
-	return s[i].members[0] < s[j].members[0]
-}
-
-func contains(list []address, a address) bool {
-	for _, x := range list {
-		if x == a {
-			return true
-		}
-	}
-	return false
-}
-
-// commonLabel is the cluster most of the group's members carry, ties to the
-// smallest label.
-func commonLabel(r abi.Reader, scope string, gr []address) address {
-	count := map[address]int{}
-	var best address
-	for _, a := range gr {
-		l := r.Cluster(scope, a)
-		count[l]++
-		if best == "" || count[l] > count[best] || (count[l] == count[best] && l < best) {
-			best = l
-		}
-	}
-	return best
-}
-
-// facts is what Build read about the participants, by unordered pair: who
-// keeps whom away (either way, in scope or globally) and the pair's
-// affinity (its mutual in scope, else its global mutual).
-type facts struct {
-	veto map[string]bool
-	mu   map[string]int
-}
-
-func key(a, b address) string {
-	if a < b {
-		return a.String() + "|" + b.String()
-	}
-	return b.String() + "|" + a.String()
-}
-
-func (f facts) sum(xs, ys []address) int {
-	s := 0
-	for _, x := range xs {
-		for _, y := range ys {
-			s += f.mu[key(x, y)]
-		}
-	}
-	return s
-}
-
-func (f facts) vetoed(xs, ys []address) bool {
-	for _, x := range xs {
-		for _, y := range ys {
-			if f.veto[key(x, y)] {
-				return true
-			}
-		}
-	}
-	return false
-}
+// Teams proposes teams of at most TeamSize from the participants, with the
+// affinity chain's one builder (p/moul/affinity/teams, rule C): a match or a
+// tie of mutual builder.Glue or more keeps two people together, a weaker tie
+// only decides seating, a veto in the scope or globally keeps them apart.
+func Teams() []builder.Team { return builder.Build(g.View(), Scope, people, TeamSize) }
 
 // Render is the hackathon: participants, actions and the proposed teams.
 func Render(path string) string {
 	out := md.H1("Hackathon teams") +
 		"Join, say whom you would like to build with, and the graph proposes teams of " +
-		strconv.Itoa(TeamSize) + ": matched pairs together, then the strongest ties (yours here, else your " +
-		"global ones), nobody with someone they keep away. This realm reads generation 1 live and owns " +
+		strconv.Itoa(TeamSize) + ": matched pairs and ties of " + strconv.Itoa(builder.Glue) + " or more (yours here, else your " +
+		"global ones) stay together, weaker ties only decide seating, nobody sits with someone they keep away. " +
+		"This realm reads generation 1 live and owns " +
 		md.InlineCode(Scope) + ".\n\n" +
 		ui.Action("Join", "Join") + " · " +
 		ui.Action("I would build with", "Set", "to", "", "weight", "50") + " · " +
 		ui.Action("Pair me for sure", "Propose", "to", "") + "\n\n"
 	out += md.H2("Proposed teams") +
 		strconv.Itoa(len(people)) + " of " + strconv.Itoa(MaxPeople) + " places taken.\n\n"
-	teams := Teams()
-	if len(teams) == 0 {
+	proposed := Teams()
+	if len(proposed) == 0 {
 		return out + "Nobody has joined yet.\n"
 	}
 	t := ui.NewTable("team", "members", "cohesion", "matched pairs")
-	for i, tm := range teams {
+	for i, tm := range proposed {
 		names := make([]string, 0, len(tm.Members))
 		for _, a := range tm.Members {
 			names = append(names, ui.Addr(a))

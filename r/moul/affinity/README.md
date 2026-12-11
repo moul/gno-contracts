@@ -13,10 +13,10 @@ and the copy-paste.
 | [`gen2`](./gen2) | `r/moul/affinity/gen2/v0` | the richer successor: writes base edges THROUGH generation 1, adds tags and profiles, reads both joined; its own lifecycle for its rows |
 | [`examples/reader`](./examples/reader) | `.../examples/reader/v0` | imports gen1, holds nothing, renders "people you may like" |
 | [`examples/scoped`](./examples/scoped) | `.../examples/scoped/v0` | its own `example:` graph FOLLOW-attached to gen1, owning its scope; `Reparent` onto gen1's heir |
-| [`examples/teams`](./examples/teams) | `.../examples/teams/v0` | a hackathon team builder in `hackathon:`: teams of 4 from matches, then the strongest ties (scope first, else global) |
+| [`examples/teams`](./examples/teams) | `.../examples/teams/v0` | a hackathon team builder in `hackathon:`: teams of 4 with `p/moul/affinity/teams` (matches and ties of 50 or more stay together, scope first, else global) |
 | [`examples/events`](./examples/events) | `.../examples/events/v0` | an event matchmaker: intros among attendees only, ratings in `event:<id>:` |
 | [`examples/snapshot`](./examples/snapshot) | `.../examples/snapshot/v0` | a contest in rounds on its own snapshotting graph |
-| [`examples/iface`](./examples/iface) | `.../examples/iface/v0` | depends on the ABI only; team builder over any Reader |
+| [`examples/iface`](./examples/iface) | `.../examples/iface/v0` | depends on the ABI and the teams library only; team builder over any Reader |
 
 ## Who imports what
 
@@ -26,15 +26,16 @@ p/moul/affinity       <- nothing                      the ABI: Edge, Reader, Mut
 p/moul/affinity/rich  <- affinity                     the optional ABI: tags, profiles
 p/moul/affinity/graph <- affinity, rich, lineage      the implementation
 p/moul/affinity/page  <- affinity                     an address page over any Reader
+p/moul/affinity/teams <- affinity                     the team builder (rule C) over any Reader
 
 r/.../gen1            <- graph, page
 r/.../gen2            <- gen1, graph, page, rich
 r/.../examples/reader <- gen1, graph
 r/.../examples/scoped <- gen1, graph, page
-r/.../examples/teams  <- gen1, graph, affinity
+r/.../examples/teams  <- gen1, graph, teams
 r/.../examples/events <- gen1, graph, affinity
 r/.../examples/snapshot <- graph
-r/.../examples/iface  <- affinity, rich               nothing else, on purpose
+r/.../examples/iface  <- affinity, rich, teams        no graph, no realm, on purpose
 ```
 
 A consumer that only reads depends on `p/moul/affinity` and takes any `affinity.Reader`,
@@ -145,7 +146,7 @@ in place instead of losing the global rows as they migrate.
 **Propose an improvement in your scope**: everything the graph derives (suggestions,
 clusters, matches) is computed from the same rows, so a realm can rank, filter or group
 differently over its own `Reader()` without forking the data, which is what
-`examples/teams` (`Build` over any Reader) and `examples/events` (intros restricted to
+`examples/teams` (`p/moul/affinity/teams` over any Reader) and `examples/events` (intros restricted to
 attendees) show. An improvement worth having everywhere becomes the next generation by
 Extend or by heir.
 
