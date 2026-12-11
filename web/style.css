@@ -23,6 +23,15 @@ code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 header { position: sticky; top: 0; display: flex; gap: .6rem; align-items: center; padding: .7rem 1.2rem; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 1; }
 .brand { font-weight: 700; color: var(--fg); }
 .spacer { flex: 1; }
+/* A phone: the brand on its own line, the network picker taking what the two
+   buttons leave, so the header never makes the page scroll sideways. */
+@media (max-width: 560px) {
+  header { flex-wrap: wrap; gap: .4rem; padding: .5rem .8rem; }
+  .brand { flex-basis: 100%; }
+  .spacer { display: none; }
+  #net { flex: 1; min-width: 0; }
+  header button { white-space: nowrap; }
+}
 main { max-width: 64rem; margin: 0 auto; padding: 1rem 1.2rem 3rem; }
 footer { max-width: 64rem; margin: 0 auto; padding: 1rem 1.2rem 2rem; font-size: 13px; }
 
@@ -144,10 +153,12 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 .story-n { font: 600 18px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
 .story-lead { font-size: clamp(1.02rem, 1.8vw, 1.35rem); margin: .5rem 0 .8rem; max-width: 52rem; }
 .story-body { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr); gap: 1.2rem; align-items: center; }
-.story-svg { width: 100%; height: auto; display: block; }
+/* Outside present mode the page chrome stays: the picture gives up height so
+   Back / Next still fit a 1280 x 720 screen. */
+.story-svg { width: 100%; height: auto; display: block; max-height: max(300px, calc(100vh - 400px)); }
 .story-points { margin: 0; padding-left: 1.2rem; font-size: clamp(.98rem, 1.5vw, 1.2rem); }
 .story-points li { margin: .5rem 0; }
-.story-nav { display: flex; gap: .6rem; align-items: center; justify-content: center; margin-top: 1rem; }
+.story-nav { display: flex; gap: .6rem; align-items: center; justify-content: center; margin-top: .6rem; }
 .story-nav button { font-size: 1.05rem; padding: .5rem 1.1rem; }
 .story-nav button:disabled { opacity: .35; cursor: default; }
 .story-dots { display: inline-flex; gap: .4rem; }
@@ -163,9 +174,10 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
   .story-nav button { padding: .45rem .7rem; }
   .story-art { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .story-art .story-svg { min-width: 660px; }
-  .story-art::after { content: "← scroll the picture →"; display: block; text-align: center; font-size: 12px; color: var(--muted); }
+  .story-art::before { content: "← swipe the picture →"; position: sticky; left: 0; display: block; text-align: center; font-size: 14px; font-weight: 600; color: var(--accent); }
+  .story-art .story-svg { max-height: none; }
 }
-.aff-graph.narrow .g-label { font-size: 26px; stroke-width: 6px; }
+.aff-graph.narrow .g-label { font-size: 28px; stroke-width: 9px; }
 
 .s-text { fill: var(--fg); font-size: 24px; }
 .s-small { fill: var(--muted); font-size: 23px; }
@@ -202,7 +214,7 @@ body.presenting .story-svg { max-height: 68vh; }
 .e-pending { stroke: var(--accent); stroke-dasharray: 4 6; opacity: .9; animation: pending-pulse 1.2s ease-in-out infinite; }
 .e.hl { opacity: 1; }
 .g-arrow { fill: var(--muted); }
-.g-label { fill: var(--fg); font-size: 21px; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.g-label { fill: var(--fg); font-size: 26px; font-family: ui-monospace, Menlo, monospace; paint-order: stroke; stroke: var(--bg); stroke-width: 9px; stroke-linejoin: round; }
 .g-empty { fill: var(--muted); font-size: 22px; }
 .n { cursor: pointer; outline: none; }
 .n:hover circle.node, .n:focus circle.node { stroke: var(--fg); }

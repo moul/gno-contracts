@@ -296,15 +296,19 @@ export function layout(ids, edges, { width = 1000, height = 600, iterations = 30
       p.vx *= 0.5; p.vy *= 0.5;
     }
   }
-  // Fit into the frame with a margin, keeping the aspect.
+  // Fit into the frame with a margin. Each axis scales on its own, at most
+  // 2.5 times and never more than twice the other: a force layout's axes mean
+  // nothing, and a small web left at its own aspect used a third of the frame.
   const m = margin;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of list) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
-  const s = Math.min((width - 2 * m) / Math.max(x1 - x0, 1), (height - 2 * m) / Math.max(y1 - y0, 1), 1.6);
+  let sx = Math.min((width - 2 * m) / Math.max(x1 - x0, 1), 2.5);
+  let sy = Math.min((height - 2 * m) / Math.max(y1 - y0, 1), 2.5);
+  sx = Math.min(sx, 2 * sy); sy = Math.min(sy, 2 * sx);
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   for (const p of list) {
-    p.x = width / 2 + (p.x - cx) * s;
-    p.y = height / 2 + (p.y - cy) * s;
+    p.x = width / 2 + (p.x - cx) * sx;
+    p.y = height / 2 + (p.y - cy) * sy;
     delete p.vx; delete p.vy;
   }
   return pos;

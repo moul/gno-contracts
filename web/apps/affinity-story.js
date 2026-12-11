@@ -77,8 +77,8 @@ export const STEPS = [
       ${text(730, 50, "incremental, k slots", "s-head")}
       ${person(730, 280, "A", "c0", 38)}
       ${[90, 85, 80, 75, 65, 20, 60, 55].map((v, i) => { const a = (i / 8) * Math.PI * 2 - Math.PI / 2; const x = 730 + Math.cos(a) * 165, y = 280 + Math.sin(a) * 165; const weak = v === 20; return `${line(730 + Math.cos(a) * 40, 280 + Math.sin(a) * 40, x - Math.cos(a) * 24, y - Math.sin(a) * 24, weak ? "s-edge s-warn-stroke" : "s-edge s-thick")}${person(x, y, String(v), weak ? "cw" : "c2", 24)}${weak ? text(x - 34, y + 8, "✕", "s-warn") : ""}`; }).join("")}
-      ${person(545, 485, "70", "c3", 30)}
-      <path d="M560 456 Q585 420 597 418" class="s-edge s-acc-stroke s-thick" marker-end="url(#arr-acc)"/>
+      ${person(522, 452, "70", "c3", 30)}
+      <path d="M548 436 Q572 424 586 414" class="s-edge s-acc-stroke s-thick" marker-end="url(#arr-acc)"/>
       ${text(700, 520, "a new 70 bumps the weakest (20)", "s-small")}`, "Gale-Shapley on a bipartite market beside a person with eight match slots, where a stronger proposal displaces the weakest"),
   },
   {
@@ -128,7 +128,7 @@ export const STEPS = [
     lead: "A public path takes one upload, ever. The data outlives the code through five upgrade paths.",
     points: ["Extend and Follow while v1 lives; Snapshot for a contest in rounds", "Paused: one heir migrates rows in bounded batches", "Frozen: read-only forever, any number of heirs read it"],
     svg: ({ motion = true } = {}) => {
-      const v1 = { x: 60, y: 200, w: 220, h: 140 };
+      const v1 = { x: 30, y: 200, w: 260, h: 140 };
       const rows = [
         { y: 40, name: "Extend", target: "gen2 writes through", dir: "in", cls: "c3" },
         { y: 135, name: "Follow", target: "child owns its scope", dir: "out", cls: "c2" },
@@ -152,7 +152,7 @@ export const STEPS = [
   {
     title: "Any realm imports it",
     lead: "Read it, run a scoped copy over it, or succeed it. The examples below are live on onyx-1.",
-    points: ["teams: a child graph over hackathon:, teams of 4 by rule C", "events: event:<id>: scopes, intros among attendees only", "iface: the ABI alone, any Reader, even a foreign one"],
+    points: ["teams: a child graph over hackathon:, ties of 50+ never split (rule C)", "events: event:<id>: scopes, intros among attendees only", "iface: the ABI alone, any Reader, even a foreign one"],
     svg: () => svg(`
       ${box(360, 190, 240, 110, "gen1 v1", "s-box s-box-main", "affinity.Reader")}
       ${box(40, 20, 260, 100, "teams", "s-box", "scope hackathon:")}
