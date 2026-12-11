@@ -49,9 +49,39 @@ so swapping the implementation never touches it. A realm that writes runs a
 | **Paused + heir** | gen1 paused, names an heir | Migrate rows in bounded batches, register its own reader once (`SetHeirReader`); followers then `Reparent` onto it | row by row | `gen1/filetests/z_heir*.gno`, `examples/scoped/filetests/z_reparent_filetest.gno` |
 | **Frozen + many heirs** | gen1 frozen forever | nothing | never: any number of children read it | `gen1/filetests/z_frozen*.gno` |
 
-An heir of gen1 must also expose the private-affinity calls (`Commit`, `Withdraw`,
-`Sweep`, `Reveal`, `SetPublicKey`): migrated commitments can only be answered where the
-heir offers them (DESIGN.md, "Private affinity").
+A paused gen1 refuses every write, its five private-affinity calls included, so its
+commitments wait for the heir: **an heir of gen1 must expose `Commit`, `Withdraw`,
+`Sweep`, `Reveal` and `SetPublicKey`**. Its graph answers all five from the moment it
+exists, while the rows still sit in gen1 and after they migrate, and a later `Migrate`
+never brings back a commitment the heir already withdrew, swept or consumed
+(`graph.TestHeirAnswersEveryPrivateCall`). The skeleton, public (gen1 keeps a reference
+to its graph):
+
+```go
+var g = mustHeir()
+
+func mustHeir() *graph.Graph {
+	gr, err := graph.NewChild("", gen1.Reader(), graph.Options{Heir: true})
+	if err != nil {
+		panic(err.Error())
+	}
+	return gr
+}
+
+// Once, after gen1.Pause names this realm: followers can move from then on.
+func Register(cur realm) { gen1.SetHeirReader(cross(cur), g.View()) }
+
+// Anybody, until gen1 is empty: one bounded batch per call.
+func Migrate(cur realm) {
+	if _, err := g.Absorb(gen1.Migrate(cross(cur), lineage.MaxMigrate)); err != nil {
+		panic(err.Error())
+	}
+}
+
+// The five, as in gen1/private.gno, from cur.Previous().Address():
+// SetPublicKey, Commit, Withdraw, Sweep, Reveal (and Set, Propose, Unmatch,
+// Refresh, and SetHeirReader/HeirReader for the next heir).
+```
 
 ## Copy-paste: a new realm
 

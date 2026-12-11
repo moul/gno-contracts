@@ -237,7 +237,9 @@ pull toward most, the label with the largest gain `k(a,L) - k(a)·tot(L)/2m`. It
 each person's strength (a fifth field of `u/`), one `l/<scope>/<label>` row per cluster
 and one `m/<scope>/m` row per scope, kept current on every relabel.
 
-**The harness** (`graph/quality_test.gno`, seeds 1-3, `gno test -v -run TestQuality`): 4
+**The harness** (`graph/quality_test.gno`, seeds 1-3: `make test` runs seed 1 only and
+pins the same conclusions; set `qualitySeeds = 3` for this table, then
+`make test PKG=affinity/graph ARGS='-v -run TestQuality$'`): 4
 planted communities of 10, each member tying 4 others in its community (weights 40-100,
 written in the last quarter half-life), 6 bridges, a sybil ring of 10 (each tied at 100
 to its 4 next) with 3 attack ties to honest people; "drift" moves 40% of members, who keep
@@ -401,7 +403,15 @@ Medium, kept and stated): a paused lineage map refuses every write, so `Commit`,
 migrated commitment can be answered, withdrawn or swept only where the heir realm
 exposes them. **An heir of v1 must expose all five**, like it must expose
 `SetHeirReader`/`HeirReader` for its own successor; no heir exists yet, so this is the
-rule it is written against.
+rule it is written against. What the graph guarantees an heir (this iteration,
+`TestHeirAnswersEveryPrivateCall`): all five work on the heir from the moment it exists,
+on commitments still sitting in the paused v1 as well as migrated ones, and a later
+`Migrate` never resurrects a commitment the heir withdrew, swept or consumed, because
+`Absorb` keeps the heir's own rows and tombstones. So a commitment is stranded only for
+the blocks between `Pause` and the heir's deploy, and the heir realm's skeleton, with
+the five calls, is copy-paste in `r/moul/affinity/README.md`. Its TTL keeps running
+meanwhile: a pause longer than `CommitTTL` lets commitments expire unanswered, which is
+what a pause means for them.
 
 ## The lineage map
 
@@ -504,7 +514,7 @@ maps.
 | path | parent | child's power over it | data moves | tested in |
 |---|---|---|---|---|
 | **Extend** (requirement 4) | v1 live, keeps receiving writes | none: v1 accepts base writes from the ONE realm its owner registered, attributed to the signer | never | `gen2/filetests/z_extend_filetest.gno` |
-| **Paused + heir** | v1 paused, names an heir | Migrate, and register its own reader (`SetHeirReader`) | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_free_filetest.gno`, `TestHeirReader` |
+| **Paused + heir** | v1 paused, names an heir | Migrate, and register its own reader (`SetHeirReader`) | row by row, bounded | `gen1/filetests/z_heir*.gno`, `z_stranger_cannot_migrate_filetest.gno`, `TestHeirReader` |
 | **Frozen + many heirs** | v1 frozen | none | never | `gen1/filetests/z_frozen*.gno` |
 | Follow | v1 live | none | never | `gen1/filetests/z_follow_vs_snapshot_filetest.gno`, `examples/scoped` tests |
 | Follow, then Reparent | v1 paused, heir registered | none: the follower moves itself, to that heir only | never (the heir took them) | `examples/scoped/filetests/z_reparent_filetest.gno`, `graph.TestReparent` |
@@ -625,9 +635,9 @@ entry, so it is always true), and drop any `unsafe` import beside a `cur` parame
 13. **Page sections are separate functions**, so v2 puts its profile under the header
     and its tagged Declared table in place of the plain one, instead of appending a
     second page below the first.
-14. **Not renamed: `gen1/filetests/z_stranger_free_filetest.gno`** (round-3 item 12,
-    it tests that a stranger cannot `Migrate`). This round's sandbox refuses `git mv`,
-    `mv` and `git rm` without approval; the rename is one command for the next round.
+14. **Renamed after round 4**: `gen1/filetests/z_stranger_free_filetest.gno` is now
+    `z_stranger_cannot_migrate_filetest.gno` (round-3 item 12: it tests that a stranger
+    cannot `Migrate`).
 15. **The review's leftovers, decided**: page links render only a lowercase
     alphanumeric address as a link (a foreign Reader can return anything), and
     onyxbundle replaces control characters in the `#` lines of deploy.sh.

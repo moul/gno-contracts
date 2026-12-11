@@ -494,6 +494,16 @@ func TestQualitySimulatorIsTheChain(t *testing.T) {
 	}
 }
 
+// qualitySeeds is how many planted graphs TestQuality averages over. One
+// keeps `make test` for this package about a minute shorter; the table
+// DESIGN.md quotes averages three: set it to 3, then
+//
+//	make test PKG=affinity/graph ARGS='-v -run TestQuality$'
+//
+// gno test has neither -short (testing.Short is always true) nor build tags,
+// so a constant is the one switch there is.
+const qualitySeeds = 1
+
 // TestQuality prints the comparison DESIGN.md quotes (gno test -v) and pins
 // the conclusions it draws from it.
 func TestQuality(t *testing.T) {
@@ -513,7 +523,7 @@ func TestQuality(t *testing.T) {
 		a.sybilLeak += s.sybilLeak
 		a.reach += s.reach
 	}
-	seeds := []uint64{1, 2, 3}
+	seeds := []uint64{1, 2, 3}[:qualitySeeds]
 	for _, c := range qualityCfgs {
 		for _, seed := range seeds {
 			c.seed = seed

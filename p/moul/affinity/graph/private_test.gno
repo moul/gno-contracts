@@ -191,6 +191,58 @@ func TestPublicKeys(t *testing.T) {
 	uassert.False(t, ok)
 }
 
+// A paused generation strands no commitment once its heir exposes the five
+// private calls: an heir graph answers every one of them while the rows
+// still sit in the paused parent, and a later Migrate never brings back what
+// the heir already withdrew, swept or consumed (Absorb keeps the heir's own
+// rows, tombstones included). What the five calls need from an heir realm is
+// in r/moul/affinity/README.md.
+func TestHeirAnswersEveryPrivateCall(t *testing.T) {
+	parent := newRoot(t)
+	key := strings.Repeat("0f", 32)
+	must(t, parent.SetPublicKey(alice, key))
+	commit(t, parent, "", alice, bob, 70, pairAB, 10)
+	carolTag := commit(t, parent, "", carol, bob, 40, pairAC, 10)
+	daveTag := commit(t, parent, "", dave, bob, 30, pairAC, 1)
+	must(t, parent.Pause("gno.land/r/heir"))
+	uassert.Error(t, parent.Withdraw("", carol, carolTag), "a paused graph refuses its own private calls")
+
+	heir, err := NewChild("", parent.View(), Options{Heir: true})
+	must(t, err)
+	now := int64(10 + CommitTTL/2) // dave's has expired, the others have not
+	must(t, heir.SetPublicKey(bob, key))
+	must(t, heir.Withdraw("", carol, carolTag))
+	must(t, heir.Sweep("", dave, daveTag, now))
+	erinTag := commit(t, heir, "", erin, bob, 20, pairAC, now)
+	_, err = heir.Reveal("", bob, alice, DirKey(pairAB, alice, bob), 70, 80, now)
+	must(t, err)
+	check := func(when string) {
+		uassert.Equal(t, 70, heir.Mutual("", alice, bob), when)
+		for _, a := range []address{alice, carol, dave} {
+			uassert.Equal(t, 0, len(heir.Commitments("", a)), when+": "+a.String())
+		}
+		uassert.Equal(t, 1, len(heir.Commitments("", erin)), when)
+		uassert.Equal(t, erinTag, heir.Commitments("", erin)[0].Tag, when)
+		for _, a := range []address{alice, bob} {
+			got, ok := heir.PublicKey(a)
+			uassert.True(t, ok && got == key, when)
+		}
+	}
+	check("before the migration")
+
+	for {
+		rows, err := parent.Migrate("gno.land/r/heir", lineage.MaxMigrate)
+		must(t, err)
+		if len(rows) == 0 {
+			break
+		}
+		_, err = heir.Absorb(rows)
+		must(t, err)
+	}
+	uassert.Equal(t, 0, parent.LocalSize())
+	check("after the migration")
+}
+
 // Commitments are rows like any other: a child that owns its scopes hides
 // its parent's there, and an heir receives them by Migrate and answers them.
 func TestPrivateComposesWithLineage(t *testing.T) {
