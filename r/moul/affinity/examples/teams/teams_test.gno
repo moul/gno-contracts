@@ -169,9 +169,9 @@ func TestLiveOnyx(cur realm, t *testing.T) {
 		uassert.NotEqual(t, ts[6], s.Addr)
 	}
 	testing.SetRealm(testing.NewUserRealm(ts[1]))
-	uassert.AbortsContains(t, cur, "", func() { gen1.Propose(cross(cur), "", ts[6]) })
+	uassert.AbortsContains(t, cur, "no mutual affinity", func() { gen1.Propose(cross(cur), "", ts[6]) }, "vetoed")
 	testing.SetRealm(testing.NewUserRealm(ts[2]))
-	uassert.AbortsContains(t, cur, "", func() { gen1.Propose(cross(cur), "", ts[6]) })
+	uassert.AbortsContains(t, cur, "no mutual affinity", func() { gen1.Propose(cross(cur), "", ts[6]) }, "one-sided")
 
 	testing.SetRealm(testing.NewUserRealm(ts[1]))
 	gen1.Propose(cross(cur), "", ts[2])
@@ -202,6 +202,34 @@ func TestLiveOnyx(cur realm, t *testing.T) {
 	uassert.Equal(t, teamOf(teams, ts[1]), teamOf(teams, ts[2]))
 	uassert.Equal(t, teamOf(teams, ts[1]), teamOf(teams, ts[3]))
 	uassert.NotEqual(t, teamOf(teams, ts[1]), teamOf(teams, ts[6]), "a global veto never shares a team")
+}
+
+// What a pair declared in the scope overrides its global mutual, even when
+// lower: globally a-b and c-d are at 90, in the hackathon a-c and b-d are at
+// 60 and a-b, c-d only at 10, so the teams of 2 are a-c and b-d.
+func TestBuildScopeOverridesGlobal(t *testing.T) {
+	gr, err := graph.NewRoot("", graph.Options{})
+	uassert.NoError(t, err)
+	a, b, c, d := hacker(50), hacker(51), hacker(52), hacker(53)
+	for _, e := range []struct {
+		scope string
+		x, y  address
+		w     int
+	}{
+		{"", a, b, 90}, {"", c, d, 90},
+		{Scope, a, b, 10}, {Scope, c, d, 10},
+		{Scope, a, c, 60}, {Scope, b, d, 60},
+	} {
+		for _, p := range [][2]address{{e.x, e.y}, {e.y, e.x}} {
+			_, err := gr.Set(e.scope, p[0], p[1], e.w, 1)
+			uassert.NoError(t, err)
+		}
+	}
+	teams := Build(gr.View(), Scope, []address{a, b, c, d}, 2)
+	uassert.Equal(t, 2, len(teams))
+	uassert.Equal(t, teamOf(teams, a), teamOf(teams, c))
+	uassert.Equal(t, teamOf(teams, b), teamOf(teams, d))
+	uassert.Equal(t, 120, teams[0].Cohesion+teams[1].Cohesion, "cohesion reads the scope's 60, not the global 90")
 }
 
 // xorshift is a deterministic generator for the property test.

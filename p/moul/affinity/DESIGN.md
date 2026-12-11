@@ -52,9 +52,10 @@ from the start:
   split only by a veto, or when one of the two is matched or tied at least as strongly
   inside their own team (`teams.TestBuildKeepsStrongPairs`, random graphs, and
   `TestLiveOnyx`, the whole run replayed with the veto and the one-sided edge it never
-  exercised). The cost: an explicit match can leave a team of 2 rather than break two
-  groups' strongest ties to make two teams of 4. examples/iface had the same flaw and
-  the same fix.
+  exercised). The cost: a group held together by ties (or a match) is never broken up
+  to fill a team, so `len(people)/k` rounded up is a target, not a bound: two triangles
+  and a pair make 3 + 3 + 2 for k = 4, however weak their ties, where the first cut made
+  two teams of 4. examples/iface had the same flaw and the same fix.
 - **events** runs one child over the `event:` prefix, so every `event:<id>:` scope is
   its own. An intro is an attendee two global mutual hops away (a's 16 strongest ties,
   each scanned once), restricted to the attendee list, minus whoever a rated at the

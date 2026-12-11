@@ -16,8 +16,10 @@ days.
   people when either keeps the other away, in `hackathon:` or in the global graph. A pair
   is split only by a veto, or when one of the two is matched or tied at least as strongly
   inside their own team: the live onyx-1 run put a weak bridge before the strongest pair,
-  which seating by cluster first allowed. `Build(reader, scope, people, k)` is the same
-  over any `affinity.Reader`.
+  which seating by cluster first allowed. The price: a group is never broken up to fill
+  a team, so there can be more, smaller teams than people/4 (two triangles and a pair
+  make 3 + 3 + 2). `Build(reader, scope, people, k)` is the same over any
+  `affinity.Reader`.
 - `Reparent()`: anybody, once generation 1 is paused and its heir registered, so the
   global vetoes keep counting.
 

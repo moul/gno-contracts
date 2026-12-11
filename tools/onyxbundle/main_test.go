@@ -106,6 +106,24 @@ func TestRun(t *testing.T) {
 			absent: []string{"01"},
 		},
 		{
+			name: "a -call reaches a -live package, and an @arg names one",
+			args: []string{"-live", "r/moul/aff/gen1=v1", "-version", "r/moul/aff/gen2=v3",
+				"-call", "r/moul/aff/gen1:AllowExtension:@r/moul/aff/gen2", "r/moul/aff/gen2"},
+			want: []string{
+				"-pkgpath 'gno.land/r/" + testNS + "/aff/v3' ",
+				"maketx call -pkgpath 'gno.land/r/" + testNS + "/aff/v1' -func 'AllowExtension' -args 'gno.land/r/" + testNS + "/aff/v3'",
+			},
+			files: map[string][]string{
+				"00/b.gno": {`v1 "gno.land/r/` + testNS + `/aff/v1"`},
+			},
+			absent: []string{"01"},
+		},
+		{
+			name:    "refuses a -live with an empty major",
+			args:    []string{"-live", "p/moul/lineage=", "r/moul/aff/gen1"},
+			wantErr: "want dir=vN",
+		},
+		{
 			name:    "refuses a package both uploaded and -live",
 			args:    append([]string{"-live", "p/moul/lineage=v2"}, chain...),
 			wantErr: "both in the bundle and -live",

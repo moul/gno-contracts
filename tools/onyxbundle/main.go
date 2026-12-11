@@ -219,7 +219,17 @@ type bundle struct {
 	ns    string
 	pkgs  []*pkg // dependency order
 	byDir map[string]*pkg
+	live  map[string]string // -live dir -> its onyx path
 	calls []callSpec
+}
+
+// pathOf is where dir lives on onyx: uploaded by this bundle, or -live.
+func (b *bundle) pathOf(dir string) (string, bool) {
+	if p := b.byDir[dir]; p != nil {
+		return p.path, true
+	}
+	path, ok := b.live[dir]
+	return path, ok
 }
 
 // ownPath maps a repository path into the signer namespace.
@@ -257,10 +267,10 @@ func plan(root, ns string, dirs, versions, lives []string) (*bundle, error) {
 	// -live: a package an earlier bundle already published under ns. Its
 	// gnomod.toml carries no record of it (that is written on main, for the
 	// repository's own namespace), so the operator names the major it took.
-	liveDir := map[string]bool{}
+	liveDir := map[string]string{}
 	for _, l := range lives {
 		d, major, ok := strings.Cut(l, "=")
-		if !ok || d == "" {
+		if !ok || d == "" || major == "" {
 			return nil, fmt.Errorf("-live %q: want dir=vN", l)
 		}
 		d = filepath.Clean(d)
@@ -274,16 +284,16 @@ func plan(root, ns string, dirs, versions, lives []string) (*bundle, error) {
 			return nil, err
 		}
 		if path, err = withMajor(path, major); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("-live %q: %w", l, err)
 		}
 		known[m.module] = path
-		liveDir[d] = true
+		liveDir[d] = path
 	}
-	b := &bundle{ns: ns, byDir: map[string]*pkg{}}
+	b := &bundle{ns: ns, byDir: map[string]*pkg{}, live: liveDir}
 	byModule := map[string]*pkg{}
 	var all []*pkg
 	for _, d := range dirs {
-		if liveDir[filepath.Clean(d)] {
+		if _, live := liveDir[filepath.Clean(d)]; live {
 			return nil, fmt.Errorf("%s is both in the bundle and -live: upload it or import it, not both", d)
 		}
 		p, err := loadPkg(root, filepath.Clean(d))
@@ -570,18 +580,18 @@ func (b *bundle) write(out string) (string, error) {
 			sub, shellQuote(p.path), gas, fee(gas), deposit(p.path, size))
 	}
 	for _, c := range b.calls {
-		p := b.byDir[c.dir]
-		if p == nil {
-			return "", fmt.Errorf("-call %s: that package is not in the bundle", c.dir)
+		target, ok := b.pathOf(c.dir)
+		if !ok {
+			return "", fmt.Errorf("-call %s: that package is not in the bundle, nor -live", c.dir)
 		}
-		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", comment(p.dir), c.fn, shellQuote(p.path), shellQuote(c.fn))
+		fmt.Fprintf(&sb, "\n# %s.%s\ngnokey maketx call -pkgpath %s -func %s", comment(c.dir), c.fn, shellQuote(target), shellQuote(c.fn))
 		for _, a := range c.args {
 			if strings.HasPrefix(a, "@") {
-				ref := b.byDir[filepath.Clean(a[1:])]
-				if ref == nil {
-					return "", fmt.Errorf("-call arg %s: that package is not in the bundle", a)
+				ref, ok := b.pathOf(filepath.Clean(a[1:]))
+				if !ok {
+					return "", fmt.Errorf("-call arg %s: that package is not in the bundle, nor -live", a)
 				}
-				a = ref.path
+				a = ref
 			}
 			sb.WriteString(" -args " + shellQuote(a))
 		}

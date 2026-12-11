@@ -47,7 +47,9 @@ type Team struct {
 //     bridge on onyx-1, PR 432).
 //  2. Groups are seated largest first, into the team with room they have
 //     the most affinity with, a shared cluster breaking a tie, else a team of
-//     their own while fewer exist than len(people)/size rounded up.
+//     their own while fewer exist than len(people)/size rounded up. A group
+//     is never broken up to fill a team, so that count is a target, not a
+//     bound.
 //
 // Bounded: at most MaxPeople people, three reads per pair.
 func Teams(r abi.Reader, scope string, people []address, size int) []Team {

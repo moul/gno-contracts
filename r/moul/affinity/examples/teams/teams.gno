@@ -260,6 +260,9 @@ func Teams() []Team { return Build(g.View(), Scope, people, TeamSize) }
 // one of them is matched, or tied at least as strongly, to somebody in their
 // own team (the live onyx-1 run seated a weak bridge before the strongest
 // pair, which seating by cluster first allowed; TestBuildKeepsStrongPairs).
+// The price: a group is never broken up to fill a team, so len(people)/k
+// rounded up is a target, not a bound. Two triangles and a pair make three
+// teams of 3, 3 and 2 for k = 4, however weak their ties.
 //
 // Deterministic, and bounded: at most MaxPeople people, each read once (two
 // Out scans, two Mutuals scans, their cluster and matches), then pure work.
