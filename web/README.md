@@ -94,7 +94,9 @@ address to attribute it to.
 It reads onyx-1 only, where the affinity packages of PR 432 are live, from one
 generation 2 address page per person (`vm/qrender`), crawled breadth first from the
 hackathon's participants, the events' attendees and the connected address, at most 40
-pages. The public onyx RPC rate-limits and leaves some requests hanging, so every read
+pages, one at a time, once a minute. The public onyx RPC rate-limits (a 429 without
+CORS headers, which a browser reports as a CORS failure) and leaves some requests
+hanging, so every read
 has a 12 s deadline and three tries with backoff (the RPC's own retry time on a 429),
 and a refresh that fails keeps the last web on screen, marked stale, with the time of
 the next try (30 s, doubling to 5 min). The last good web is kept in `localStorage`, so

@@ -27,7 +27,10 @@ import {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const GW = 1000, GH = 620;
-const REFRESH_MS = 45_000;
+// One refresh is about ten reads; once a minute, one at a time, keeps a
+// visitor well under the public onyx RPC's limiter (measured: a burst of
+// ~40 reads in a few seconds from one host gets 429s without CORS headers).
+const REFRESH_MS = 60_000;
 const READ_TIMEOUT_MS = 12_000;
 const CACHE_KEY = "affinity:onyx:snapshot";
 

@@ -155,7 +155,7 @@ export async function retry(fn, { tries = 4, base = 1500, cap = 60_000, sleep = 
 // a veto, until max pages. page(addr) returns a page's markdown. A page that
 // fails keeps what `previous` knew about that person, and the snapshot says
 // it is partial.
-export async function crawl({ page, seeds, max = MAX_PEOPLE, previous = null, concurrency = 2 }) {
+export async function crawl({ page, seeds, max = MAX_PEOPLE, previous = null, concurrency = 1 }) {
   const queue = [...new Set(seeds.filter(isAddress))];
   const seen = new Set(queue);
   const people = new Map();
