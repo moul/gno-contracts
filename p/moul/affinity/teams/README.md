@@ -14,12 +14,14 @@ i := teams.TeamOf(ts, someone) // -1 when not seated
 people into the same team; a weaker tie only decides where somebody sits among the
 places left. A pair's affinity is its mutual in the scope, else its global mutual.
 
-- A pair at 50 or more is never split, except by a veto or by a match or a tie at least
-  as strong inside one of the two's own team.
-- Weak ties never leave a team short: two weak triangles and a weak pair make two teams
-  of 4 for `k = 4`. Two strong triangles and a strong pair make 3 + 3 + 2, because
-  breaking a strong group up is what the rule refuses: `len(people)/k` rounded up is a
-  target, not a bound.
+- A pair at 50 or more is never split (for `k >= 2`), except by a veto or by a match or a
+  tie at least as strong inside one of the two's own team.
+- Weak ties grow groups only while they still pack into `len(people)/k` teams rounded
+  up: two weak triangles and a weak pair make two teams of 4 for `k = 4`. Two strong
+  triangles and a strong pair make 3 + 3 + 2, because breaking a strong group up is what
+  the rule refuses, so the count is a target, not a bound. Seating tries for the fewest
+  teams; vetoes can still force one more.
+- Vetoes are read from `Out`: a foreign Reader must list every edge of a person there.
 - Deterministic, at most `MaxPeople` (32) people, each read once.
 
 Used by `r/moul/affinity/examples/teams` (a hackathon over its own scope) and

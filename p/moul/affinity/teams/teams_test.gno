@@ -84,6 +84,67 @@ func TestRuleC(t *testing.T) {
 	}
 }
 
+// groupsGraph ties each group all round at w and nothing else, and returns
+// the people in group order.
+func groupsGraph(t *testing.T, sizes []int, w int, prefix string) (*graph.Graph, []address) {
+	t.Helper()
+	gr := newGraph(t)
+	var ppl []address
+	for gi, n := range sizes {
+		var g []address
+		for i := 0; i < n; i++ {
+			a := person(prefix + strconv.Itoa(gi) + "m" + strconv.Itoa(i))
+			g = append(g, a)
+			ppl = append(ppl, a)
+		}
+		for i, x := range g {
+			for _, y := range g[i+1:] {
+				set(t, gr, scope, x, y, w, w)
+			}
+		}
+	}
+	return gr, ppl
+}
+
+// Seating must not open more teams than the groups need: k = 6, groups 3 3
+// 2 2 2 with no tie between them is 3 + 3 and 2 + 2 + 2, weak or strong
+// (fresh review of rule C: the spreading seat made 5 + 5 + 2).
+func TestFewestTeams(t *testing.T) {
+	for _, w := range []int{30, 70} {
+		gr, ppl := groupsGraph(t, []int{3, 3, 2, 2, 2}, w, "ft")
+		ts := Build(gr.View(), scope, ppl, 6)
+		uassert.Equal(t, 2, len(ts), "weight "+strconv.Itoa(w))
+		for _, tm := range ts {
+			uassert.Equal(t, 6, len(tm.Members))
+		}
+	}
+}
+
+// Weak merges cannot leave a team short through vetoes: pairs ab cd ef gh at
+// 30, a keeps c away, d keeps e, f keeps b. Merging every pair makes a veto
+// triangle (three teams); adfg + bceh is two, honouring every veto.
+func TestWeakMergesAndVetoes(t *testing.T) {
+	gr := newGraph(t)
+	p := map[string]address{}
+	var ppl []address
+	for _, n := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
+		p[n] = person("wv" + n)
+		ppl = append(ppl, p[n])
+	}
+	for _, pr := range [][2]string{{"a", "b"}, {"c", "d"}, {"e", "f"}, {"g", "h"}} {
+		set(t, gr, scope, p[pr[0]], p[pr[1]], 30, 30)
+	}
+	for _, v := range [][2]string{{"a", "c"}, {"d", "e"}, {"f", "b"}} {
+		_, err := gr.Set(scope, p[v[0]], p[v[1]], -10, 1)
+		uassert.NoError(t, err)
+	}
+	ts := Build(gr.View(), scope, ppl, 4)
+	uassert.Equal(t, 2, len(ts))
+	for _, v := range [][2]string{{"a", "c"}, {"d", "e"}, {"f", "b"}} {
+		uassert.NotEqual(t, TeamOf(ts, p[v[0]]), TeamOf(ts, p[v[1]]), v[0]+" keeps "+v[1]+" away")
+	}
+}
+
 // A match glues at any score: both people asked for it. A weak match (20)
 // sits together, and its two groups stay apart from the strong pair it would
 // otherwise have been seated with.

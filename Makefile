@@ -164,7 +164,7 @@ ONYX_REPUBLISH = -version p/moul/lineage=v2 -version p/moul/affinity=v2 -version
 # with AFFINITY_PKGS= naming the changed packages and ONYX_CALLS= empty.
 ONYX_LIVE = -live p/moul/lineage=v2 -live p/moul/affinity=v2 -live p/moul/affinity/rich=v1 -live p/moul/affinity/graph=v2 -live p/moul/affinity/page=v1 -live r/moul/affinity/gen1=v1 -live r/moul/affinity/gen2=v1
 ONYX_NS       ?= g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z
-AFFINITY_PKGS ?= p/moul/lineage p/moul/affinity p/moul/affinity/rich p/moul/affinity/graph p/moul/affinity/page r/moul/affinity/gen1 r/moul/affinity/gen2 r/moul/affinity/examples/reader r/moul/affinity/examples/scoped r/moul/affinity/examples/snapshot r/moul/affinity/examples/iface r/moul/affinity/examples/teams r/moul/affinity/examples/events
+AFFINITY_PKGS ?= p/moul/lineage p/moul/affinity p/moul/affinity/rich p/moul/affinity/graph p/moul/affinity/page p/moul/affinity/teams r/moul/affinity/gen1 r/moul/affinity/gen2 r/moul/affinity/examples/reader r/moul/affinity/examples/scoped r/moul/affinity/examples/snapshot r/moul/affinity/examples/iface r/moul/affinity/examples/teams r/moul/affinity/examples/events
 ONYX_OUT      ?= $(CURDIR)/.cache/onyx-bundle
 ONYX_CALLS    ?= -call 'r/moul/affinity/gen1:AllowExtension:@r/moul/affinity/gen2'
 onyx-bundle: ## write an onyx-1 deploy script for the affinity chain under ONYX_NS; never signs

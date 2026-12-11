@@ -63,11 +63,23 @@ from the start:
   more is split only by a veto, or by a match or a tie at least as strong inside one of
   the two's own team. Weak ties still grow groups, strongest first, but only while the
   groups pack into the target number of teams (first-fit decreasing on the group
-  sizes), so they never leave a team short: two weak triangles and a weak pair make
-  4 + 4, two strong ones and a strong pair still make 3 + 3 + 2. Among equal weak ties
-  the pair more tied to the rest goes first, so a weak triangle closes before a weak pair
-  takes its places (`teams/filetests/z_rule_c_filetest.gno`, `z_live_onyx_filetest.gno`,
-  `TestNeverSplitAboveGlue`).
+  sizes): two weak triangles and a weak pair make 4 + 4, two strong ones and a strong
+  pair still make 3 + 3 + 2. Among equal weak ties the pair more tied to the rest goes
+  first, so a weak triangle closes before a weak pair takes its places
+  (`teams/filetests/z_rule_c_filetest.gno`, `z_live_onyx_filetest.gno`,
+  `TestNeverSplitAboveGlue`). The promise needs `k >= 2` and a Reader whose `Out` lists
+  every edge (vetoes sort last there).
+- **Review of rule C** (fresh reviewer, code only; nothing High), fixed: seating that
+  spreads unrelated groups over new teams made 5 + 5 + 2 where 6 + 6 fit (k = 6, groups
+  3 3 2 2 2), and weak merges that ignore vetoes turned three vetoes into a triangle
+  that needed a third team. Now a seating with more teams than the target is retried
+  without spreading and from the strong groups alone, the fewest wins, and the most
+  constrained group of a size is seated first (`TestFewestTeams`,
+  `TestWeakMergesAndVetoes`). Still a heuristic: seating under vetoes is graph colouring
+  with capacities, so a pathological veto pattern can need one team more than the best.
+  `make onyx-bundle` lists `p/moul/affinity/teams`. Measured by the reviewer: one Build
+  over 32 people all tied costs ~0.88B gas, the same as before the library (reads and
+  string keys, not the packing), and the teams realm runs it on every Render.
 - **One builder** (2026-12-11): the builder lives in `p/moul/affinity/teams`, a pure
   library on the ABI; examples/teams and examples/iface call it, so the two copies that
   had drifted (iface read pairwise with `Edge`, ignored matches and the global
