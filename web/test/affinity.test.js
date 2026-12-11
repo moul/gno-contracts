@@ -204,10 +204,10 @@ test("a rate-limited RPC leaves the last web on screen, marked stale, and retrie
   await live();
   await h.flush();
   chain.fail = Object.assign(new Error("onyx: rate limited"), { retryAt: H.clock.now + 5000 });
-  H.clock.now += 46_000;
+  H.clock.now += 61_000;
   h.refresh();
   await h.flush();
-  assert.match(h.$("[data-status]").innerHTML, /stale · from 46s ago · next try in 30s/);
+  assert.match(h.$("[data-status]").innerHTML, /stale · from 1 min ago · next try in 30s/);
   assert.ok(h.$("[data-graph]").innerHTML.includes(`data-addr="${T[1]}"`), "the web stays");
   assert.match(h.msg(), /did not answer/);
   // Not before the next try is due, then a good read clears it.
@@ -235,12 +235,12 @@ test("Set affinity shows at once, settles on the visitor's own row only", async 
   assert.match(h.$("[data-graph]").innerHTML, /e-pending/);
   // A stranger's row toward t5 settles nothing.
   chain.set(T[6], T[5], 70);
-  H.clock.now += 46_000;
+  H.clock.now += 61_000;
   h.refresh();
   await h.flush();
   assert.match(h.$("[data-status]").innerHTML, /1 pending/);
   chain.set(T[3], T[5], 70);
-  H.clock.now += 46_000;
+  H.clock.now += 61_000;
   h.refresh();
   await h.flush();
   assert.ok(!h.$("[data-status]").innerHTML.includes("pending"));
