@@ -70,9 +70,9 @@ func main(cur realm) {
 //
 // | team | members | cohesion |
 // | --- | --- | --- |
-// | 1 | `g1v9kxjc…40gh` | 0 |
-// | 2 | `g1vdshym…sz94`, `g1vfhkyh…vdhu` | 90 |
+// | 1 | `g1vfhkyh…vdhu`, `g1vdshym…sz94` | 90 |
+// | 2 | `g1v9kxjc…40gh` | 0 |
 // | team | members | cohesion |
 // | --- | --- | --- |
-// | 1 | `g1v9kxjc…40gh` (climbing, go) | 0 |
-// | 2 | `g1vdshym…sz94`, `g1vfhkyh…vdhu` | 90 |
+// | 1 | `g1vfhkyh…vdhu`, `g1vdshym…sz94` | 90 |
+// | 2 | `g1v9kxjc…40gh` (climbing, go) | 0 |
