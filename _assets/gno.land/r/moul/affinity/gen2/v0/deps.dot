@@ -1,0 +1,15 @@
+digraph deps {
+  rankdir=LR;
+  node [shape=box, fontname="sans-serif"];
+  "gno.land/r/moul/affinity/gen2/v0" [style=filled, fillcolor="#cfe2ff"];
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/affinity/graph/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/affinity/page/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/affinity/rich/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/affinity/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/kit/ui/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/lineage/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/md/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/moul/realmpath/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/p/nt/ownable/v0";
+  "gno.land/r/moul/affinity/gen2/v0" -> "gno.land/r/moul/affinity/gen1/v0";
+}

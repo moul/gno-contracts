@@ -169,6 +169,11 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 |---|---|---|---|
 | [`p/moul/addrset/v0`](https://github.com/moul/gno-contracts/tree/3d07a5b2cc02d7c3769caff0c17d884ac033bcfe/p/moul/addrset/v0) 📦 🧊 | [🗄️](https://onyx.testnets.gno.land/p/moul/addrset/v0) | [🗄️](https://gno.land/p/moul/addrset/v0) | [src](https://github.com/gnolang/gno/tree/master/examples/gno.land/p/moul/addrset/v0) ≈ |
 | [`p/moul/addrset/v1`](p/moul/addrset) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/addrset/v1) | [✅](https://gno.land/p/moul/addrset/v1) | — |
+| [`p/moul/affinity/graph/v0`](p/moul/affinity/graph) 📦 | — | — | — |
+| [`p/moul/affinity/page/v0`](p/moul/affinity/page) 📦 | — | — | — |
+| [`p/moul/affinity/rich/v0`](p/moul/affinity/rich) 📦 | — | — | — |
+| [`p/moul/affinity/teams/v0`](p/moul/affinity/teams) 📦 | — | — | — |
+| [`p/moul/affinity/v0`](p/moul/affinity) 📦 | — | — | — |
 | [`p/moul/agents/commit/v0`](p/moul/agents/commit) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/commit/v0) | [✅](https://gno.land/p/moul/agents/commit/v0) | — |
 | [`p/moul/agents/msg/v0`](p/moul/agents/msg) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/msg/v0) | [✅](https://gno.land/p/moul/agents/msg/v0) | — |
 | [`p/moul/art/v0`](p/moul/art) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/art/v0) | [✅](https://gno.land/p/moul/art/v0) | — |
@@ -196,6 +201,7 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`p/moul/kit/store/v0`](p/moul/kit/store) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/kit/store/v0) | [✅](https://gno.land/p/moul/kit/store/v0) | — |
 | [`p/moul/kit/tally/v0`](p/moul/kit/tally) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/kit/tally/v0) | [✅](https://gno.land/p/moul/kit/tally/v0) | — |
 | [`p/moul/kit/ui/v0`](p/moul/kit/ui) 📦 | [✅](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/kit/ui/v0) | [✅](https://gno.land/p/moul/kit/ui/v0) | — |
+| [`p/moul/lineage/v0`](p/moul/lineage) 📦 | — | — | — |
 | [`p/moul/md/v0`](p/moul/md) 📦 | [🗄️](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/md/v0) | [🗄️](https://gno.land/p/moul/md/v0) | [src](https://github.com/gnolang/gno/tree/master/examples/gno.land/p/moul/md/v0) ✂️ |
 | [`p/moul/mdlist/v0`](https://github.com/moul/gno-contracts/tree/d867ce001a6934a82c5e602c06e925829cf1bcbb/p/moul/mdlist) 📦 🧊 | — | [✅](https://gno.land/p/moul/mdlist/v0) | — |
 | [`p/moul/mdtable/v0`](p/moul/mdtable) 📦 | [🗄️](https://onyx.testnets.gno.land/p/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/mdtable/v0) | [🗄️](https://gno.land/p/moul/mdtable/v0) | [src](https://github.com/gnolang/gno/tree/master/examples/gno.land/p/moul/mdtable/v0) ≈ |
@@ -320,6 +326,14 @@ make publish KEY=moul PKG=kit/store    # publish that package and what it import
 | [`r/moul/advent/v1`](https://github.com/moul/gno-contracts/tree/fe1b26fdd1b05327bbd5a2ceb2286bec00656fee/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1) | — | — |
 | [`r/moul/advent/v2`](https://github.com/moul/gno-contracts/tree/1bcfd36b97cb353b92fc00160352ba46e6cfbfc6/r/moul/advent) 🏛️ 🧊 | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/advent/v2) | — | — |
 | [`r/moul/advent/v3`](r/moul/advent) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/events/v0`](r/moul/affinity/examples/events) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/iface/v0`](r/moul/affinity/examples/iface) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/reader/v0`](r/moul/affinity/examples/reader) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/scoped/v0`](r/moul/affinity/examples/scoped) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/snapshot/v0`](r/moul/affinity/examples/snapshot) 🏛️ | — | — | — |
+| [`r/moul/affinity/examples/teams/v0`](r/moul/affinity/examples/teams) 🏛️ | — | — | — |
+| [`r/moul/affinity/gen1/v0`](r/moul/affinity/gen1) 🏛️ | — | — | — |
+| [`r/moul/affinity/gen2/v0`](r/moul/affinity/gen2) 🏛️ | — | — | — |
 | [`r/moul/agents/capwallet/v0`](r/moul/agents/capwallet) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/capwallet/v0) | [✅](https://gno.land/r/moul/agents/capwallet/v0) | — |
 | [`r/moul/agents/gnomem/v0`](r/moul/agents/gnomem) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/gnomem/v0) | [✅](https://gno.land/r/moul/agents/gnomem/v0) | — |
 | [`r/moul/agents/jury/v0`](r/moul/agents/jury) 🏛️ | [✅](https://onyx.testnets.gno.land/r/g1magld5ptgzaktqcexxq0pgq5lmdf0kz6re8hlv/agents/jury/v0) | [✅](https://gno.land/r/moul/agents/jury/v0) | — |
