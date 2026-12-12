@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-12T21:36:41Z",
+  "status_checked_at": "2026-12-12T22:20:28Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
@@ -99,6 +99,123 @@
           "uploaded": false
         },
         "topaz": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/affinity/graph/v0",
+      "dir": "p/moul/affinity/graph",
+      "kind": "p",
+      "name": "affinity/graph",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/rich/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/lineage/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/affinity/page/v0",
+      "dir": "p/moul/affinity/page",
+      "kind": "p",
+      "name": "affinity/page",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/affinity/rich/v0",
+      "dir": "p/moul/affinity/rich",
+      "kind": "p",
+      "name": "affinity/rich",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/affinity/teams/v0",
+      "dir": "p/moul/affinity/teams",
+      "kind": "p",
+      "name": "affinity/teams",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/affinity/v0",
+      "dir": "p/moul/affinity",
+      "kind": "p",
+      "name": "affinity",
+      "version": "v0",
+      "description": "",
+      "deps": [],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
           "uploaded": false
         }
       }
@@ -982,6 +1099,30 @@
           "uploaded": false
         },
         "sapphire": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/p/moul/lineage/v0",
+      "dir": "p/moul/lineage",
+      "kind": "p",
+      "name": "lineage",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/cow/v0",
+        "gno.land/p/nt/bptree/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
           "uploaded": false
         },
         "staging": {
@@ -4768,6 +4909,230 @@
         "gno.land/p/moul/realmpath/v0",
         "gno.land/p/nt/bptree/v0",
         "gno.land/r/moul/releases/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/events/v0",
+      "dir": "r/moul/affinity/examples/events",
+      "kind": "r",
+      "name": "affinity/examples/events",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/r/moul/affinity/gen1/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/iface/v0",
+      "dir": "r/moul/affinity/examples/iface",
+      "kind": "r",
+      "name": "affinity/examples/iface",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/rich/v0",
+        "gno.land/p/moul/affinity/teams/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/reader/v0",
+      "dir": "r/moul/affinity/examples/reader",
+      "kind": "r",
+      "name": "affinity/examples/reader",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/r/moul/affinity/gen1/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/scoped/v0",
+      "dir": "r/moul/affinity/examples/scoped",
+      "kind": "r",
+      "name": "affinity/examples/scoped",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/page/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/r/moul/affinity/gen1/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/snapshot/v0",
+      "dir": "r/moul/affinity/examples/snapshot",
+      "kind": "r",
+      "name": "affinity/examples/snapshot",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/examples/teams/v0",
+      "dir": "r/moul/affinity/examples/teams",
+      "kind": "r",
+      "name": "affinity/examples/teams",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/teams/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/r/moul/affinity/gen1/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/gen1/v0",
+      "dir": "r/moul/affinity/gen1",
+      "kind": "r",
+      "name": "affinity/gen1",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/page/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/lineage/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/nt/ownable/v0"
+      ],
+      "draft": false,
+      "published": {
+        "mainnet": {
+          "uploaded": false
+        },
+        "onyx": {
+          "uploaded": false
+        },
+        "staging": {
+          "uploaded": false
+        }
+      }
+    },
+    {
+      "pkgpath": "gno.land/r/moul/affinity/gen2/v0",
+      "dir": "r/moul/affinity/gen2",
+      "kind": "r",
+      "name": "affinity/gen2",
+      "version": "v0",
+      "description": "",
+      "deps": [
+        "gno.land/p/moul/affinity/graph/v0",
+        "gno.land/p/moul/affinity/page/v0",
+        "gno.land/p/moul/affinity/rich/v0",
+        "gno.land/p/moul/affinity/v0",
+        "gno.land/p/moul/kit/ui/v0",
+        "gno.land/p/moul/lineage/v0",
+        "gno.land/p/moul/md/v0",
+        "gno.land/p/moul/realmpath/v0",
+        "gno.land/p/nt/ownable/v0",
+        "gno.land/r/moul/affinity/gen1/v0"
       ],
       "draft": false,
       "published": {
