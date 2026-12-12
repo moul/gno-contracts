@@ -56,6 +56,7 @@ input { min-width: 0; }
 
 .crumbs { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .tabs { display: flex; gap: .3rem; border-bottom: 1px solid var(--line); margin: 1rem 0; }
+.realm-head { margin: 2rem 0 0; font-size: 1rem; color: var(--muted); }
 .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
 .tabs button.on { border-bottom-color: var(--accent); font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .4rem 0; }
@@ -147,6 +148,13 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 .chip.ok { border-color: var(--accent); color: var(--fg); }
 .chip.warn { border: 1px dashed var(--warn); color: var(--fg); }
 .aff-note { padding: .5rem .8rem; border: 1px dashed var(--warn); border-radius: 8px; }
+.aff-intro { margin: 0 0 .8rem; }
+.aff-intro p { margin: 0 0 .4rem; max-width: 60rem; }
+.aff-steps { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; margin: 0; padding: 0; list-style-position: inside; font-weight: 600; }
+.aff-summary { margin: 0 0 .6rem; }
+.aff-strong { display: block; color: var(--muted); }
+.aff-scale { display: flex; justify-content: space-between; margin: 0 0 .5rem; }
+ol.teams li.mine { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 
 .story-head { display: flex; align-items: baseline; gap: .8rem; }
 .story-head h2 { margin: 0; font-size: clamp(1.4rem, 3.2vw, 2.4rem); line-height: 1.15; }
@@ -199,7 +207,7 @@ body.dryrun .custom button, body.dryrun .txbtn { border-style: dashed; border-co
 .s-fill-ink { fill: var(--fg); } .s-fill-acc { fill: var(--accent); } .s-fill-mut { fill: var(--muted); } .s-fill-warn { fill: var(--warn); }
 .s-node-label.on-light { fill: #111; stroke: rgb(255 255 255 / .35); }
 
-body.presenting header, body.presenting footer, body.presenting .crumbs, body.presenting .tabs, body.presenting #pane, body.presenting .aff-bar { display: none; }
+body.presenting header, body.presenting footer, body.presenting .crumbs, body.presenting .tabs, body.presenting .realm-head, body.presenting #pane, body.presenting .aff-bar, body.presenting .aff-intro { display: none; }
 body.presenting main { max-width: none; padding: 1.5rem 3vw; }
 body.presenting .custom { border: 0; background: var(--bg); padding: 1.5rem 3vw; }
 body.presenting .story-svg { max-height: 68vh; }
@@ -207,7 +215,7 @@ body.presenting .story-svg { max-height: 68vh; }
 
 .live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; }
 @media (max-width: 860px) { .live-grid { grid-template-columns: 1fr; } }
-.aff-graph { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.aff-graph { width: 100%; height: auto; max-height: 62vh; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .e { stroke: var(--fg); stroke-linecap: round; opacity: .55; }
 .e-match { stroke: var(--accent); opacity: .9; }
 .e-one { stroke: var(--muted); stroke-dasharray: 6 6; opacity: .8; }

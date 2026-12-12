@@ -9,7 +9,7 @@ import * as H from "./harness.js";
 import * as app from "../apps/affinity.js";
 import {
   LIVE, NS, parsePage, edgesOf, parseTeams, parseEvents, parseIntros, evalAddresses,
-  retry, withTimeout, TimeoutError, crawl, layout, clusterSlots,
+  retry, withTimeout, TimeoutError, crawl, layout, clusterSlots, clusterName, summarize,
 } from "../apps/affinity-data.js";
 import { STEPS } from "../apps/affinity-story.js";
 
@@ -183,6 +183,30 @@ function boot(opts = {}) {
 
 const target = (attrs) => ({ closest: (s) => (s.includes("[data-addr]") && attrs.addr ? { dataset: { addr: attrs.addr } } : s === "[data-set]" ? attrs.form || null : s === "[data-propose]" ? attrs.propose || null : null) });
 
+test("on onyx the web opens first, read without a click, with a summary over it", async () => {
+  const { chain, h } = boot();
+  await h.flush();
+  assert.ok(chain.reads > 0, "read on mount, not after a tab click");
+  assert.match(h.$("[data-status]").innerHTML, /live · 6 people/);
+  const s = h.$("[data-summary]").innerHTML;
+  assert.match(s, /<strong>6<\/strong> people · <strong>5<\/strong> mutual ties · <strong>1<\/strong> matched · <strong>2<\/strong> clusters/);
+  assert.match(s, new RegExp(`data-pick="${T[1]}"[^·]*data-pick="${T[2]}"[^·]*<b>85</b> 💞`), "the match among the strongest ties, marked");
+  assert.ok(s.indexOf(`data-pick="${T[4]}"`) < s.indexOf(`data-pick="${T[1]}"`), "90 before 85");
+  assert.match(h.$("[data-legend]").innerHTML, /cluster A · 3/);
+  assert.ok(!/no cluster/.test(h.$("[data-legend]").innerHTML), "nobody is alone here: no swatch for it");
+  await h.$("[data-summary]").fire("click", { target: { closest: (q) => (q.includes("[data-pick]") ? { dataset: { pick: T[2] } } : null) } });
+  assert.match(h.$("[data-person]").innerHTML, /Cluster A · 3 people/);
+});
+
+test("summarize and clusterName", () => {
+  const c = affinityChain();
+  const people = new Map(T.slice(1).map((a) => [a, parsePage(c.page(a))]));
+  const s = summarize(people, edgesOf(people), 2);
+  assert.deepEqual({ ...s, strongest: s.strongest.map((e) => [e.a, e.b, e.w]) },
+    { people: 6, ties: 5, matches: 1, oneSided: 1, clusters: 2, strongest: [[T[4], T[5], 90], [T[1], T[2], 85]].map(([a, b, w]) => (a < b ? [a, b, w] : [b, a, w])) });
+  assert.deepEqual([0, 7, 8, -1].map(clusterName), ["A", "H", "", ""]);
+});
+
 test("the live web: people, mutual and one-sided edges drawn, the veto not", async () => {
   const { h, live } = boot();
   await live();
@@ -229,7 +253,9 @@ test("Set affinity shows at once, settles on the visitor's own row only", async 
   await live();
   await h.flush();
   await h.$("[data-graph]").fire("click", { target: target({ addr: T[5] }) });
-  assert.match(h.$("[data-person]").innerHTML, /You declared nothing yet/);
+  assert.match(h.$("[data-person]").innerHTML, /You have not rated them yet/);
+  assert.match(h.$("[data-person]").innerHTML, /data-propose disabled/, "t3 and t5 share no mutual tie: Propose would fail");
+  assert.match(h.$("[data-person]").innerHTML, /both of you rate the other above 0/);
   await h.$("[data-person]").fire("submit", { target: target({ form: { elements: { w: { value: "70" } } } }), preventDefault() {} });
   assert.deepEqual(h.calls.at(-1), { path: LIVE.gen1, func: "Set", args: ["", T[5], "70"] });
   assert.match(h.$("[data-status]").innerHTML, /1 pending/);
@@ -253,8 +279,13 @@ test("a rejected wallet rolls back; Propose and Join go to their realms", async 
   await live();
   await h.flush();
   await h.$("[data-graph]").fire("click", { target: target({ addr: T[5] }) });
+  await h.$("[data-person]").fire("click", { target: target({ propose: { disabled: true } }) });
+  assert.equal(h.calls.length, 0, "a disabled Propose opens no wallet");
+  await h.$("[data-graph]").fire("click", { target: target({ addr: T[4] }) });
+  assert.match(h.$("[data-person]").innerHTML, /Mutual: <b>20<\/b>/);
+  assert.ok(!/data-propose disabled/.test(h.$("[data-person]").innerHTML));
   const sent = h.$("[data-person]").fire("click", { target: target({ propose: {} }) });
-  assert.deepEqual(h.calls.at(-1), { path: LIVE.gen1, func: "Propose", args: ["", T[5]] });
+  assert.deepEqual(h.calls.at(-1), { path: LIVE.gen1, func: "Propose", args: ["", T[4]] });
   assert.match(h.$("[data-status]").innerHTML, /1 pending/);
   await h.adena.reject(new Error("rejected by the user"));
   await sent;

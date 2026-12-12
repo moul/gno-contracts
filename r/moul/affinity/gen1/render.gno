@@ -47,37 +47,51 @@ const realmPath = "gno.land/r/moul/affinity/gen1/v0"
 // selfURL is this realm's gnoweb path.
 func selfURL() string { return strings.TrimPrefix(realmPath, "gno.land") }
 
-// orNone shows a realm path an owner registered, or "none".
-func orNone(s string) string {
-	if s == "" {
+// realmLink links a realm path an owner registered, by the part after its
+// namespace, or says "none". A path on another chain's namespace (onyx's is
+// an address) would make the cell wider than a phone.
+func realmLink(path string) string {
+	if path == "" {
 		return "none"
 	}
-	return md.InlineCode(s)
+	rel := strings.TrimPrefix(path, "gno.land")
+	name := strings.TrimPrefix(rel, "/r/")
+	if i := strings.IndexByte(name, '/'); i >= 0 {
+		name = name[i+1:]
+	}
+	return md.Link(name, rel)
 }
 
 func renderHome() string {
 	out := md.H1("Affinity, generation 1")
-	out += "A web of affinity, not trust. People declare how they feel about each " +
-		"other, from -100 to 100, and only what is mutual counts: a one-sided " +
-		"crush moves nothing, a negative weight keeps somebody away.\n\n"
-
-	t := ui.NewTable("state", "rows stored", "successor", "heir")
-	t.Row(g.State().String(), strconv.Itoa(g.LocalSize()), orNone(extension), orNone(g.Heir()))
-	out += t.String() + "\n"
+	out += "Say who you would like to build with: rate anyone from -100 (keep away) to 100. " +
+		"Only what is mutual counts, and the graph turns it into clusters, suggestions and " +
+		"matches. A declaration is public; a private one is further down.\n\n"
 
 	out += md.H2("Take part")
-	out += ui.Action("Declare an affinity", "Set", "to", "", "scope", "", "weight", "50") +
-		" · " + ui.Action("Propose a match", "Propose", "to", "", "scope", "") +
-		" · " + ui.Action("Refresh my cluster", "Refresh", "scope", "") + "\n\n"
-	out += "Then open your own page: append " + md.InlineCode(":<your address>") +
-		" to this one, and " + md.InlineCode("?scope=<scope>") + " for a scope other than the global one.\n\n"
+	out += md.OrderedList([]string{
+		ui.Action("Declare an affinity", "Set", "to", "", "scope", "", "weight", "50") +
+			": their address and a weight. An empty scope is the global web; 0 removes it.",
+		ui.Action("Propose a match", "Propose", "to", "", "scope", "") +
+			" once it is mutual. It holds until one of you unmatches or a stronger match bumps it.",
+		"Open your page: this one followed by " + md.InlineCode(":<your address>") +
+			" shows your ties, who you might like and your matches.",
+	})
+	if extension != "" {
+		out += "\n" + md.Bold("Want tags and a profile?") + " Declare in " + realmLink(extension) +
+			" instead: it writes every edge here too.\n"
+	}
+	out += "\n"
+
+	t := ui.NewTable("state", "rows stored", "extended by", "heir")
+	t.Row(g.State().String(), strconv.Itoa(g.LocalSize()), realmLink(extension), realmLink(g.Heir()))
+	out += t.String() + "\n"
 
 	out += md.H2("Keep it private")
-	out += "A commitment names nobody: publish an X25519 key, derive the pair key with theirs, " +
-		"commit " + md.InlineCode("graph.CommitTag(scope, you, them, weight, dir)") +
-		". The one person who can read it is the one it is for; when they answer it with Reveal, " +
-		"both edges appear. Everyone sees that you committed, nobody else can tell toward whom. " +
-		"Compute everything locally, never through a node.\n\n"
+	out += "A private declaration names nobody: you commit a hash only the person it is for " +
+		"can recognize, and when they answer it with Reveal, both edges appear. Everyone sees " +
+		"that you committed, nobody else can tell toward whom. Compute the hash locally with " +
+		md.InlineCode("graph.CommitTag") + " after publishing your X25519 key, never through a node.\n\n"
 	out += ui.Action("Publish my key", "SetPublicKey", "key", "") +
 		" · " + ui.Action("Commit", "Commit", "scope", "", "tag", "") +
 		" · " + ui.Action("Answer a commitment", "Reveal", "scope", "", "to", "", "dir", "", "theirWeight", "", "myWeight", "", "myTag", "") + "\n\n"

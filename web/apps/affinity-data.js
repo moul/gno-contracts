@@ -233,6 +233,24 @@ export function clusterSlots(people) {
   return { slot: (label) => (slot.has(label) ? slot.get(label) : -1), size, labels };
 }
 
+// clusterName is what a person reads for a palette slot: "A" to "H", so a
+// cluster is not named after an address nobody can say out loud.
+export const clusterName = (slot) => (slot >= 0 && slot < 8 ? "ABCDEFGH"[slot] : "");
+
+// summarize is the line over the web: how many people, ties and matches the
+// crawl read, how many clusters, and the strongest mutual ties first.
+export function summarize(people, edges, top = 3) {
+  const mutual = edges.filter((e) => e.kind === "mutual" || e.kind === "match");
+  return {
+    people: people.size,
+    ties: mutual.length,
+    matches: mutual.filter((e) => e.kind === "match").length,
+    oneSided: edges.filter((e) => e.kind === "one").length,
+    clusters: clusterSlots(people).labels.length,
+    strongest: [...mutual].sort((x, y) => y.w - x.w || (x.a + x.b < y.a + y.b ? -1 : 1)).slice(0, top),
+  };
+}
+
 // --------------------------------------------------------------- layout
 
 // hash01 is a stable number in [0, 1) for a string, so a person starts at
