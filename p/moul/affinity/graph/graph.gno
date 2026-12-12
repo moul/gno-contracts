@@ -499,14 +499,14 @@ func (t *tx) relabel(a address, now int64) {
 		ties = ties[:HopFanout]
 	}
 	p := t.get(a)
-	cur := a
+	curLabel := a
 	if p.label != "" {
-		cur = p.label
+		curLabel = p.label
 	}
 	if d := st - p.st; d != 0 {
 		p.st = st
 		t.put(a, p)
-		t.addTotal(cur, d)
+		t.addTotal(curLabel, d)
 		t.m2 = t.scopeTotal() + d
 		t.m2Dirty = true
 	}
@@ -529,15 +529,15 @@ func (t *tx) relabel(a address, now int64) {
 		m2 := t.scopeTotal()
 		gain := func(l address) int64 {
 			tot := t.total(l)
-			if l == cur {
+			if l == curLabel {
 				tot -= p.st
 			}
 			return kaL[l] - share(st, tot, m2)
 		}
-		best = cur
-		bg := gain(cur)
+		best = curLabel
+		bg := gain(curLabel)
 		for _, l := range labels {
-			if l == cur {
+			if l == curLabel {
 				continue
 			}
 			if g := gain(l); g > bg {
@@ -545,8 +545,8 @@ func (t *tx) relabel(a address, now int64) {
 			}
 		}
 	}
-	if best != cur {
-		t.addTotal(cur, -p.st)
+	if best != curLabel {
+		t.addTotal(curLabel, -p.st)
 		t.addTotal(best, p.st)
 	}
 	nl := best
