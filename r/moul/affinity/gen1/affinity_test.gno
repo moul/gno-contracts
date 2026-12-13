@@ -238,24 +238,37 @@ func TestRenderEscapesAndRoutes(cur realm, t *testing.T) {
 	uassert.False(t, strings.Contains(page, `\_`), page)
 }
 
+// The home page points a visitor at the registered extension by name, not by
+// a full path a phone cannot show (onyx's namespace is an address).
+func TestRenderHomeNamesTheExtension(cur realm, t *testing.T) {
+	reset()
+	extension = "gno.land/r/g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z/affinity/gen2/v1"
+	home := Render("")
+	link := "[affinity/gen2/v1](/r/g1jutn0scfag6kp4cty4z3j35nz4jln9lr926j6z/affinity/gen2/v1)"
+	uassert.True(t, strings.Contains(home, "**Want tags and a profile?** Declare in "+link+" instead"), home)
+	uassert.True(t, strings.Contains(home, "| live | 0 | "+link+" | none |"), home)
+}
+
 func ExampleRender() {
 	reset()
 	print(Render(""))
 	// Output:
 	// # Affinity, generation 1
-	// A web of affinity, not trust. People declare how they feel about each other, from -100 to 100, and only what is mutual counts: a one-sided crush moves nothing, a negative weight keeps somebody away.
+	// Say who you would like to build with: rate anyone from -100 (keep away) to 100. Only what is mutual counts, and the graph turns it into clusters, suggestions and matches. A declaration is public; a private one is further down.
 	//
-	// | state | rows stored | successor | heir |
+	// ## Take part
+	// 1. [Declare an affinity](/r/moul/affinity/gen1/v0$help&func=Set&scope=&to=&weight=50): their address and a weight. An empty scope is the global web; 0 removes it.
+	// 2. [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=) once it is mutual. It holds until one of you unmatches or rates the other 0 or below, or a stronger match bumps it.
+	// 3. Open your page: this one followed by `:<your address>` shows your ties, who you might like and your matches; add `?scope=<scope>` for another scope.
+	//
+	// Your cluster moves when you write. [Refresh my cluster](/r/moul/affinity/gen1/v0$help&func=Refresh&scope=) catches it up without a write.
+	//
+	// | state | rows stored | extended by | heir |
 	// | --- | --- | --- | --- |
 	// | live | 0 | none | none |
 	//
-	// ## Take part
-	// [Declare an affinity](/r/moul/affinity/gen1/v0$help&func=Set&scope=&to=&weight=50) · [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=) · [Refresh my cluster](/r/moul/affinity/gen1/v0$help&func=Refresh&scope=)
-	//
-	// Then open your own page: append `:<your address>` to this one, and `?scope=<scope>` for a scope other than the global one.
-	//
 	// ## Keep it private
-	// A commitment names nobody: publish an X25519 key, derive the pair key with theirs, commit `graph.CommitTag(scope, you, them, weight, dir)`. The one person who can read it is the one it is for; when they answer it with Reveal, both edges appear. Everyone sees that you committed, nobody else can tell toward whom. Compute everything locally, never through a node.
+	// A private declaration names nobody: you commit a hash only the person it is for can recognize, and when they answer it with Reveal, both edges appear. Everyone sees that you committed, nobody else can tell toward whom. Compute the hash locally with `graph.CommitTag` after publishing your X25519 key, never through a node.
 	//
 	// [Publish my key](/r/moul/affinity/gen1/v0$help&func=SetPublicKey&key=) · [Commit](/r/moul/affinity/gen1/v0$help&func=Commit&scope=&tag=) · [Answer a commitment](/r/moul/affinity/gen1/v0$help&func=Reveal&dir=&myTag=&myWeight=&scope=&theirWeight=&to=)
 	//
