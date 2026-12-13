@@ -1,15 +1,19 @@
 // Affinity: the affinity graph of PR 432, explained and live, on onyx-1.
+// Over the tabs, what it is and the three steps to take part.
 //
-//   Story     seven steps a presenter clicks through (← → keys, Present
+//   Web       the first tab wherever onyx-1 can be read: a summary line
+//             (people, mutual ties, matches, clusters, strongest ties), then a
+//             force-directed graph of the people the crawl reaches: mutual
+//             ties solid (thicker = stronger), matches thickest, one-sided
+//             declarations dashed, vetoes never drawn, nodes coloured by
+//             cluster (A to H). Click a person for their profile, cluster,
+//             ties, suggestions and matches, and to Set an affinity or Propose,
+//             with a wallet or, without one, a gnokey command.
+//   Teams     the two example realms that import generation 1: teams, events.
+//   How it works  seven steps a presenter clicks through (← → keys, Present
 //             hides everything else): why trust graphs fail, affinity and
 //             reciprocity, matching over k slots, clusters with decay, private
 //             double opt-in, the lineage upgrade paths, any realm imports it.
-//   Live web  a force-directed graph of the people the crawl reaches: mutual
-//             ties solid (thicker = stronger), matches thickest, one-sided
-//             declarations dashed, vetoes never drawn, nodes coloured by
-//             cluster. Click a person for their profile, cluster, ties,
-//             suggestions and matches, and to Set an affinity or Propose.
-//   Teams & events  the two example realms that import generation 1.
 //
 // Reads: one generation 2 address page per person (vm/qrender), the teams
 // realm's People() and Teams(), the events realm's home and Attendees().
@@ -21,8 +25,8 @@
 import { Queue, ordered } from "../lib/optimistic.js";
 import { STEPS } from "./affinity-story.js";
 import {
-  LIVE, MAX_PEOPLE, short, isAddress, crawl, retry, withTimeout, TimeoutError, layout, clusterSlots,
-  evalAddresses, parseTeams, parseEvents, parseIntros,
+  LIVE, MAX_PEOPLE, PAGE_ROWS, short, isAddress, crawl, retry, withTimeout, TimeoutError, layout, clusterSlots,
+  clusterName, summarize, evalAddresses, parseTeams, parseEvents, parseIntros,
 } from "./affinity-data.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -34,6 +38,8 @@ const REFRESH_MS = 60_000;
 // The client gives each of onyx's two RPCs 8 s before it asks the other.
 const READ_TIMEOUT_MS = 20_000;
 const CACHE_KEY = "affinity:onyx:snapshot";
+// Where a realm page opens, on the one network the realms are live on.
+const GNOWEB = "https://onyx.testnets.gno.land";
 
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
@@ -66,11 +72,16 @@ export function mount(el, ctx) {
 
   el.innerHTML = `
     <div class="aff">
+      <div class="aff-intro">
+        <p><strong>Say who you would like to build with.</strong> Rate anyone from −100 (keep away) to 100.
+          Only mutual ties count: the chain turns them into clusters, suggestions and matches. Declarations are public.</p>
+        <ol class="aff-steps"><li>Pick someone in the web</li><li>Set your affinity</li><li>Propose a match once it is mutual</li></ol>
+      </div>
       <div class="aff-bar">
         <div class="aff-tabs" role="tablist">
-          <button data-tab="story" class="on" role="tab">📖 Story</button>
-          <button data-tab="live" role="tab">🕸️ Live web</button>
-          <button data-tab="teams" role="tab">👥 Teams &amp; events</button>
+          <button data-tab="live" role="tab">🕸️ Web</button>
+          <button data-tab="teams" role="tab">👥 Teams</button>
+          <button data-tab="story" role="tab">📖 How it works</button>
         </div>
         <span class="aff-status" data-status aria-live="polite"></span>
       </div>
@@ -87,6 +98,7 @@ export function mount(el, ctx) {
         </div>
       </section>
       <section data-pane="live" hidden>
+        <p class="aff-summary" data-summary></p>
         <div class="live-grid">
           <div class="graph-wrap">
             <svg data-graph class="aff-graph" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="the affinity web"></svg>
@@ -95,8 +107,8 @@ export function mount(el, ctx) {
           <aside class="aff-person" data-person></aside>
         </div>
         <form class="row aff-lookup" data-lookup>
-          <input name="addr" placeholder="add someone to the web: g1…" autocomplete="off" spellcheck="false">
-          <button>Look up</button>
+          <input name="addr" placeholder="find someone by address: g1…" aria-label="find someone by address" autocomplete="off" spellcheck="false">
+          <button>Find</button>
         </form>
       </section>
       <section data-pane="teams" hidden>
@@ -113,7 +125,9 @@ export function mount(el, ctx) {
   }
 
   // ------------------------------------------------------------ tabs
-  let tab = "story";
+  // The live web first wherever it can be read: a visitor came to see who is
+  // there and to take part; the story is one tab away for the why.
+  let tab = reads ? "live" : "story";
   const show = (t) => {
     tab = t;
     el.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
@@ -169,7 +183,9 @@ export function mount(el, ctx) {
   drawStep();
 
   // ------------------------------------------------------------ live state
-  let snap = loadSnapshot();
+  // Only where the realms are: an onyx snapshot drawn on another network
+  // would offer calls to paths that chain does not have.
+  let snap = reads ? loadSnapshot() : null;
   let teamsPeople = null, teams = null, events = null, eventDetail = new Map();
   let busy = false, fails = 0, nextAt = 0, lastOk = snap?.at || 0, retrying = null;
   let selected = null;
@@ -193,7 +209,7 @@ export function mount(el, ctx) {
       s.innerHTML = `<span class="chip warn">onyx-1 is not answering · next try in ${Math.ceil(Math.max(0, nextAt - Date.now()) / 1000)}s</span>${pending}`;
     } else if (snap) {
       s.innerHTML = `<span class="chip ok">live · ${snap.people.size} people · ${snap.cached ? "cached " : ""}${ago(Date.now() - lastOk)}${snap.partial && !snap.cached ? " · partial" : ""}</span>${pending}`;
-    } else s.innerHTML = '<span class="chip">open the live web to read onyx-1</span>';
+    } else s.innerHTML = '<span class="chip">onyx-1 not read yet</span>';
   };
 
   const reason = (e) => (e?.retryAt ? "RPC rate-limited" : e instanceof TimeoutError || /timed? ?out|abort/i.test(e?.message || "") ? "RPC timed out" : "RPC error");
@@ -284,6 +300,13 @@ export function mount(el, ctx) {
     if (!snap) {
       g.innerHTML = `<text x="${W / 2}" y="${H / 2}" class="g-empty" text-anchor="middle">${reads ? (fails ? "onyx-1 is not answering yet, retrying…" : "reading onyx-1…") : "switch to onyx to see the live web"}</text>`;
       $("[data-legend]").innerHTML = "";
+      $("[data-summary]").innerHTML = "";
+      return;
+    }
+    if (!snap.people.size) {
+      g.innerHTML = `<text x="${W / 2}" y="${H / 2}" class="g-empty" text-anchor="middle">Nobody yet: find someone below, or be the first to set an affinity</text>`;
+      $("[data-legend]").innerHTML = "";
+      $("[data-summary]").innerHTML = "";
       return;
     }
     const me = wallet.current()?.address;
@@ -307,15 +330,30 @@ export function mount(el, ctx) {
       const slot = person ? cl.slot(person.cluster) : -1;
       const cls = `n${a === selected ? " sel" : ""}${a === me ? " me" : ""}${person ? "" : " pending"}`;
       const tip = person?.profile?.interests?.length ? ` · ${person.profile.interests.join(", ")}` : "";
-      return `<g class="${cls}" data-addr="${a}" tabindex="0" role="button" aria-label="${esc(short(a))}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">
+      const label = a === me ? "you" : short(a);
+      return `<g class="${cls}" data-addr="${a}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">
         <circle r="${a === me ? R + 3 : R}" class="node ${slot >= 0 ? "c" + slot : "cn"}"/>${a === me ? `<circle r="${R + 9}" class="me-ring"/>` : ""}
-        <text y="${R + (narrow ? 32 : 26)}" text-anchor="middle" class="g-label">${a === me ? "you" : esc(short(a))}</text><title>${esc(a + tip)}</title></g>`;
+        <text y="${R + (narrow ? 32 : 26)}" ${labelAnchor(p.x, label, W, narrow ? 28 : 26)} class="g-label">${esc(label)}</text><title>${esc(a + tip)}</title></g>`;
     }).join("");
     g.innerHTML = `<defs><marker id="g-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="g-arrow"/></marker></defs>${edgeSvg}${nodeSvg}`;
-    const counts = cl.labels.slice(0, 8).map((l, i) => `<span><i class="sw c${i}"></i>cluster ${esc(short(l))} · ${cl.size.get(l)}</span>`).join("");
-    $("[data-legend]").innerHTML = `${counts}<span><i class="sw cn"></i>alone</span>
-      <span><i class="ln ln-mutual"></i>mutual (thicker = stronger)</span><span><i class="ln ln-match"></i>match</span>
-      <span><i class="ln ln-one"></i>one-sided</span><span class="muted">vetoes are never drawn</span>`;
+    const counts = cl.labels.slice(0, 8).map((l, i) => `<span><i class="sw c${i}"></i>cluster ${clusterName(i)} · ${cl.size.get(l)}</span>`).join("");
+    const alone = [...snap.people.values()].some((p) => cl.slot(p.cluster) < 0);
+    const sum = summarize(snap.people, snap.edges);
+    $("[data-legend]").innerHTML = `${counts}${alone ? '<span><i class="sw cn"></i>no cluster</span>' : ""}
+      <span><i class="ln ln-mutual"></i>mutual (thicker = stronger)</span>${sum.matches ? '<span><i class="ln ln-match"></i>match</span>' : ""}
+      ${sum.oneSided ? '<span><i class="ln ln-one"></i>one-sided</span>' : ""}<span class="muted">a negative rating is never drawn</span>`;
+    const pair = (e) => `<button class="linkish" data-pick="${e.a}">${esc(short(e.a))}</button> ↔ <button class="linkish" data-pick="${e.b}">${esc(short(e.b))}</button> <b>${e.w}</b>${e.kind === "match" ? " 💞" : ""}`;
+    $("[data-summary]").innerHTML = `<strong>${sum.people}</strong> people · <strong>${sum.ties}</strong> mutual ties · <strong>${sum.matches}</strong> matched · <strong>${sum.clusters}</strong> clusters`
+      + (sum.strongest.length ? `<span class="aff-strong">strongest: ${sum.strongest.map(pair).join(" · ")}</span>` : "");
+  }
+
+  // labelAnchor keeps a label inside the frame: one near an edge is anchored
+  // to that edge instead of centred under its node (the phone frame cut them).
+  function labelAnchor(x, label, W, font) {
+    const half = (label.length * font * 0.6) / 2;
+    if (x - half < 4) return `x="${(4 - x).toFixed(1)}" text-anchor="start"`;
+    if (x + half > W - 4) return `x="${(W - 4 - x).toFixed(1)}" text-anchor="end"`;
+    return 'text-anchor="middle"';
   }
 
   // A person the crawl did not load (a partial read) is named, not drawn: say so.
@@ -325,40 +363,58 @@ export function mount(el, ctx) {
     const box = $("[data-person]");
     const me = wallet.current()?.address;
     if (!selected) {
-      box.innerHTML = `<h3>Pick someone</h3><p class="muted">Click a person in the web for their profile, cluster, ties, suggestions and matches.${me ? "" : " Connect (top right) to act as yourself."}</p>
-        ${me && snap?.people.has(me) ? `<button data-pick="${me}">Show me</button>` : ""}`;
+      box.innerHTML = `<h3>Pick someone</h3><p class="muted">Tap a person in the web for their ties and who they might like, and to rate them.</p>
+        ${me && snap?.people.has(me) ? `<button data-pick="${me}">Show me</button>` : ""}
+        ${me ? "" : '<p class="muted small">No wallet needed: Connect (top right) to act as yourself, or each button shows the gnokey command to paste.</p>'}`;
       return;
     }
     const p = snap?.people.get(selected);
     const cl = snap ? clusterSlots(snap.people) : null;
     const slot = p && cl ? cl.slot(p.cluster) : -1;
     const mine = me && snap?.people.get(me);
+    // A page's tables stop at PAGE_ROWS: an address absent from a full one
+    // may be just past it, so only a short table proves an absence.
+    const whole = (list) => list.length < PAGE_ROWS;
     const myW = mine?.declared.find((d) => d.addr === selected)?.weight;
+    const theirW = me ? p?.declared.find((d) => d.addr === me)?.weight : undefined;
+    const mutualW = mine?.people.find((x) => x.addr === selected)?.mutual || 0;
+    const noMutual = Boolean(mine) && !mutualW &&
+      (whole(mine.people) || (myW !== undefined && myW <= 0) || (theirW !== undefined && theirW <= 0));
     const pend = queue.items.filter((x) => x.to === selected);
     let html = `<h3><i class="sw ${slot >= 0 ? "c" + slot : "cn"}"></i> ${selected === me ? "You" : esc(short(selected))}</h3>
-      <p class="mono small">${esc(selected)}</p>`;
+      <p class="small"><button class="linkish" data-copy="${selected}" title="${esc(selected)}">copy address</button>
+        · <a href="${GNOWEB}${LIVE.gen2.replace(/^gno\.land/, "")}:${selected}" target="_blank" rel="noopener">full page ↗</a></p>`;
     if (!p) html += '<p class="muted">Not read yet.</p>';
     else {
       const size = cl.size.get(p.cluster) || 1;
-      html += `<p>${size < 2 ? "In no cluster yet" : `Cluster ${p.cluster === selected ? "named after them" : `of ${personLink(p.cluster)}`} · ${size} people`}</p>`;
+      html += `<p>${size < 2 ? "In no cluster yet" : `Cluster ${clusterName(slot) || `of ${personLink(p.cluster)}`} · ${size} people`}</p>`;
       if (p.profile.interests.length || p.profile.bio) {
         html += `<p>${p.profile.interests.map((i) => `<span class="tag">${esc(i)}</span>`).join(" ")}</p>${p.profile.bio ? `<p class="muted">“${esc(p.profile.bio)}”</p>` : ""}`;
       }
-      const list = (title, items, fmt) => `<h4>${title}</h4>${items.length ? `<ul class="plain">${items.map(fmt).join("")}</ul>` : '<p class="muted">none</p>'}`;
-      html += list("Mutual ties", p.people, (x) => `<li>${personLink(x.addr)} <b>${x.mutual}</b></li>`);
-      html += list("Matches", p.matches, (x) => `<li>${personLink(x.addr)} <b>${x.score}</b></li>`);
-      html += list("May like", p.suggest, (x) => `<li>${personLink(x.addr)} score <b>${x.score}</b> via ${x.via}</li>`);
+      const list = (title, items, fmt) => (items.length ? `<h4>${title}</h4><ul class="plain">${items.map(fmt).join("")}</ul>` : "");
+      html += (list("Mutual ties", p.people, (x) => `<li>${personLink(x.addr)} <b>${x.mutual}</b></li>`)
+        + list("Matched with", p.matches, (x) => `<li>${personLink(x.addr)} <b>${x.score}</b></li>`)
+        + list("Might like", p.suggest, (x) => `<li>${personLink(x.addr)} <span class="muted">via ${x.via} mutual friend${x.via === 1 ? "" : "s"}</span></li>`))
+        || '<p class="muted">No mutual tie yet.</p>';
     }
-    if (me && selected !== me) {
-      html += `<h4>You and ${esc(short(selected))}</h4>
-        <p class="muted">${myW === undefined ? "You declared nothing yet." : `You declared ${myW}.`}${pend.length ? ` <span class="pending-chip">${pend.length} pending</span>` : ""}</p>
+    if (selected !== me) {
+      // Propose needs a mutual tie (the realm refuses it otherwise): say why
+      // before a wallet is opened for a transaction that would fail.
+      const matched = Boolean(mine?.matches.some((m) => m.addr === selected));
+      const why = matched ? "You are matched already." : noMutual ? "A match needs a mutual tie: both of you rate the other above 0." : "";
+      const rated = myW !== undefined ? `You rated them ${myW}.` : mine && whole(mine.declared) ? "You have not rated them yet." : "";
+      const line = `${rated}${mutualW ? ` Mutual: <b>${mutualW}</b>.` : ""}${pend.length ? ` <span class="pending-chip">${pend.length} pending</span>` : ""}`;
+      html += `<h4>Your move</h4>
+        ${me && line ? `<p class="muted">${line}</p>` : ""}
         <form class="act" data-set>
-          <input type="range" name="w" min="-100" max="100" step="5" value="${myW ?? 50}" aria-label="weight">
+          <input type="range" name="w" min="-100" max="100" step="5" value="${myW ?? 50}" aria-label="your affinity for them, from -100 to 100">
           <output data-w>${myW ?? 50}</output>
-          <button>Set affinity</button>
+          <button>Set</button>
         </form>
-        <button data-propose>💞 Propose a match</button>`;
-    } else if (!me) html += '<p class="muted">Connect to set an affinity or propose.</p>';
+        <p class="aff-scale muted small"><span>−100 keep away</span><span>0 remove</span><span>100 closest</span></p>
+        <button data-propose${why ? " disabled" : ""}>💞 Propose a match</button>
+        ${why ? `<p class="muted small">${why}</p>` : ""}`;
+    }
     box.innerHTML = html;
   }
 
@@ -368,21 +424,22 @@ export function mount(el, ctx) {
     const chip = (a) => {
       const p = snap?.people.get(a);
       const slot = p && cl ? cl.slot(p.cluster) : -1;
-      return `<span class="who"><i class="sw ${slot >= 0 ? "c" + slot : "cn"}"></i>${a === me ? "you" : esc(short(a))}${p?.profile.interests.length ? ` <span class="muted">${esc(p.profile.interests.slice(0, 2).join(", "))}</span>` : ""}</span>`;
+      return `<span class="who"><i class="sw ${slot >= 0 ? "c" + slot : "cn"}"></i>${a === me ? "you" : esc(short(a))}${p?.profile.interests.length ? ` ${p.profile.interests.slice(0, 2).map((i) => `<span class="tag">${esc(i)}</span>`).join(" ")}` : ""}</span>`;
     };
     const joinedPending = queue.items.some((x) => x.kind === "join");
     const inIt = me && teamsPeople?.includes(me);
-    let t = `<h3>Hackathon teams <a class="small" href="https://onyx.testnets.gno.land${LIVE.teams.replace(/^gno\.land/, "")}" target="_blank" rel="noopener">realm ↗</a></h3>
-      <p class="muted">A child graph over <code>hackathon:</code> that reads generation 1 live. Teams of about 4 (rule C): a match or a mutual tie of 50 or more always sits together, even if that leaves a team short; weaker ties only decide who fills a seat; nobody sits with someone they keep away.</p>`;
+    let t = `<h3>Hackathon teams <a class="small" href="${GNOWEB}${LIVE.teams.replace(/^gno\.land/, "")}" target="_blank" rel="noopener">realm ↗</a></h3>
+      <p>Join, rate the people you would build with, and the chain proposes teams of about 4.</p>`;
     if (!teams) t += `<p class="muted">${reads ? "reading…" : "on onyx-1"}</p>`;
     else {
-      t += `<p>${teamsPeople.length} of 32 places taken. ${inIt ? "You are in." : joinedPending ? '<span class="pending-chip">joining…</span>' : `<button data-join ${me ? "" : "disabled"}>Join the hackathon</button>`}</p>`;
-      t += teams.length ? `<ol class="teams">${teams.map((tm) => `<li><div class="team-members">${tm.members.map(chip).join("")}</div><span class="muted">cohesion ${tm.cohesion}${tm.matched ? ` · ${tm.matched} matched` : ""}</span></li>`).join("")}</ol>` : '<p class="muted">Nobody has joined yet.</p>';
+      t += `<p>${teamsPeople.length} of 32 places taken. ${inIt ? "<strong>You are in.</strong>" : joinedPending ? '<span class="pending-chip">joining…</span>' : "<button data-join class=\"primary\">Join the hackathon</button>"}</p>`;
+      t += teams.length ? `<ol class="teams">${teams.map((tm) => `<li${me && tm.members.includes(me) ? ' class="mine"' : ""}><div class="team-members">${tm.members.map(chip).join("")}</div><span class="muted">cohesion ${tm.cohesion}${tm.matched ? ` · ${tm.matched} matched` : ""}${me && tm.members.includes(me) ? " · your team" : ""}</span></li>`).join("")}</ol>` : '<p class="muted">Nobody has joined yet: be the first.</p>';
     }
+    t += '<p class="muted small">A match or a mutual tie of 50 or more always sits together, even if that leaves a team short; weaker ties only decide who fills a seat; nobody sits with someone they keep away. Cohesion is the sum of the mutual ties inside a team.</p>';
     $("[data-teams]").innerHTML = t;
 
-    let e = `<h3>Events <a class="small" href="https://onyx.testnets.gno.land${LIVE.events.replace(/^gno\.land/, "")}" target="_blank" rel="noopener">realm ↗</a></h3>
-      <p class="muted">One <code>event:&lt;id&gt;:</code> scope per event. Intros are people two mutual hops away, among attendees only.</p>`;
+    let e = `<h3>Events <a class="small" href="${GNOWEB}${LIVE.events.replace(/^gno\.land/, "")}" target="_blank" rel="noopener">realm ↗</a></h3>
+      <p class="muted">Each event is its own scope. Intros are people two mutual ties away, among the attendees only.</p>`;
     if (!events) e += `<p class="muted">${reads ? "reading…" : "on onyx-1"}</p>`;
     else if (!events.length) e += '<p class="muted">No event yet.</p>';
     else {
@@ -430,15 +487,29 @@ export function mount(el, ctx) {
     if (!t) return;
     selected = t.dataset.addr || t.dataset.pick;
     drawGraph(); drawPerson();
+    // On a phone the panel sits under the web: bring it up, or a tap seems
+    // to do nothing.
+    if (frameNarrow) $("[data-person]").scrollIntoView?.({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
   };
   $("[data-graph]").addEventListener("click", pick);
   $("[data-graph]").addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") pick(ev); });
   // The panels are redrawn on every refresh: their controls are handled
   // here, once, by delegation, never bound per draw.
   $("[data-person]").addEventListener("click", (ev) => {
-    if (ev.target?.closest?.("[data-propose]")) { act("propose", selected); return; }
+    const b = ev.target?.closest?.("[data-propose]");
+    if (b) { if (!b.disabled) act("propose", selected); return; }
+    const c = ev.target?.closest?.("[data-copy]");
+    if (c) {
+      // Without a clipboard (an insecure context), the address goes on the
+      // message line to copy by hand.
+      const board = globalThis.navigator?.clipboard;
+      if (board) board.writeText(c.dataset.copy).then(() => msg("address copied"), () => msg(c.dataset.copy));
+      else msg(c.dataset.copy);
+      return;
+    }
     pick(ev);
   });
+  $("[data-summary]").addEventListener("click", pick);
   $("[data-person]").addEventListener("input", (ev) => {
     if (ev.target?.name === "w") $("[data-person]").querySelector("[data-w]").textContent = ev.target.value;
   });
@@ -467,6 +538,7 @@ export function mount(el, ctx) {
   };
   status();
   drawAll();
+  show(tab);
   const timer = setInterval(tick, 5000);
   return () => {
     clearInterval(timer);

@@ -17,6 +17,11 @@ export const LIVE = {
 // How many address pages one crawl reads at most: one RPC call each.
 export const MAX_PEOPLE = 40;
 
+// How many rows each table of an address page shows (page.Rows in
+// p/moul/affinity/page): a table this long may have more behind it, so an
+// address missing from it proves nothing.
+export const PAGE_ROWS = 10;
+
 const ADDR = /g1[02-9ac-hj-np-z]{38}/;
 const ADDR_G = /g1[02-9ac-hj-np-z]{38}/g;
 
@@ -231,6 +236,24 @@ export function clusterSlots(people) {
   const labels = [...size.keys()].filter((l) => size.get(l) > 1).sort();
   const slot = new Map(labels.map((l, i) => [l, i < 8 ? i : -1]));
   return { slot: (label) => (slot.has(label) ? slot.get(label) : -1), size, labels };
+}
+
+// clusterName is what a person reads for a palette slot: "A" to "H", so a
+// cluster is not named after an address nobody can say out loud.
+export const clusterName = (slot) => (slot >= 0 && slot < 8 ? "ABCDEFGH"[slot] : "");
+
+// summarize is the line over the web: how many people, ties and matches the
+// crawl read, how many clusters, and the strongest mutual ties first.
+export function summarize(people, edges, top = 3) {
+  const mutual = edges.filter((e) => e.kind === "mutual" || e.kind === "match");
+  return {
+    people: people.size,
+    ties: mutual.length,
+    matches: mutual.filter((e) => e.kind === "match").length,
+    oneSided: edges.filter((e) => e.kind === "one").length,
+    clusters: clusterSlots(people).labels.length,
+    strongest: [...mutual].sort((x, y) => y.w - x.w || (x.a + x.b < y.a + y.b ? -1 : 1)).slice(0, top),
+  };
 }
 
 // --------------------------------------------------------------- layout

@@ -133,7 +133,7 @@ async function viewRealm(route) {
       ${entry ? `<a href="${REPO}${esc(entry.dir)}" target="_blank" rel="noopener">repo ↗</a>` : ""}
       ${moved ? `<span class="tag" title="published under the publisher's own address: ${esc(onchain)}">at ${esc(short(onchain).split("/")[2] || "")} on ${esc(net)}</span>` : ""}
     </nav>
-    ${app?.module ? '<section class="custom" id="custom"></section><div id="sim-slot"></div>' : ""}
+    ${app?.module ? '<section class="custom" id="custom"></section><div id="sim-slot"></div><h3 class="realm-head">The realm itself, as the chain renders it</h3>' : ""}
     <div class="tabs"><button data-tab="render" class="on">Render</button><button data-tab="funcs">Functions</button><button data-tab="source">Source</button></div>
     <section id="pane"></section>`;
 
