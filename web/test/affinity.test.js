@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import * as H from "./harness.js";
 import * as app from "../apps/affinity.js";
 import {
-  LIVE, NS, parsePage, edgesOf, parseTeams, parseEvents, parseIntros, evalAddresses,
+  LIVE, NS, PAGE_ROWS, parsePage, edgesOf, parseTeams, parseEvents, parseIntros, evalAddresses,
   retry, withTimeout, TimeoutError, crawl, layout, clusterSlots, clusterName, summarize,
 } from "../apps/affinity-data.js";
 import { STEPS } from "../apps/affinity-story.js";
@@ -39,8 +39,10 @@ function affinityChain() {
     md += `[Declare an affinity for them](/r/${NS}/affinity/gen2/v1$help&func=Set&scope=&to=${a}&weight=50)\n\n`;
     const p = c.profile[a];
     if (p) md += `## Profile\nInterests: ${p.interests.map((i) => `\`${i}\``).join(" ")}\n\n\n> ${p.bio}\n\n`;
-    const out = Object.entries(c.w[a] || {});
-    const ties = out.filter(([b]) => mutual(a, b) > 0);
+    // Strongest first, PAGE_ROWS at most, as p/moul/affinity/page lays them out.
+    const out = Object.entries(c.w[a] || {}).sort((x, y) => y[1] - x[1]).slice(0, PAGE_ROWS);
+    const ties = Object.keys(c.w[a] || {}).filter((b) => mutual(a, b) > 0)
+      .sort((x, y) => mutual(a, y) - mutual(a, x)).slice(0, PAGE_ROWS).map((b) => [b]);
     md += "## People\n" + (ties.length ? `| who | mutual affinity | their cluster |\n| --- | --- | --- |\n${ties.map(([b]) => `| ${link(b)} | ${mutual(a, b)} | ${link(c.cluster[b] || b)} |`).join("\n")}\n\n` : "*Nobody yet.*\n\n");
     md += "## People they may like\n*Nobody to suggest yet.*\n\n";
     const m = c.matches[a] || [];
@@ -272,6 +274,26 @@ test("Set affinity shows at once, settles on the visitor's own row only", async 
   await h.flush();
   assert.ok(!h.$("[data-status]").innerHTML.includes("pending"));
   assert.equal(h.msg(), "confirmed on chain");
+});
+
+test("a tie past a page's first PAGE_ROWS rows is not taken for no tie", async () => {
+  const { chain, h } = boot();
+  // t3 gets eleven stronger mutual ties: t4 (20) falls off both of t3's tables.
+  const extra = Array.from({ length: 11 }, (_, i) => `g1${"x".repeat(36)}${"acdefghjklm"[i]}q`);
+  for (const x of extra) { chain.set(T[3], x, 90); chain.set(x, T[3], 90); }
+  await h.flush();
+  await h.$("[data-graph]").fire("click", { target: target({ addr: T[4] }) });
+  const html = h.$("[data-person]").innerHTML;
+  assert.ok(!/data-propose disabled/.test(html), "the realm would accept it: mutual 20");
+  assert.ok(!/have not rated them/.test(html), "t3's rating of t4 is past the table, not absent");
+  await h.$("[data-graph]").fire("click", { target: target({ addr: T[5] }) });
+  assert.ok(!/data-propose disabled/.test(h.$("[data-person]").innerHTML), "t3's tables are full: t5 may be past them");
+  chain.set(T[5], T[3], -10);
+  H.clock.now += 61_000;
+  h.refresh();
+  await h.flush();
+  await h.$("[data-graph]").fire("click", { target: target({ addr: T[5] }) });
+  assert.match(h.$("[data-person]").innerHTML, /data-propose disabled/, "t5's own page shows the -10 toward t3");
 });
 
 test("a rejected wallet rolls back; Propose and Join go to their realms", async () => {

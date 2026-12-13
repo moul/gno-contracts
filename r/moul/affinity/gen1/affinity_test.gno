@@ -258,8 +258,10 @@ func ExampleRender() {
 	//
 	// ## Take part
 	// 1. [Declare an affinity](/r/moul/affinity/gen1/v0$help&func=Set&scope=&to=&weight=50): their address and a weight. An empty scope is the global web; 0 removes it.
-	// 2. [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=) once it is mutual. It holds until one of you unmatches or a stronger match bumps it.
-	// 3. Open your page: this one followed by `:<your address>` shows your ties, who you might like and your matches.
+	// 2. [Propose a match](/r/moul/affinity/gen1/v0$help&func=Propose&scope=&to=) once it is mutual. It holds until one of you unmatches or rates the other 0 or below, or a stronger match bumps it.
+	// 3. Open your page: this one followed by `:<your address>` shows your ties, who you might like and your matches; add `?scope=<scope>` for another scope.
+	//
+	// Your cluster moves when you write. [Refresh my cluster](/r/moul/affinity/gen1/v0$help&func=Refresh&scope=) catches it up without a write.
 	//
 	// | state | rows stored | extended by | heir |
 	// | --- | --- | --- | --- |

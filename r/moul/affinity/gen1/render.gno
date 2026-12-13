@@ -73,10 +73,14 @@ func renderHome() string {
 		ui.Action("Declare an affinity", "Set", "to", "", "scope", "", "weight", "50") +
 			": their address and a weight. An empty scope is the global web; 0 removes it.",
 		ui.Action("Propose a match", "Propose", "to", "", "scope", "") +
-			" once it is mutual. It holds until one of you unmatches or a stronger match bumps it.",
+			" once it is mutual. It holds until one of you unmatches or rates the other 0 or below, " +
+			"or a stronger match bumps it.",
 		"Open your page: this one followed by " + md.InlineCode(":<your address>") +
-			" shows your ties, who you might like and your matches.",
+			" shows your ties, who you might like and your matches; add " + md.InlineCode("?scope=<scope>") +
+			" for another scope.",
 	})
+	out += "\nYour cluster moves when you write. " + ui.Action("Refresh my cluster", "Refresh", "scope", "") +
+		" catches it up without a write.\n"
 	if extension != "" {
 		out += "\n" + md.Bold("Want tags and a profile?") + " Declare in " + realmLink(extension) +
 			" instead: it writes every edge here too.\n"

@@ -25,7 +25,7 @@
 import { Queue, ordered } from "../lib/optimistic.js";
 import { STEPS } from "./affinity-story.js";
 import {
-  LIVE, MAX_PEOPLE, short, isAddress, crawl, retry, withTimeout, TimeoutError, layout, clusterSlots,
+  LIVE, MAX_PEOPLE, PAGE_ROWS, short, isAddress, crawl, retry, withTimeout, TimeoutError, layout, clusterSlots,
   clusterName, summarize, evalAddresses, parseTeams, parseEvents, parseIntros,
 } from "./affinity-data.js";
 
@@ -183,7 +183,9 @@ export function mount(el, ctx) {
   drawStep();
 
   // ------------------------------------------------------------ live state
-  let snap = loadSnapshot();
+  // Only where the realms are: an onyx snapshot drawn on another network
+  // would offer calls to paths that chain does not have.
+  let snap = reads ? loadSnapshot() : null;
   let teamsPeople = null, teams = null, events = null, eventDetail = new Map();
   let busy = false, fails = 0, nextAt = 0, lastOk = snap?.at || 0, retrying = null;
   let selected = null;
@@ -370,8 +372,14 @@ export function mount(el, ctx) {
     const cl = snap ? clusterSlots(snap.people) : null;
     const slot = p && cl ? cl.slot(p.cluster) : -1;
     const mine = me && snap?.people.get(me);
+    // A page's tables stop at PAGE_ROWS: an address absent from a full one
+    // may be just past it, so only a short table proves an absence.
+    const whole = (list) => list.length < PAGE_ROWS;
     const myW = mine?.declared.find((d) => d.addr === selected)?.weight;
+    const theirW = me ? p?.declared.find((d) => d.addr === me)?.weight : undefined;
     const mutualW = mine?.people.find((x) => x.addr === selected)?.mutual || 0;
+    const noMutual = Boolean(mine) && !mutualW &&
+      (whole(mine.people) || (myW !== undefined && myW <= 0) || (theirW !== undefined && theirW <= 0));
     const pend = queue.items.filter((x) => x.to === selected);
     let html = `<h3><i class="sw ${slot >= 0 ? "c" + slot : "cn"}"></i> ${selected === me ? "You" : esc(short(selected))}</h3>
       <p class="small"><button class="linkish" data-copy="${selected}" title="${esc(selected)}">copy address</button>
@@ -393,9 +401,11 @@ export function mount(el, ctx) {
       // Propose needs a mutual tie (the realm refuses it otherwise): say why
       // before a wallet is opened for a transaction that would fail.
       const matched = Boolean(mine?.matches.some((m) => m.addr === selected));
-      const why = matched ? "You are matched already." : mine && !mutualW ? "A match needs a mutual tie: both of you rate the other above 0." : "";
+      const why = matched ? "You are matched already." : noMutual ? "A match needs a mutual tie: both of you rate the other above 0." : "";
+      const rated = myW !== undefined ? `You rated them ${myW}.` : mine && whole(mine.declared) ? "You have not rated them yet." : "";
+      const line = `${rated}${mutualW ? ` Mutual: <b>${mutualW}</b>.` : ""}${pend.length ? ` <span class="pending-chip">${pend.length} pending</span>` : ""}`;
       html += `<h4>Your move</h4>
-        ${me ? `<p class="muted">${myW === undefined ? "You have not rated them yet." : `You rated them ${myW}.`}${mutualW ? ` Mutual: <b>${mutualW}</b>.` : ""}${pend.length ? ` <span class="pending-chip">${pend.length} pending</span>` : ""}</p>` : ""}
+        ${me && line ? `<p class="muted">${line}</p>` : ""}
         <form class="act" data-set>
           <input type="range" name="w" min="-100" max="100" step="5" value="${myW ?? 50}" aria-label="your affinity for them, from -100 to 100">
           <output data-w>${myW ?? 50}</output>

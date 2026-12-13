@@ -17,6 +17,11 @@ export const LIVE = {
 // How many address pages one crawl reads at most: one RPC call each.
 export const MAX_PEOPLE = 40;
 
+// How many rows each table of an address page shows (page.Rows in
+// p/moul/affinity/page): a table this long may have more behind it, so an
+// address missing from it proves nothing.
+export const PAGE_ROWS = 10;
+
 const ADDR = /g1[02-9ac-hj-np-z]{38}/;
 const ADDR_G = /g1[02-9ac-hj-np-z]{38}/g;
 

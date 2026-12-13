@@ -38,6 +38,8 @@ footer { max-width: 64rem; margin: 0 auto; padding: 1rem 1.2rem 2rem; font-size:
 button, select, input { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .7rem; }
 button { cursor: pointer; }
 button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:disabled:hover { border-color: var(--line); }
 input { min-width: 0; }
 #filter { width: 100%; margin-bottom: .6rem; }
 
