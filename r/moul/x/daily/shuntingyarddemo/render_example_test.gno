@@ -6,6 +6,10 @@ package shuntingyarddemo
 // every RPN string and every value in it is computed by the library under
 // test, so a change in the parser shows up here as a diff rather than as
 // prose.
+//
+// The `\$` in the refusals table is ui.Cell escaping gnoweb's math delimiter
+// (gnolang/gno#6326, chain/markdown.EscapeInline). gnoweb renders it as a
+// plain dollar, so the reader sees `"$"`, never the backslash.
 func ExampleRender() {
 	print(Render(""))
 	// Output:
@@ -57,7 +61,7 @@ func ExampleRender() {
 	// | `2^64` | shuntingyard: int64 overflow |
 	// | `1 2` | shuntingyard: unexpected number at offset 2 |
 	// | `(1` | shuntingyard: unbalanced "\(" at offset 0 |
-	// | `1$2` | shuntingyard: unexpected character "$" at offset 1 |
+	// | `1$2` | shuntingyard: unexpected character "\$" at offset 1 |
 	//
 	// ## Try one
 	//
