@@ -7,13 +7,13 @@
     "arch": "amd64",
     "cpu": "AMD EPYC 9V45 96-Core Processor",
     "cpus": 4,
-    "host": "runnervm3lb7s",
+    "host": "runnervm5g69j",
     "go_version": "go1.25.9",
-    "gnobench_commit": "7c7d2cf0",
-    "gno_commit": "9f436b731621c782895e81897f33e265d73afef0",
-    "gno_commit_date": "2026-11-27"
+    "gnobench_commit": "ddcd3a00",
+    "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662",
+    "gno_commit_date": "2026-12-14"
   },
-  "updated_at": "2026-11-30T05:46:34Z",
+  "updated_at": "2026-12-14T05:50:03Z",
   "rows": {
     "crypto/keccak256|str|warm|base|1024": {
       "structure": "crypto/keccak256",
@@ -25,13 +25,13 @@
       "ops": 1,
       "gas": 2937094,
       "bytes": 0,
-      "wall_ns": 1723399,
+      "wall_ns": 1733382,
       "d_gas": 2937094,
       "d_bytes": 0,
-      "d_wall_ns": 1723399,
+      "d_wall_ns": 1733382,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|base|256": {
       "structure": "crypto/keccak256",
@@ -43,13 +43,13 @@
       "ops": 1,
       "gas": 755802,
       "bytes": 0,
-      "wall_ns": 1082592,
+      "wall_ns": 1113464,
       "d_gas": 755802,
       "d_bytes": 0,
-      "d_wall_ns": 1082592,
+      "d_wall_ns": 1113464,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|base|32": {
       "structure": "crypto/keccak256",
@@ -61,13 +61,13 @@
       "ops": 1,
       "gas": 119565,
       "bytes": 0,
-      "wall_ns": 1030564,
+      "wall_ns": 948635,
       "d_gas": 119565,
       "d_bytes": 0,
-      "d_wall_ns": 1030564,
+      "d_wall_ns": 948635,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|base|8192": {
       "structure": "crypto/keccak256",
@@ -79,13 +79,13 @@
       "ops": 1,
       "gas": 23295593,
       "bytes": 0,
-      "wall_ns": 7568863,
+      "wall_ns": 7299328,
       "d_gas": 23295593,
       "d_bytes": 0,
-      "d_wall_ns": 7568863,
+      "d_wall_ns": 7299328,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|chunked32|1024": {
       "structure": "crypto/keccak256",
@@ -97,13 +97,13 @@
       "ops": 32,
       "gas": 3321198,
       "bytes": 0,
-      "wall_ns": 2102220,
+      "wall_ns": 1959293,
       "d_gas": 384104,
       "d_bytes": 0,
-      "d_wall_ns": 378821,
+      "d_wall_ns": 225911,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|chunked32|256": {
       "structure": "crypto/keccak256",
@@ -115,13 +115,13 @@
       "ops": 8,
       "gas": 859148,
       "bytes": 0,
-      "wall_ns": 1362234,
+      "wall_ns": 1270090,
       "d_gas": 103346,
       "d_bytes": 0,
-      "d_wall_ns": 279642,
+      "d_wall_ns": 156626,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|chunked32|32": {
       "structure": "crypto/keccak256",
@@ -133,13 +133,13 @@
       "ops": 1,
       "gas": 141019,
       "bytes": 0,
-      "wall_ns": 1301192,
+      "wall_ns": 1163579,
       "d_gas": 21454,
       "d_bytes": 0,
-      "d_wall_ns": 270628,
+      "d_wall_ns": 214944,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|chunked32|8192": {
       "structure": "crypto/keccak256",
@@ -151,13 +151,13 @@
       "ops": 256,
       "gas": 26300049,
       "bytes": 0,
-      "wall_ns": 8617107,
+      "wall_ns": 8405812,
       "d_gas": 3004456,
       "d_bytes": 0,
-      "d_wall_ns": 1048244,
+      "d_wall_ns": 1106484,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|once|1024": {
       "structure": "crypto/keccak256",
@@ -169,13 +169,13 @@
       "ops": 1,
       "gas": 2977948,
       "bytes": 0,
-      "wall_ns": 1959044,
+      "wall_ns": 1795535,
       "d_gas": 40854,
       "d_bytes": 0,
-      "d_wall_ns": 235645,
+      "d_wall_ns": 62153,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|once|256": {
       "structure": "crypto/keccak256",
@@ -187,13 +187,13 @@
       "ops": 1,
       "gas": 778909,
       "bytes": 0,
-      "wall_ns": 1561535,
+      "wall_ns": 1291002,
       "d_gas": 23107,
       "d_bytes": 0,
-      "d_wall_ns": 478943,
+      "d_wall_ns": 177538,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|once|32": {
       "structure": "crypto/keccak256",
@@ -205,13 +205,13 @@
       "ops": 1,
       "gas": 137492,
       "bytes": 0,
-      "wall_ns": 1089864,
+      "wall_ns": 1064590,
       "d_gas": 17927,
       "d_bytes": 0,
-      "d_wall_ns": 59300,
+      "d_wall_ns": 115955,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|once|8192": {
       "structure": "crypto/keccak256",
@@ -223,13 +223,13 @@
       "ops": 1,
       "gas": 23502025,
       "bytes": 0,
-      "wall_ns": 7770037,
+      "wall_ns": 7321371,
       "d_gas": 206432,
       "d_bytes": 0,
-      "d_wall_ns": 201174,
+      "d_wall_ns": 22043,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|x64|1024": {
       "structure": "crypto/keccak256",
@@ -241,13 +241,13 @@
       "ops": 64,
       "gas": 5088320,
       "bytes": 0,
-      "wall_ns": 2519929,
+      "wall_ns": 2140807,
       "d_gas": 2151226,
       "d_bytes": 0,
-      "d_wall_ns": 796530,
+      "d_wall_ns": 407425,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|x64|256": {
       "structure": "crypto/keccak256",
@@ -259,13 +259,13 @@
       "ops": 64,
       "gas": 1771598,
       "bytes": 0,
-      "wall_ns": 1569798,
+      "wall_ns": 1458806,
       "d_gas": 1015796,
       "d_bytes": 0,
-      "d_wall_ns": 487206,
+      "d_wall_ns": 345342,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|x64|32": {
       "structure": "crypto/keccak256",
@@ -277,13 +277,13 @@
       "ops": 64,
       "gas": 804219,
       "bytes": 0,
-      "wall_ns": 1400982,
+      "wall_ns": 1270932,
       "d_gas": 684654,
       "d_bytes": 0,
-      "d_wall_ns": 370418,
+      "d_wall_ns": 322297,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/keccak256|str|warm|x64|8192": {
       "structure": "crypto/keccak256",
@@ -295,13 +295,13 @@
       "ops": 64,
       "gas": 36043811,
       "bytes": 0,
-      "wall_ns": 9076237,
+      "wall_ns": 8543119,
       "d_gas": 12748218,
       "d_bytes": 0,
-      "d_wall_ns": 1507374,
+      "d_wall_ns": 1243791,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|base|1024": {
       "structure": "crypto/sha256",
@@ -313,13 +313,13 @@
       "ops": 1,
       "gas": 2937031,
       "bytes": 0,
-      "wall_ns": 1739934,
+      "wall_ns": 1761985,
       "d_gas": 2937031,
       "d_bytes": 0,
-      "d_wall_ns": 1739934,
+      "d_wall_ns": 1761985,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|base|256": {
       "structure": "crypto/sha256",
@@ -331,13 +331,13 @@
       "ops": 1,
       "gas": 755739,
       "bytes": 0,
-      "wall_ns": 1175522,
+      "wall_ns": 1191682,
       "d_gas": 755739,
       "d_bytes": 0,
-      "d_wall_ns": 1175522,
+      "d_wall_ns": 1191682,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|base|32": {
       "structure": "crypto/sha256",
@@ -349,13 +349,13 @@
       "ops": 1,
       "gas": 119502,
       "bytes": 0,
-      "wall_ns": 1104957,
+      "wall_ns": 988004,
       "d_gas": 119502,
       "d_bytes": 0,
-      "d_wall_ns": 1104957,
+      "d_wall_ns": 988004,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|base|8192": {
       "structure": "crypto/sha256",
@@ -367,13 +367,13 @@
       "ops": 1,
       "gas": 23295530,
       "bytes": 0,
-      "wall_ns": 7240198,
+      "wall_ns": 7362153,
       "d_gas": 23295530,
       "d_bytes": 0,
-      "d_wall_ns": 7240198,
+      "d_wall_ns": 7362153,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|chunked32|1024": {
       "structure": "crypto/sha256",
@@ -385,13 +385,13 @@
       "ops": 32,
       "gas": 3175126,
       "bytes": 0,
-      "wall_ns": 2137623,
+      "wall_ns": 1976338,
       "d_gas": 238095,
       "d_bytes": 0,
-      "d_wall_ns": 397689,
+      "d_wall_ns": 214353,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|chunked32|256": {
       "structure": "crypto/sha256",
@@ -403,13 +403,13 @@
       "ops": 8,
       "gas": 822468,
       "bytes": 0,
-      "wall_ns": 1293280,
+      "wall_ns": 1418515,
       "d_gas": 66729,
       "d_bytes": 0,
-      "d_wall_ns": 117758,
+      "d_wall_ns": 226833,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|chunked32|32": {
       "structure": "crypto/sha256",
@@ -421,13 +421,13 @@
       "ops": 1,
       "gas": 136245,
       "bytes": 0,
-      "wall_ns": 1171987,
+      "wall_ns": 1121967,
       "d_gas": 16743,
       "d_bytes": 0,
-      "d_wall_ns": 67030,
+      "d_wall_ns": 133963,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|chunked32|8192": {
       "structure": "crypto/sha256",
@@ -439,13 +439,13 @@
       "ops": 256,
       "gas": 25132985,
       "bytes": 0,
-      "wall_ns": 8225794,
+      "wall_ns": 8260883,
       "d_gas": 1837455,
       "d_bytes": 0,
-      "d_wall_ns": 985596,
+      "d_wall_ns": 898730,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|once|1024": {
       "structure": "crypto/sha256",
@@ -457,13 +457,13 @@
       "ops": 1,
       "gas": 2958887,
       "bytes": 0,
-      "wall_ns": 1850670,
+      "wall_ns": 1780632,
       "d_gas": 21856,
       "d_bytes": 0,
-      "d_wall_ns": 110736,
+      "d_wall_ns": 18647,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|once|256": {
       "structure": "crypto/sha256",
@@ -475,13 +475,13 @@
       "ops": 1,
       "gas": 770909,
       "bytes": 0,
-      "wall_ns": 1297406,
+      "wall_ns": 1294978,
       "d_gas": 15170,
       "d_bytes": 0,
-      "d_wall_ns": 121884,
+      "d_wall_ns": 103296,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|once|32": {
       "structure": "crypto/sha256",
@@ -493,13 +493,13 @@
       "ops": 1,
       "gas": 132718,
       "bytes": 0,
-      "wall_ns": 1190225,
+      "wall_ns": 1066894,
       "d_gas": 13216,
       "d_bytes": 0,
-      "d_wall_ns": 85268,
+      "d_wall_ns": 78890,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|once|8192": {
       "structure": "crypto/sha256",
@@ -511,13 +511,13 @@
       "ops": 1,
       "gas": 23379728,
       "bytes": 0,
-      "wall_ns": 7601843,
+      "wall_ns": 7705212,
       "d_gas": 84198,
       "d_bytes": 0,
-      "d_wall_ns": 361645,
+      "d_wall_ns": 343059,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|x64|1024": {
       "structure": "crypto/sha256",
@@ -529,13 +529,13 @@
       "ops": 64,
       "gas": 3882024,
       "bytes": 0,
-      "wall_ns": 2133557,
+      "wall_ns": 2091823,
       "d_gas": 944993,
       "d_bytes": 0,
-      "d_wall_ns": 393623,
+      "d_wall_ns": 329838,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|x64|256": {
       "structure": "crypto/sha256",
@@ -547,13 +547,13 @@
       "ops": 64,
       "gas": 1273206,
       "bytes": 0,
-      "wall_ns": 1429956,
+      "wall_ns": 1524075,
       "d_gas": 517467,
       "d_bytes": 0,
-      "d_wall_ns": 254434,
+      "d_wall_ns": 332393,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|x64|32": {
       "structure": "crypto/sha256",
@@ -565,13 +565,13 @@
       "ops": 64,
       "gas": 512291,
       "bytes": 0,
-      "wall_ns": 1261863,
+      "wall_ns": 1285745,
       "d_gas": 392789,
       "d_bytes": 0,
-      "d_wall_ns": 156906,
+      "d_wall_ns": 297741,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "crypto/sha256|str|warm|x64|8192": {
       "structure": "crypto/sha256",
@@ -583,13 +583,13 @@
       "ops": 64,
       "gas": 28230411,
       "bytes": 0,
-      "wall_ns": 7848916,
+      "wall_ns": 7863181,
       "d_gas": 4934881,
       "d_bytes": 0,
-      "d_wall_ns": 608718,
+      "d_wall_ns": 501028,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|base|1024": {
       "structure": "encoding/base32",
@@ -601,13 +601,13 @@
       "ops": 1,
       "gas": 2937026,
       "bytes": 0,
-      "wall_ns": 623013247,
+      "wall_ns": 608004013,
       "d_gas": 2937026,
       "d_bytes": 0,
-      "d_wall_ns": 623013247,
+      "d_wall_ns": 608004013,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|base|256": {
       "structure": "encoding/base32",
@@ -619,13 +619,13 @@
       "ops": 1,
       "gas": 755734,
       "bytes": 0,
-      "wall_ns": 641035359,
+      "wall_ns": 611437935,
       "d_gas": 755734,
       "d_bytes": 0,
-      "d_wall_ns": 641035359,
+      "d_wall_ns": 611437935,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|base|32": {
       "structure": "encoding/base32",
@@ -637,13 +637,13 @@
       "ops": 1,
       "gas": 119497,
       "bytes": 0,
-      "wall_ns": 635495910,
+      "wall_ns": 615776509,
       "d_gas": 119497,
       "d_bytes": 0,
-      "d_wall_ns": 635495910,
+      "d_wall_ns": 615776509,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|base|8192": {
       "structure": "encoding/base32",
@@ -655,13 +655,13 @@
       "ops": 1,
       "gas": 23295525,
       "bytes": 0,
-      "wall_ns": 640495387,
+      "wall_ns": 622030447,
       "d_gas": 23295525,
       "d_bytes": 0,
-      "d_wall_ns": 640495387,
+      "d_wall_ns": 622030447,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|chunked32|1024": {
       "structure": "encoding/base32",
@@ -673,13 +673,13 @@
       "ops": 32,
       "gas": 8946184,
       "bytes": 0,
-      "wall_ns": 637037945,
+      "wall_ns": 611975423,
       "d_gas": 6009158,
       "d_bytes": 0,
-      "d_wall_ns": 14024698,
+      "d_wall_ns": 3971410,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|chunked32|256": {
       "structure": "encoding/base32",
@@ -691,13 +691,13 @@
       "ops": 8,
       "gas": 2383950,
       "bytes": 0,
-      "wall_ns": 629923644,
+      "wall_ns": 614053178,
       "d_gas": 1628216,
       "d_bytes": 0,
-      "d_wall_ns": -11111715,
+      "d_wall_ns": 2615243,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|chunked32|32": {
       "structure": "encoding/base32",
@@ -709,13 +709,13 @@
       "ops": 1,
       "gas": 469934,
       "bytes": 0,
-      "wall_ns": 642885304,
+      "wall_ns": 615510907,
       "d_gas": 350437,
       "d_bytes": 0,
-      "d_wall_ns": 7389394,
+      "d_wall_ns": -265602,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|chunked32|8192": {
       "structure": "encoding/base32",
@@ -727,13 +727,13 @@
       "ops": 256,
       "gas": 70193419,
       "bytes": 0,
-      "wall_ns": 684603396,
+      "wall_ns": 617181918,
       "d_gas": 46897894,
       "d_bytes": 0,
-      "d_wall_ns": 44108009,
+      "d_wall_ns": -4848529,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|once|1024": {
       "structure": "encoding/base32",
@@ -745,13 +745,13 @@
       "ops": 1,
       "gas": 7477274,
       "bytes": 0,
-      "wall_ns": 628748146,
+      "wall_ns": 635268540,
       "d_gas": 4540248,
       "d_bytes": 0,
-      "d_wall_ns": 5734899,
+      "d_wall_ns": 27264527,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|once|256": {
       "structure": "encoding/base32",
@@ -763,13 +763,13 @@
       "ops": 1,
       "gas": 2054356,
       "bytes": 0,
-      "wall_ns": 648351404,
+      "wall_ns": 624286416,
       "d_gas": 1298622,
       "d_bytes": 0,
-      "d_wall_ns": 7316045,
+      "d_wall_ns": 12848481,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|once|32": {
       "structure": "encoding/base32",
@@ -781,13 +781,13 @@
       "ops": 1,
       "gas": 466407,
       "bytes": 0,
-      "wall_ns": 630400511,
+      "wall_ns": 607120624,
       "d_gas": 346910,
       "d_bytes": 0,
-      "d_wall_ns": -5095399,
+      "d_wall_ns": -8655885,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|once|8192": {
       "structure": "encoding/base32",
@@ -799,13 +799,13 @@
       "ops": 1,
       "gas": 58189932,
       "bytes": 0,
-      "wall_ns": 654199673,
+      "wall_ns": 659927495,
       "d_gas": 34894407,
       "d_bytes": 0,
-      "d_wall_ns": 13704286,
+      "d_wall_ns": 37897048,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|x64|1024": {
       "structure": "encoding/base32",
@@ -817,13 +817,13 @@
       "ops": 64,
       "gas": 283086522,
       "bytes": 0,
-      "wall_ns": 699777506,
+      "wall_ns": 693588453,
       "d_gas": 280149496,
       "d_bytes": 0,
-      "d_wall_ns": 76764259,
+      "d_wall_ns": 85584440,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|x64|256": {
       "structure": "encoding/base32",
@@ -835,13 +835,13 @@
       "ops": 64,
       "gas": 73441544,
       "bytes": 0,
-      "wall_ns": 661393663,
+      "wall_ns": 644161150,
       "d_gas": 72685810,
       "d_bytes": 0,
-      "d_wall_ns": 20358304,
+      "d_wall_ns": 32723215,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|x64|32": {
       "structure": "encoding/base32",
@@ -853,13 +853,13 @@
       "ops": 64,
       "gas": 11896117,
       "bytes": 0,
-      "wall_ns": 636736903,
+      "wall_ns": 628473225,
       "d_gas": 11776620,
       "d_bytes": 0,
-      "d_wall_ns": 1240993,
+      "d_wall_ns": 12696716,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base32|str|warm|x64|8192": {
       "structure": "encoding/base32",
@@ -871,13 +871,13 @@
       "ops": 64,
       "gas": 2246111197,
       "bytes": 0,
-      "wall_ns": 1190610667,
+      "wall_ns": 1206194327,
       "d_gas": 2222815672,
       "d_bytes": 0,
-      "d_wall_ns": 550115280,
+      "d_wall_ns": 584163880,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|base|1024": {
       "structure": "encoding/base64",
@@ -889,13 +889,13 @@
       "ops": 1,
       "gas": 2937026,
       "bytes": 0,
-      "wall_ns": 645299212,
+      "wall_ns": 617075302,
       "d_gas": 2937026,
       "d_bytes": 0,
-      "d_wall_ns": 645299212,
+      "d_wall_ns": 617075302,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|base|256": {
       "structure": "encoding/base64",
@@ -907,13 +907,13 @@
       "ops": 1,
       "gas": 755734,
       "bytes": 0,
-      "wall_ns": 657382285,
+      "wall_ns": 624762751,
       "d_gas": 755734,
       "d_bytes": 0,
-      "d_wall_ns": 657382285,
+      "d_wall_ns": 624762751,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|base|32": {
       "structure": "encoding/base64",
@@ -925,13 +925,13 @@
       "ops": 1,
       "gas": 119497,
       "bytes": 0,
-      "wall_ns": 641181128,
+      "wall_ns": 619663749,
       "d_gas": 119497,
       "d_bytes": 0,
-      "d_wall_ns": 641181128,
+      "d_wall_ns": 619663749,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|base|8192": {
       "structure": "encoding/base64",
@@ -943,13 +943,13 @@
       "ops": 1,
       "gas": 23295525,
       "bytes": 0,
-      "wall_ns": 641191536,
+      "wall_ns": 628956786,
       "d_gas": 23295525,
       "d_bytes": 0,
-      "d_wall_ns": 641191536,
+      "d_wall_ns": 628956786,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|chunked32|1024": {
       "structure": "encoding/base64",
@@ -961,13 +961,13 @@
       "ops": 32,
       "gas": 8167319,
       "bytes": 0,
-      "wall_ns": 661585089,
+      "wall_ns": 631189862,
       "d_gas": 5230293,
       "d_bytes": 0,
-      "d_wall_ns": 16285877,
+      "d_wall_ns": 14114560,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|chunked32|256": {
       "structure": "encoding/base64",
@@ -979,13 +979,13 @@
       "ops": 8,
       "gas": 2178661,
       "bytes": 0,
-      "wall_ns": 636940715,
+      "wall_ns": 614655759,
       "d_gas": 1422927,
       "d_bytes": 0,
-      "d_wall_ns": -20441570,
+      "d_wall_ns": -10106992,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|chunked32|32": {
       "structure": "encoding/base64",
@@ -997,13 +997,13 @@
       "ops": 1,
       "gas": 431938,
       "bytes": 0,
-      "wall_ns": 652061538,
+      "wall_ns": 629138272,
       "d_gas": 312441,
       "d_bytes": 0,
-      "d_wall_ns": 10880410,
+      "d_wall_ns": 9474523,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|chunked32|8192": {
       "structure": "encoding/base64",
@@ -1015,13 +1015,13 @@
       "ops": 256,
       "gas": 64061178,
       "bytes": 0,
-      "wall_ns": 656961128,
+      "wall_ns": 638706031,
       "d_gas": 40765653,
       "d_bytes": 0,
-      "d_wall_ns": 15769592,
+      "d_wall_ns": 9749245,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|once|1024": {
       "structure": "encoding/base64",
@@ -1033,13 +1033,13 @@
       "ops": 1,
       "gas": 6997499,
       "bytes": 0,
-      "wall_ns": 649220393,
+      "wall_ns": 628046167,
       "d_gas": 4060473,
       "d_bytes": 0,
-      "d_wall_ns": 3921181,
+      "d_wall_ns": 10970865,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|once|256": {
       "structure": "encoding/base64",
@@ -1051,13 +1051,13 @@
       "ops": 1,
       "gas": 1913514,
       "bytes": 0,
-      "wall_ns": 644527673,
+      "wall_ns": 667686851,
       "d_gas": 1157780,
       "d_bytes": 0,
-      "d_wall_ns": -12854612,
+      "d_wall_ns": 42924100,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|once|32": {
       "structure": "encoding/base64",
@@ -1069,13 +1069,13 @@
       "ops": 1,
       "gas": 428411,
       "bytes": 0,
-      "wall_ns": 626326266,
+      "wall_ns": 624950388,
       "d_gas": 308914,
       "d_bytes": 0,
-      "d_wall_ns": -14854862,
+      "d_wall_ns": 5286639,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|once|8192": {
       "structure": "encoding/base64",
@@ -1087,13 +1087,13 @@
       "ops": 1,
       "gas": 54445049,
       "bytes": 0,
-      "wall_ns": 655421848,
+      "wall_ns": 637798148,
       "d_gas": 31149524,
       "d_bytes": 0,
-      "d_wall_ns": 14230312,
+      "d_wall_ns": 8841362,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|x64|1024": {
       "structure": "encoding/base64",
@@ -1105,13 +1105,13 @@
       "ops": 64,
       "gas": 253269033,
       "bytes": 0,
-      "wall_ns": 724546863,
+      "wall_ns": 708752076,
       "d_gas": 250332007,
       "d_bytes": 0,
-      "d_wall_ns": 79247651,
+      "d_wall_ns": 91676774,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|x64|256": {
       "structure": "encoding/base64",
@@ -1123,13 +1123,13 @@
       "ops": 64,
       "gas": 65315767,
       "bytes": 0,
-      "wall_ns": 677592456,
+      "wall_ns": 647794293,
       "d_gas": 64560033,
       "d_bytes": 0,
-      "d_wall_ns": 20210171,
+      "d_wall_ns": 23031542,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|x64|32": {
       "structure": "encoding/base64",
@@ -1141,13 +1141,13 @@
       "ops": 64,
       "gas": 10352484,
       "bytes": 0,
-      "wall_ns": 669158113,
+      "wall_ns": 639706783,
       "d_gas": 10232987,
       "d_bytes": 0,
-      "d_wall_ns": 27976985,
+      "d_wall_ns": 20043034,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/base64|str|warm|x64|8192": {
       "structure": "encoding/base64",
@@ -1159,13 +1159,13 @@
       "ops": 64,
       "gas": 2007326796,
       "bytes": 0,
-      "wall_ns": 1120099415,
+      "wall_ns": 1124760469,
       "d_gas": 1984031271,
       "d_bytes": 0,
-      "d_wall_ns": 478907879,
+      "d_wall_ns": 495803683,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|base|1024": {
       "structure": "encoding/hex",
@@ -1177,13 +1177,13 @@
       "ops": 1,
       "gas": 2936946,
       "bytes": 0,
-      "wall_ns": 623279535,
+      "wall_ns": 588831456,
       "d_gas": 2936946,
       "d_bytes": 0,
-      "d_wall_ns": 623279535,
+      "d_wall_ns": 588831456,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|base|256": {
       "structure": "encoding/hex",
@@ -1195,13 +1195,13 @@
       "ops": 1,
       "gas": 755654,
       "bytes": 0,
-      "wall_ns": 604478649,
+      "wall_ns": 600221480,
       "d_gas": 755654,
       "d_bytes": 0,
-      "d_wall_ns": 604478649,
+      "d_wall_ns": 600221480,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|base|32": {
       "structure": "encoding/hex",
@@ -1213,13 +1213,13 @@
       "ops": 1,
       "gas": 119417,
       "bytes": 0,
-      "wall_ns": 611192583,
+      "wall_ns": 589732470,
       "d_gas": 119417,
       "d_bytes": 0,
-      "d_wall_ns": 611192583,
+      "d_wall_ns": 589732470,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|base|8192": {
       "structure": "encoding/hex",
@@ -1231,13 +1231,13 @@
       "ops": 1,
       "gas": 23295445,
       "bytes": 0,
-      "wall_ns": 620260232,
+      "wall_ns": 581995777,
       "d_gas": 23295445,
       "d_bytes": 0,
-      "d_wall_ns": 620260232,
+      "d_wall_ns": 581995777,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|chunked32|1024": {
       "structure": "encoding/hex",
@@ -1249,13 +1249,13 @@
       "ops": 32,
       "gas": 7059361,
       "bytes": 0,
-      "wall_ns": 621991611,
+      "wall_ns": 590786241,
       "d_gas": 4122415,
       "d_bytes": 0,
-      "d_wall_ns": -1287924,
+      "d_wall_ns": 1954785,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|chunked32|256": {
       "structure": "encoding/hex",
@@ -1267,13 +1267,13 @@
       "ops": 8,
       "gas": 1883295,
       "bytes": 0,
-      "wall_ns": 602263159,
+      "wall_ns": 631511655,
       "d_gas": 1127641,
       "d_bytes": 0,
-      "d_wall_ns": -2215490,
+      "d_wall_ns": 31290175,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|chunked32|32": {
       "structure": "encoding/hex",
@@ -1285,13 +1285,13 @@
       "ops": 1,
       "gas": 373578,
       "bytes": 0,
-      "wall_ns": 616729905,
+      "wall_ns": 627419749,
       "d_gas": 254161,
       "d_bytes": 0,
-      "d_wall_ns": 5537322,
+      "d_wall_ns": 37687279,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|chunked32|8192": {
       "structure": "encoding/hex",
@@ -1303,13 +1303,13 @@
       "ops": 256,
       "gas": 55369028,
       "bytes": 0,
-      "wall_ns": 632301933,
+      "wall_ns": 599466216,
       "d_gas": 32073583,
       "d_bytes": 0,
-      "d_wall_ns": 12041701,
+      "d_wall_ns": 17470439,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|once|1024": {
       "structure": "encoding/hex",
@@ -1321,13 +1321,13 @@
       "ops": 1,
       "gas": 6437222,
       "bytes": 0,
-      "wall_ns": 610901443,
+      "wall_ns": 593250070,
       "d_gas": 3500276,
       "d_bytes": 0,
-      "d_wall_ns": -12378092,
+      "d_wall_ns": 4418614,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|once|256": {
       "structure": "encoding/hex",
@@ -1339,13 +1339,13 @@
       "ops": 1,
       "gas": 1740097,
       "bytes": 0,
-      "wall_ns": 616574460,
+      "wall_ns": 593118591,
       "d_gas": 984443,
       "d_bytes": 0,
-      "d_wall_ns": 12095811,
+      "d_wall_ns": -7102889,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|once|32": {
       "structure": "encoding/hex",
@@ -1357,13 +1357,13 @@
       "ops": 1,
       "gas": 370051,
       "bytes": 0,
-      "wall_ns": 621594853,
+      "wall_ns": 590398900,
       "d_gas": 250634,
       "d_bytes": 0,
-      "d_wall_ns": 10402270,
+      "d_wall_ns": 666430,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|once|8192": {
       "structure": "encoding/hex",
@@ -1375,13 +1375,13 @@
       "ops": 1,
       "gas": 50275593,
       "bytes": 0,
-      "wall_ns": 633137660,
+      "wall_ns": 610246981,
       "d_gas": 26980148,
       "d_bytes": 0,
-      "d_wall_ns": 12877428,
+      "d_wall_ns": 28251204,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|x64|1024": {
       "structure": "encoding/hex",
@@ -1393,13 +1393,13 @@
       "ops": 64,
       "gas": 218954931,
       "bytes": 0,
-      "wall_ns": 664035018,
+      "wall_ns": 639425829,
       "d_gas": 216017985,
       "d_bytes": 0,
-      "d_wall_ns": 40755483,
+      "d_wall_ns": 50594373,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|x64|256": {
       "structure": "encoding/hex",
@@ -1411,13 +1411,13 @@
       "ops": 64,
       "gas": 55760705,
       "bytes": 0,
-      "wall_ns": 622354456,
+      "wall_ns": 612973534,
       "d_gas": 55005051,
       "d_bytes": 0,
-      "d_wall_ns": 17875807,
+      "d_wall_ns": 12752054,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|x64|32": {
       "structure": "encoding/hex",
@@ -1429,13 +1429,13 @@
       "ops": 64,
       "gas": 8161070,
       "bytes": 0,
-      "wall_ns": 614234083,
+      "wall_ns": 582776667,
       "d_gas": 8041653,
       "d_bytes": 0,
-      "d_wall_ns": 3041500,
+      "d_wall_ns": -6955803,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "encoding/hex|str|warm|x64|8192": {
       "structure": "encoding/hex",
@@ -1447,13 +1447,13 @@
       "ops": 64,
       "gas": 1742025238,
       "bytes": 0,
-      "wall_ns": 972151668,
+      "wall_ns": 960976675,
       "d_gas": 1718729793,
       "d_bytes": 0,
-      "d_wall_ns": 351891436,
+      "d_wall_ns": 378980898,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|base|1024": {
       "structure": "hash/adler32",
@@ -1465,13 +1465,13 @@
       "ops": 1,
       "gas": 2936946,
       "bytes": 0,
-      "wall_ns": 12927979,
+      "wall_ns": 12814037,
       "d_gas": 2936946,
       "d_bytes": 0,
-      "d_wall_ns": 12927979,
+      "d_wall_ns": 12814037,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|base|256": {
       "structure": "hash/adler32",
@@ -1483,13 +1483,13 @@
       "ops": 1,
       "gas": 755654,
       "bytes": 0,
-      "wall_ns": 12073346,
+      "wall_ns": 11432884,
       "d_gas": 755654,
       "d_bytes": 0,
-      "d_wall_ns": 12073346,
+      "d_wall_ns": 11432884,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|base|32": {
       "structure": "hash/adler32",
@@ -1501,13 +1501,13 @@
       "ops": 1,
       "gas": 119417,
       "bytes": 0,
-      "wall_ns": 12540853,
+      "wall_ns": 12650340,
       "d_gas": 119417,
       "d_bytes": 0,
-      "d_wall_ns": 12540853,
+      "d_wall_ns": 12650340,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|base|8192": {
       "structure": "hash/adler32",
@@ -1519,13 +1519,13 @@
       "ops": 1,
       "gas": 23295445,
       "bytes": 0,
-      "wall_ns": 19610487,
+      "wall_ns": 17544125,
       "d_gas": 23295445,
       "d_bytes": 0,
-      "d_wall_ns": 19610487,
+      "d_wall_ns": 17544125,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|chunked32|1024": {
       "structure": "hash/adler32",
@@ -1537,13 +1537,13 @@
       "ops": 32,
       "gas": 5925753,
       "bytes": 0,
-      "wall_ns": 12906345,
+      "wall_ns": 13056084,
       "d_gas": 2988807,
       "d_bytes": 0,
-      "d_wall_ns": -21634,
+      "d_wall_ns": 242047,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|chunked32|256": {
       "structure": "hash/adler32",
@@ -1555,13 +1555,13 @@
       "ops": 8,
       "gas": 1525559,
       "bytes": 0,
-      "wall_ns": 11533164,
+      "wall_ns": 11856368,
       "d_gas": 769905,
       "d_bytes": 0,
-      "d_wall_ns": -540182,
+      "d_wall_ns": 423484,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|chunked32|32": {
       "structure": "hash/adler32",
@@ -1573,13 +1573,13 @@
       "ops": 1,
       "gas": 242138,
       "bytes": 0,
-      "wall_ns": 12083278,
+      "wall_ns": 11917827,
       "d_gas": 122721,
       "d_bytes": 0,
-      "d_wall_ns": -457575,
+      "d_wall_ns": -732513,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|chunked32|8192": {
       "structure": "hash/adler32",
@@ -1591,13 +1591,13 @@
       "ops": 256,
       "gas": 46993948,
       "bytes": 0,
-      "wall_ns": 23490309,
+      "wall_ns": 22579013,
       "d_gas": 23698503,
       "d_bytes": 0,
-      "d_wall_ns": 3879822,
+      "d_wall_ns": 5034888,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|once|1024": {
       "structure": "hash/adler32",
@@ -1609,13 +1609,13 @@
       "ops": 1,
       "gas": 5183496,
       "bytes": 0,
-      "wall_ns": 12293558,
+      "wall_ns": 12701943,
       "d_gas": 2246550,
       "d_bytes": 0,
-      "d_wall_ns": -634421,
+      "d_wall_ns": -112094,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|once|256": {
       "structure": "hash/adler32",
@@ -1627,13 +1627,13 @@
       "ops": 1,
       "gas": 1355222,
       "bytes": 0,
-      "wall_ns": 12264759,
+      "wall_ns": 12453532,
       "d_gas": 599568,
       "d_bytes": 0,
-      "d_wall_ns": 191413,
+      "d_wall_ns": 1020648,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|once|32": {
       "structure": "hash/adler32",
@@ -1645,13 +1645,13 @@
       "ops": 1,
       "gas": 238611,
       "bytes": 0,
-      "wall_ns": 12437955,
+      "wall_ns": 11563726,
       "d_gas": 119194,
       "d_bytes": 0,
-      "d_wall_ns": -102898,
+      "d_wall_ns": -1086614,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|once|8192": {
       "structure": "hash/adler32",
@@ -1663,13 +1663,13 @@
       "ops": 1,
       "gas": 40927525,
       "bytes": 0,
-      "wall_ns": 22226456,
+      "wall_ns": 22154697,
       "d_gas": 17632080,
       "d_bytes": 0,
-      "d_wall_ns": 2615969,
+      "d_wall_ns": 4610572,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|x64|1024": {
       "structure": "hash/adler32",
@@ -1681,13 +1681,13 @@
       "ops": 64,
       "gas": 144960523,
       "bytes": 0,
-      "wall_ns": 42505663,
+      "wall_ns": 42923619,
       "d_gas": 142023577,
       "d_bytes": 0,
-      "d_wall_ns": 29577684,
+      "d_wall_ns": 30109582,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|x64|256": {
       "structure": "hash/adler32",
@@ -1699,13 +1699,13 @@
       "ops": 64,
       "gas": 37372761,
       "bytes": 0,
-      "wall_ns": 20082123,
+      "wall_ns": 19669163,
       "d_gas": 36617107,
       "d_bytes": 0,
-      "d_wall_ns": 8008777,
+      "d_wall_ns": 8236279,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|x64|32": {
       "structure": "hash/adler32",
@@ -1717,13 +1717,13 @@
       "ops": 64,
       "gas": 5992966,
       "bytes": 0,
-      "wall_ns": 13042844,
+      "wall_ns": 13251830,
       "d_gas": 5873549,
       "d_bytes": 0,
-      "d_wall_ns": 501991,
+      "d_wall_ns": 601490,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "hash/adler32|str|warm|x64|8192": {
       "structure": "hash/adler32",
@@ -1735,13 +1735,13 @@
       "ops": 64,
       "gas": 1149992942,
       "bytes": 0,
-      "wall_ns": 261506326,
+      "wall_ns": 259960836,
       "d_gas": 1126697497,
       "d_bytes": 0,
-      "d_wall_ns": 241895839,
+      "d_wall_ns": 242416711,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|base|1024": {
       "structure": "strconv (hand-rolled hex)",
@@ -1753,13 +1753,13 @@
       "ops": 1,
       "gas": 2937368,
       "bytes": 0,
-      "wall_ns": 174527328,
+      "wall_ns": 166061624,
       "d_gas": 2937368,
       "d_bytes": 0,
-      "d_wall_ns": 174527328,
+      "d_wall_ns": 166061624,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|base|256": {
       "structure": "strconv (hand-rolled hex)",
@@ -1771,13 +1771,13 @@
       "ops": 1,
       "gas": 756076,
       "bytes": 0,
-      "wall_ns": 179687552,
+      "wall_ns": 160978517,
       "d_gas": 756076,
       "d_bytes": 0,
-      "d_wall_ns": 179687552,
+      "d_wall_ns": 160978517,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|base|32": {
       "structure": "strconv (hand-rolled hex)",
@@ -1789,13 +1789,13 @@
       "ops": 1,
       "gas": 119839,
       "bytes": 0,
-      "wall_ns": 165396606,
+      "wall_ns": 168492928,
       "d_gas": 119839,
       "d_bytes": 0,
-      "d_wall_ns": 165396606,
+      "d_wall_ns": 168492928,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|base|8192": {
       "structure": "strconv (hand-rolled hex)",
@@ -1807,13 +1807,13 @@
       "ops": 1,
       "gas": 23295867,
       "bytes": 0,
-      "wall_ns": 180088449,
+      "wall_ns": 175231968,
       "d_gas": 23295867,
       "d_bytes": 0,
-      "d_wall_ns": 180088449,
+      "d_wall_ns": 175231968,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|chunked32|1024": {
       "structure": "strconv (hand-rolled hex)",
@@ -1825,13 +1825,13 @@
       "ops": 32,
       "gas": 44015649,
       "bytes": 0,
-      "wall_ns": 182103959,
+      "wall_ns": 179953961,
       "d_gas": 41078281,
       "d_bytes": 0,
-      "d_wall_ns": 7576631,
+      "d_wall_ns": 13892337,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|chunked32|256": {
       "structure": "strconv (hand-rolled hex)",
@@ -1843,13 +1843,13 @@
       "ops": 8,
       "gas": 11171644,
       "bytes": 0,
-      "wall_ns": 181645334,
+      "wall_ns": 175374175,
       "d_gas": 10415568,
       "d_bytes": 0,
-      "d_wall_ns": 1957782,
+      "d_wall_ns": 14395658,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|chunked32|32": {
       "structure": "strconv (hand-rolled hex)",
@@ -1861,13 +1861,13 @@
       "ops": 1,
       "gas": 1590130,
       "bytes": 0,
-      "wall_ns": 170531245,
+      "wall_ns": 172508864,
       "d_gas": 1470291,
       "d_bytes": 0,
-      "d_wall_ns": 5134639,
+      "d_wall_ns": 4015936,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|chunked32|8192": {
       "structure": "strconv (hand-rolled hex)",
@@ -1879,13 +1879,13 @@
       "ops": 256,
       "gas": 350588455,
       "bytes": 0,
-      "wall_ns": 268264002,
+      "wall_ns": 261564671,
       "d_gas": 327292588,
       "d_bytes": 0,
-      "d_wall_ns": 88175553,
+      "d_wall_ns": 86332703,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|once|1024": {
       "structure": "strconv (hand-rolled hex)",
@@ -1897,13 +1897,13 @@
       "ops": 1,
       "gas": 43926115,
       "bytes": 0,
-      "wall_ns": 187275764,
+      "wall_ns": 177843477,
       "d_gas": 40988747,
       "d_bytes": 0,
-      "d_wall_ns": 12748436,
+      "d_wall_ns": 11781853,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|once|256": {
       "structure": "strconv (hand-rolled hex)",
@@ -1915,13 +1915,13 @@
       "ops": 1,
       "gas": 11113097,
       "bytes": 0,
-      "wall_ns": 174547503,
+      "wall_ns": 176711848,
       "d_gas": 10357021,
       "d_bytes": 0,
-      "d_wall_ns": -5140049,
+      "d_wall_ns": 15733331,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|once|32": {
       "structure": "strconv (hand-rolled hex)",
@@ -1933,13 +1933,13 @@
       "ops": 1,
       "gas": 1586603,
       "bytes": 0,
-      "wall_ns": 171787561,
+      "wall_ns": 168839929,
       "d_gas": 1466764,
       "d_bytes": 0,
-      "d_wall_ns": 6390955,
+      "d_wall_ns": 347001,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|once|8192": {
       "structure": "strconv (hand-rolled hex)",
@@ -1951,13 +1951,13 @@
       "ops": 1,
       "gas": 360360203,
       "bytes": 0,
-      "wall_ns": 297047556,
+      "wall_ns": 290779463,
       "d_gas": 337064336,
       "d_bytes": 0,
-      "d_wall_ns": 116959107,
+      "d_wall_ns": 115547495,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|x64|1024": {
       "structure": "strconv (hand-rolled hex)",
@@ -1969,13 +1969,13 @@
       "ops": 64,
       "gas": 2614258640,
       "bytes": 0,
-      "wall_ns": 888333172,
+      "wall_ns": 862692018,
       "d_gas": 2611321272,
       "d_bytes": 0,
-      "d_wall_ns": 713805844,
+      "d_wall_ns": 696630394,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|x64|256": {
       "structure": "strconv (hand-rolled hex)",
@@ -1987,13 +1987,13 @@
       "ops": 64,
       "gas": 651647262,
       "bytes": 0,
-      "wall_ns": 356154367,
+      "wall_ns": 346640363,
       "d_gas": 650891186,
       "d_bytes": 0,
-      "d_wall_ns": 176466815,
+      "d_wall_ns": 185661846,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|x64|32": {
       "structure": "strconv (hand-rolled hex)",
@@ -2005,13 +2005,13 @@
       "ops": 64,
       "gas": 82034955,
       "bytes": 0,
-      "wall_ns": 190958745,
+      "wall_ns": 185344549,
       "d_gas": 81915116,
       "d_bytes": 0,
-      "d_wall_ns": 25562139,
+      "d_wall_ns": 16851621,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     },
     "strconv (hand-rolled hex)|str|warm|x64|8192": {
       "structure": "strconv (hand-rolled hex)",
@@ -2023,13 +2023,13 @@
       "ops": 64,
       "gas": 21583454835,
       "bytes": 0,
-      "wall_ns": 7123331202,
+      "wall_ns": 7034243646,
       "d_gas": 21560158968,
       "d_bytes": 0,
-      "d_wall_ns": 6943242753,
+      "d_wall_ns": 6859011678,
       "stable": true,
-      "measured_at": "2026-11-30T05:45:06Z",
-      "gno_commit": "9f436b731621c782895e81897f33e265d73afef0"
+      "measured_at": "2026-12-14T05:48:36Z",
+      "gno_commit": "9956370d367859acac54491ab8b6a57022ed8662"
     }
   }
 }
