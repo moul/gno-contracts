@@ -61,7 +61,9 @@ func TestMarketRefusals(t *testing.T) {
 		{"second position", func(m *Market) error { return m.Open(alice, SizeUnit, 100, 0) }, "already has a position"},
 		{"healthy", func(m *Market) error { return m.Liquidate(alice, 0) }, "above maintenance"},
 		{"nobody", func(m *Market) error { _, err := m.Close(bob, 0); return err }, "no position"},
-		{"bad price", func(m *Market) error { return m.SetPrice(0, 0) }, "price must be positive"},
+		{"zero price", func(m *Market) error { return m.SetPrice(0, 0) }, "within 1..MaxPrice"},
+		{"absurd price", func(m *Market) error { return m.SetPrice(MaxPrice+1, 0) }, "within 1..MaxPrice"},
+		{"idle for ages", func(m *Market) error { return m.SetPrice(MaxPrice, 1<<62) }, ""},
 	})
 	uassert.Equal(t, int64(13_000), m.Held())
 }

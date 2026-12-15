@@ -30,6 +30,13 @@ const (
 	// MaxSize bounds a single position, so that no sum of sizes or product
 	// in this package can leave an int64.
 	MaxSize = 1 << 50
+	// MaxPrice bounds an oracle price, so that funding can accrue for
+	// millions of idle intervals without the index leaving an int64: an
+	// overflow there would abort every later call, the price update included.
+	MaxPrice = 1_000_000_000_000
+	// MaxAccrue is the most funding intervals one accrual applies. A market
+	// idle for longer catches up over the next calls instead of overflowing.
+	MaxAccrue = 1_000_000
 )
 
 // Params are a market's risk settings.
@@ -123,7 +130,7 @@ func FundingRatePPM(long, short, maxPPM int64) int64 {
 // AccrueIndex moves the funding index by periods intervals at ratePPM of
 // price. Longs pay as the index rises, shorts pay as it falls.
 func AccrueIndex(index, price, ratePPM, periods int64) int64 {
-	return index + mulDivTrunc(ratePPM, xmath.MulDiv(price, periods, 1), PPM)
+	return index + mulDivTrunc(mulDivTrunc(price, ratePPM, PPM), periods, 1)
 }
 
 func abs(v int64) int64 {

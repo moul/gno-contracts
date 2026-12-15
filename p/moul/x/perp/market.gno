@@ -37,8 +37,8 @@ func NewMarket(symbol string, p Params, price, height int64) (*Market, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
-	if price <= 0 {
-		return nil, errors.New("perp: price must be positive")
+	if price <= 0 || price > MaxPrice {
+		return nil, errors.New("perp: price must be within 1..MaxPrice")
 	}
 	return &Market{
 		symbol:      symbol,
@@ -57,6 +57,9 @@ func (m *Market) Accrue(height int64) {
 	if periods <= 0 {
 		return
 	}
+	if periods > MaxAccrue {
+		periods = MaxAccrue
+	}
 	rate := FundingRatePPM(m.long, m.short, m.params.MaxFundingPPM)
 	m.fundingIndex = AccrueIndex(m.fundingIndex, m.price, rate, periods)
 	m.lastFunding += periods * m.params.FundingInterval
@@ -64,8 +67,8 @@ func (m *Market) Accrue(height int64) {
 
 // SetPrice is the oracle update. Funding accrues at the old price first.
 func (m *Market) SetPrice(price, height int64) error {
-	if price <= 0 {
-		return errors.New("perp: price must be positive")
+	if price <= 0 || price > MaxPrice {
+		return errors.New("perp: price must be within 1..MaxPrice")
 	}
 	m.Accrue(height)
 	m.price = price
