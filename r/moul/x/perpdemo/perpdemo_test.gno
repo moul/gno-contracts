@@ -97,4 +97,59 @@ func ExampleRender() {
 	reset()
 	print(Render(""))
 	// Output:
+	// # Perp DEX demo: BTC-GNOT
+	// A perpetual futures market on gno.land. The vault takes the other side of every trade; the oracle is mocked (the owner sets the price). Collateral is ugnot.
+	//
+	// ## Market
+	// | oracle price | funding / 100 blocks | long OI | short OI | max leverage |
+	// | --- | --- | --- | --- | --- |
+	// | 50000 GNOT per BTC | 0% | 0 BTC | 0 BTC | 10x |
+	//
+	// ## Vault
+	// | capital | contributed | realized PnL | unrealized PnL |
+	// | --- | --- | --- | --- |
+	// | 0 GNOT | 0 GNOT | 0 GNOT | 0 GNOT |
+	//
+	// ## Positions
+	// *No open position.*
+	//
+	// ## How to try it
+	// Sizes are micro-BTC (1000000 is one BTC), amounts are ugnot. Deposit 10 GNOT, go long 0.0005 BTC (25 GNOT notional) on 5 GNOT margin, then close and withdraw (add `-remote <rpc>` off a local gnodev):
+	//
+	// ```sh
+	// CALL="gnokey maketx call -pkgpath gno.land/r/moul/x/perpdemo/v0 -gas-fee 1000000ugnot -gas-wanted 5000000 -broadcast -chainid dev"
+	// $CALL -func Deposit -send 10000000ugnot mykey
+	// $CALL -func Open -args 500 -args 5000000 mykey
+	// $CALL -func Close mykey
+	// $CALL -func Withdraw -args 10000000 mykey
+	// ```
+	// Short with a negative size. A position whose equity falls below 5% of its notional can be closed by anyone with `-func Liquidate -args <address>`.
+}
+
+// ExampleRender_positions shows a long in profit and a short near liquidation.
+func ExampleRender_positions() {
+	reset()
+	must(market.FundVault(100_000_000))
+	must(market.Deposit(alice, 10_000_000))
+	must(market.Deposit(bob, 5_000_000))
+	must(market.Open(alice, 1000, 10_000_000, 0))
+	must(market.Open(bob, -500, 5_000_000, 0))
+	must(market.SetPrice(54_000_000_000, 0))
+	print(renderMarket() + renderVault() + renderPositions())
+	// Output:
+	// ## Market
+	// | oracle price | funding / 100 blocks | long OI | short OI | max leverage |
+	// | --- | --- | --- | --- | --- |
+	// | 54000 GNOT per BTC | 0.0033% | 0.001 BTC | 0.0005 BTC | 10x |
+	//
+	// ## Vault
+	// | capital | contributed | realized PnL | unrealized PnL |
+	// | --- | --- | --- | --- |
+	// | 100 GNOT | 100 GNOT | 0 GNOT | -2 GNOT |
+	//
+	// ## Positions
+	// | trader | side | size | entry | margin | equity | liquidatable |
+	// | --- | --- | --- | --- | --- | --- | --- |
+	// | `g1v9kxjc…40gh` | long | 0.001 BTC | 50000 GNOT | 10 GNOT | 14 GNOT | no |
+	// | `g1vfhkyh…vdhu` | short | -0.0005 BTC | 50000 GNOT | 5 GNOT | 3 GNOT | no |
 }

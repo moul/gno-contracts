@@ -187,14 +187,16 @@ func renderPositions() string {
 }
 
 func renderHowTo() string {
-	call := "gnokey maketx call -pkgpath gno.land/r/moul/x/perpdemo/v0 -gas-fee 1000000ugnot -gas-wanted 5000000 -broadcast -remote https://rpc.gno.land:443 -chainid gnoland-1"
 	return md.H2("How to try it") +
 		md.Paragraph("Sizes are micro-BTC (1000000 is one BTC), amounts are ugnot. "+
-			"Deposit 10 GNOT, go long 0.0005 BTC (25 GNOT notional) on 5 GNOT margin, then close and withdraw:") +
-		md.LanguageCodeBlock("sh", call+" -func Deposit -send 10000000ugnot mykey\n"+
-			call+" -func Open -args 500 -args 5000000 mykey\n"+
-			call+" -func Close mykey\n"+
-			call+" -func Withdraw -args 10000000 mykey") +
+			"Deposit 10 GNOT, go long 0.0005 BTC (25 GNOT notional) on 5 GNOT margin, then close and withdraw "+
+			"(add `-remote <rpc>` off a local gnodev):") +
+		md.LanguageCodeBlock("sh", "CALL=\"gnokey maketx call -pkgpath gno.land/r/moul/x/perpdemo/v0 "+
+			"-gas-fee 1000000ugnot -gas-wanted 5000000 -broadcast -chainid "+runtime.ChainID()+"\"\n"+
+			"$CALL -func Deposit -send 10000000ugnot mykey\n"+
+			"$CALL -func Open -args 500 -args 5000000 mykey\n"+
+			"$CALL -func Close mykey\n"+
+			"$CALL -func Withdraw -args 10000000 mykey") +
 		md.Paragraph("Short with a negative size. A position whose equity falls below "+
 			strconv.FormatInt(params.MaintenanceBps/100, 10)+"% of its notional can be closed by anyone with "+
 			"`-func Liquidate -args <address>`.")

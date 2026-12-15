@@ -4,7 +4,7 @@
 // in market.gno, is the ledger built on it: trader balances, one position
 // per trader, and a vault that takes the other side of every trade.
 //
-// Live demo: gno.land/r/moul/x/perpdemo/v0.
+// Live demo: r/moul/x/perpdemo, in this repository.
 //
 // Units. A size is in micro base units (SizeUnit is one whole unit), signed:
 // positive is long, negative is short. A price is quote units per whole base
