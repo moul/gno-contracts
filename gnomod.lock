@@ -537,6 +537,10 @@ module = "gno.land/p/moul/x/pair/v0"
 source = { dir = "p/moul/x/pair" }
 
 [[module]]
+module = "gno.land/p/moul/x/perp/v0"
+source = { dir = "p/moul/x/perp" }
+
+[[module]]
 module = "gno.land/p/moul/x/plan9/memfs/v0"
 source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/plan9/memfs" }
 hash = "h1:1L8YqQHYmLDPy8k+Isx8DbjQtV5KFhybkX0NLjnwm1s="

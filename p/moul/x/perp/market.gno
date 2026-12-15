@@ -190,7 +190,11 @@ func (m *Market) addOI(size int64) {
 }
 
 func (m *Market) remove(trader address, pos *Position) {
-	m.addOI(-pos.Size)
+	if pos.Size > 0 {
+		m.long -= pos.Size
+	} else {
+		m.short += pos.Size
+	}
 	delete(m.positions, trader)
 }
 
