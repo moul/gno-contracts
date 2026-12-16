@@ -26,7 +26,13 @@ type Market struct {
 	long, short int64 // open size on each side, both >= 0
 
 	vault       int64 // vault capital, quote units
-	vaultFunded int64 // total ever contributed to the vault
+	vaultFunded int64 // net LP flows: deposits minus withdrawals, quote units
+
+	// Vault shares: LPs own the vault pro rata, so the vault's PnL accrues
+	// to the share price. A share is worth NAV / totalShares.
+	totalShares int64
+	shares      map[address]int64
+	lastDeposit map[address]int64 // height of an LP's last deposit, for the cooldown
 
 	balances  map[address]int64
 	positions map[address]*Position
@@ -45,6 +51,8 @@ func NewMarket(symbol string, p Params, price, height int64) (*Market, error) {
 		params:      p,
 		price:       price,
 		lastFunding: height,
+		shares:      map[address]int64{},
+		lastDeposit: map[address]int64{},
 		balances:    map[address]int64{},
 		positions:   map[address]*Position{},
 	}, nil
@@ -99,7 +107,9 @@ func (m *Market) Withdraw(trader address, amount int64) error {
 	return nil
 }
 
-// FundVault adds amount to the vault's capital.
+// FundVault adds amount to the vault's capital without minting shares: a
+// donation to whoever holds shares (or to the first LP, while none do). LPs
+// use VaultDeposit.
 func (m *Market) FundVault(amount int64) error {
 	if amount <= 0 {
 		return errors.New("perp: vault funding must be positive")
@@ -107,6 +117,84 @@ func (m *Market) FundVault(amount int64) error {
 	m.vault += amount
 	m.vaultFunded += amount
 	return nil
+}
+
+// NAV is what the vault is worth: its capital plus the traders' unrealized
+// losses minus their unrealized gains, at the current price and index. It is
+// floored at zero. Shares are priced on it, so an LP cannot step in just
+// before a losing trade closes, or out just before a winning one.
+func (m *Market) NAV() int64 {
+	nav := m.vault + m.VaultUnrealized()
+	if nav < 0 {
+		return 0
+	}
+	return nav
+}
+
+// VaultDeposit adds amount to the vault's capital and mints shares to lp at
+// the current share price, rounded down. The first deposit mints one share
+// per quote unit. It returns the shares minted.
+func (m *Market) VaultDeposit(lp address, amount, height int64) (int64, error) {
+	m.Accrue(height)
+	if amount <= 0 {
+		return 0, errors.New("perp: deposit must be positive")
+	}
+	minted := amount
+	if m.totalShares > 0 {
+		nav := m.NAV()
+		if nav <= 0 {
+			return 0, errors.New("perp: vault has no value, it cannot take deposits")
+		}
+		minted = xmath.MulDiv(amount, m.totalShares, nav)
+		if minted <= 0 {
+			return 0, errors.New("perp: deposit too small to mint a share")
+		}
+	}
+	m.vault += amount
+	m.vaultFunded += amount
+	m.totalShares += minted
+	m.shares[lp] += minted
+	m.lastDeposit[lp] = height
+	return minted, nil
+}
+
+// VaultWithdraw burns shares of lp and returns what they are worth, rounded
+// down, out of the vault's capital. The caller sends it. It refuses while the
+// LP's last deposit is younger than WithdrawCooldown blocks, and when it would
+// leave the vault too small for the open interest it backs.
+func (m *Market) VaultWithdraw(lp address, shares, height int64) (int64, error) {
+	m.Accrue(height)
+	switch {
+	case shares <= 0:
+		return 0, errors.New("perp: shares must be positive")
+	case shares > m.shares[lp]:
+		return 0, errors.New("perp: shares exceed the balance")
+	case height < m.lastDeposit[lp]+m.params.WithdrawCooldown:
+		return 0, errors.New("perp: shares are in cooldown after the last deposit")
+	}
+	amount := xmath.MulDiv(shares, m.NAV(), m.totalShares)
+	switch {
+	case amount <= 0:
+		return 0, errors.New("perp: shares are worth nothing")
+	case amount > m.vault:
+		return 0, errors.New("perp: vault capital is below what the shares are worth")
+	case m.vault-amount < m.requiredCapital():
+		return 0, errors.New("perp: vault capital is reserved by open interest")
+	}
+	m.vault -= amount
+	m.vaultFunded -= amount
+	m.totalShares -= shares
+	m.shares[lp] -= shares
+	if m.shares[lp] == 0 {
+		delete(m.shares, lp)
+		delete(m.lastDeposit, lp)
+	}
+	return amount, nil
+}
+
+// requiredCapital is the vault capital that the net open interest needs.
+func (m *Market) requiredCapital() int64 {
+	return xmath.MulDivUp(Notional(m.long-m.short, m.price), 1, m.params.VaultLeverage)
 }
 
 // Open locks margin from trader's free balance into a new position of size.
@@ -224,6 +312,32 @@ func (m *Market) OpenInterest() (long, short int64) { return m.long, m.short }
 // Vault is the vault's capital and what was contributed to it, so
 // capital-funded is its realized PnL.
 func (m *Market) Vault() (capital, funded int64) { return m.vault, m.vaultFunded }
+
+// TotalShares is the number of vault shares outstanding.
+func (m *Market) TotalShares() int64 { return m.totalShares }
+
+// Shares is lp's vault shares.
+func (m *Market) Shares(lp address) int64 { return m.shares[lp] }
+
+// SharePricePPM is what one share is worth, in millionths of a quote unit:
+// PPM (one quote unit) before anything is deposited or while the vault is
+// 1:1, rounded down.
+func (m *Market) SharePricePPM() int64 {
+	if m.totalShares == 0 {
+		return PPM
+	}
+	return xmath.MulDiv(m.NAV(), PPM, m.totalShares)
+}
+
+// LPs lists every address holding vault shares, sorted.
+func (m *Market) LPs() []address {
+	out := make([]address, 0, len(m.shares))
+	for a := range m.shares {
+		out = append(out, a)
+	}
+	sort.Sort(addrs(out))
+	return out
+}
 
 // VaultUnrealized is the vault's unrealized PnL at the current price and
 // index: minus the traders' unrealized gains, before any cap.

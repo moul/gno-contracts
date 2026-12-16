@@ -37,6 +37,8 @@ var params = perp.Params{
 	MaxFundingPPM:   100, // 0.01% per interval at full skew
 	FundingInterval: 100, // blocks
 	VaultLeverage:   1,
+
+	WithdrawCooldown: 20, // blocks
 }
 
 var (
@@ -101,12 +103,27 @@ func Withdraw(cur realm, amount int64) {
 	chain.Emit("Withdraw", "trader", who.String(), "amount", strconv.FormatInt(amount, 10))
 }
 
-// FundVault adds the ugnot sent with the call to the vault's capital. It is
-// a contribution, not a share: vault shares are on the roadmap.
-func FundVault(cur realm) {
+// VaultDeposit puts the ugnot sent with the call into the vault, the
+// counterparty of every trade, and mints shares at the current share price.
+// The vault's PnL accrues to that price. Shares are locked for
+// params.WithdrawCooldown blocks after the last deposit.
+func VaultDeposit(cur realm) {
 	who, amount := paid(cur)
-	must(market.FundVault(amount))
-	chain.Emit("FundVault", "from", who.String(), "amount", strconv.FormatInt(amount, 10))
+	shares, err := market.VaultDeposit(who, amount, runtime.ChainHeight())
+	must(err)
+	chain.Emit("VaultDeposit", "lp", who.String(), "amount", strconv.FormatInt(amount, 10),
+		"shares", strconv.FormatInt(shares, 10))
+}
+
+// VaultWithdraw burns shares and sends their value in ugnot to the caller.
+func VaultWithdraw(cur realm, shares int64) {
+	who := caller(cur)
+	amount, err := market.VaultWithdraw(who, shares, runtime.ChainHeight())
+	must(err)
+	bnk := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	bnk.SendCoins(cur.Address(), who, chain.NewCoins(chain.NewCoin(denom, amount)))
+	chain.Emit("VaultWithdraw", "lp", who.String(), "shares", strconv.FormatInt(shares, 10),
+		"amount", strconv.FormatInt(amount, 10))
 }
 
 // Open opens a position of size micro-BTC (negative is short), locking

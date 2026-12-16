@@ -35,7 +35,7 @@ func TestTradeRoundTrip(cur realm, t *testing.T) {
 
 	send(100_000_000)
 	testing.SetRealm(testing.NewUserRealm(admin))
-	FundVault(cross(cur))
+	VaultDeposit(cross(cur))
 
 	send(10_000_000)
 	testing.SetRealm(testing.NewUserRealm(alice))
@@ -60,7 +60,7 @@ func TestLiquidate(cur realm, t *testing.T) {
 	reset()
 	send(100_000_000)
 	testing.SetRealm(testing.NewUserRealm(admin))
-	FundVault(cross(cur))
+	VaultDeposit(cross(cur))
 	send(5_000_000)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Deposit(cross(cur))
@@ -79,6 +79,24 @@ func TestLiquidate(cur realm, t *testing.T) {
 	uassert.False(t, open)
 	capital, _ := market.Vault()
 	uassert.Equal(t, int64(105_000_000), capital)
+}
+
+func TestVaultShares(cur realm, t *testing.T) {
+	reset()
+	send(100_000_000)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	VaultDeposit(cross(cur))
+	uassert.Equal(t, int64(100_000_000), market.Shares(bob))
+
+	testing.SetRealm(testing.NewUserRealm(bob))
+	uassert.AbortsContains(t, cur, "cooldown", func() { VaultWithdraw(cross(cur), 1) })
+
+	testing.SkipHeights(params.WithdrawCooldown)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	VaultWithdraw(cross(cur), 40_000_000)
+	uassert.Equal(t, int64(40_000_000), banker.NewReadonlyBanker().GetCoins(bob).AmountOf(denom))
+	uassert.Equal(t, int64(60_000_000), market.Shares(bob))
+	uassert.Equal(t, int64(60_000_000), market.Held())
 }
 
 func TestRefusals(cur realm, t *testing.T) {

@@ -46,6 +46,10 @@ type Params struct {
 	MaxFundingPPM   int64 // funding rate per interval when OI is all on one side
 	FundingInterval int64 // blocks per funding period
 	VaultLeverage   int64 // net open interest may reach vault capital * this
+
+	// WithdrawCooldown is how many blocks an LP's shares stay locked after
+	// their last deposit.
+	WithdrawCooldown int64
 }
 
 // Validate refuses settings under which a position could be opened already
@@ -64,6 +68,8 @@ func (p Params) Validate() error {
 		return errors.New("perp: FundingInterval must be at least one block")
 	case p.VaultLeverage < 1:
 		return errors.New("perp: VaultLeverage must be at least 1")
+	case p.WithdrawCooldown < 0:
+		return errors.New("perp: WithdrawCooldown must not be negative")
 	}
 	return nil
 }

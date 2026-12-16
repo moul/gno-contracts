@@ -106,9 +106,11 @@ send_ugnot() {
 step "fund the traders"
 for a in "$ALICE" "$BOB" "$CAROL"; do send_ugnot admin "$a" 100000000ugnot; done
 
-step "1. admin seeds the vault with 100 GNOT"
-tx admin FundVault 100000000ugnot
+step "1. admin deposits 100 GNOT in the vault for shares"
+tx admin VaultDeposit 100000000ugnot
 expect_render "| 100 GNOT | 100 GNOT | 0 GNOT | 0 GNOT |"
+
+expect_fail "cooldown" admin VaultWithdraw "" 1000000
 
 step "2. alice deposits 10 GNOT and goes long 0.0005 BTC on 5 GNOT margin"
 tx alice Deposit 10000000ugnot
