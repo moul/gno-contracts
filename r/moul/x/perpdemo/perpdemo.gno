@@ -19,6 +19,7 @@ import (
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/x/envelope/v0"
 	"gno.land/p/moul/x/perp/v0"
+	"gno.land/p/moul/xmath/v1"
 	"gno.land/p/nt/ownable/v0"
 )
 
@@ -167,28 +168,50 @@ func SetPrice(cur realm, price int64) {
 	chain.Emit("SetPrice", "price", strconv.FormatInt(price, 10))
 }
 
-// Render shows the market, the vault, the open positions and how to trade.
+// Render shows the markets, open interest, the vault (TVL, shares, share
+// price) and its LPs, the open positions and how to trade.
 // untrusted-render: no caller string is stored, only addresses and int64s.
 func Render(_ string) string {
 	return md.H1("Perp DEX demo: "+market.Symbol()) +
-		md.Paragraph("A perpetual futures market on gno.land. The vault takes the other side of every trade; "+
-			"the oracle is mocked (the owner sets the price). Collateral is ugnot.") +
-		renderMarket() + renderVault() + renderPositions() + renderHowTo()
+		md.Paragraph("A perpetual futures exchange on gno.land, in the style of Hyperliquid. "+
+			"An LP vault takes the other side of every trade and its PnL accrues to the share price. "+
+			"Collateral is ugnot. The source of every number below is readable on chain: "+
+			"`gno.land/p/moul/x/perp/v0` and this realm.") +
+		md.Paragraph("**DEMO ORACLE.** The price is not a market feed: the realm owner sets it by hand with `SetPrice`. "+
+			"Nothing here is audited or meant for real money.") +
+		renderMarket() + renderVault() + renderLPs() + renderPositions() + renderHowTo()
 }
 
 func renderMarket() string {
 	long, short := market.OpenInterest()
-	t := ui.NewTable("oracle price", "funding / 100 blocks", "long OI", "short OI", "max leverage")
-	t.Row(num.GNOTf(market.Price())+" per BTC", ppm(market.FundingRatePPM()),
-		btc(long), btc(short), strconv.FormatInt(params.MaxLeverage, 10)+"x")
-	return md.H2("Market") + t.String() + "\n"
+	price := market.Price()
+	t := ui.NewTable("market", "demo oracle price", "funding / 100 blocks", "long OI", "short OI",
+		"open interest", "max leverage")
+	t.Row(market.Symbol(), num.GNOTf(price)+" per BTC", ppm(market.FundingRatePPM()),
+		btc(long), btc(short), num.GNOTf(perp.Notional(long+short, price)), strconv.FormatInt(params.MaxLeverage, 10)+"x")
+	return md.H2("Markets") + t.String() + "\n"
 }
 
 func renderVault() string {
 	capital, funded := market.Vault()
-	t := ui.NewTable("capital", "contributed", "realized PnL", "unrealized PnL")
-	t.Row(num.GNOTf(capital), num.GNOTf(funded), num.GNOTf(capital-funded), num.GNOTf(market.VaultUnrealized()))
-	return md.H2("Vault") + t.String() + "\n"
+	t := ui.NewTable("TVL (NAV)", "capital", "net LP deposits", "realized PnL", "unrealized PnL", "shares", "share price")
+	t.Row(num.GNOTf(market.NAV()), num.GNOTf(capital), num.GNOTf(funded), num.GNOTf(capital-funded),
+		num.GNOTf(market.VaultUnrealized()), num.Dec(market.TotalShares(), 6), num.Dec(market.SharePricePPM(), 6))
+	return md.H2("Vault") +
+		md.Paragraph("TVL is capital plus the traders' unrealized losses minus their gains. "+
+			"A share is worth TVL / shares, starting at 1. Shares unlock "+
+			strconv.FormatInt(params.WithdrawCooldown, 10)+" blocks after an LP's last deposit.") +
+		t.String() + "\n"
+}
+
+func renderLPs() string {
+	t := ui.NewTable("LP", "shares", "value")
+	nav, total := market.NAV(), market.TotalShares()
+	for _, a := range market.LPs() {
+		s := market.Shares(a)
+		t.Row(ui.Addr(a), num.Dec(s, 6), num.GNOTf(xmath.MulDiv(s, nav, total)))
+	}
+	return md.H2("Liquidity providers") + t.OrEmpty("No LP yet: the first `VaultDeposit` opens the market.") + "\n"
 }
 
 func renderPositions() string {
@@ -213,17 +236,20 @@ func renderPositions() string {
 func renderHowTo() string {
 	return md.H2("How to try it") +
 		md.Paragraph("Sizes are micro-BTC (1000000 is one BTC), amounts are ugnot. "+
-			"Deposit 10 GNOT, go long 0.0005 BTC (25 GNOT notional) on 5 GNOT margin, then close and withdraw "+
-			"(add `-remote <rpc>` off a local gnodev):") +
+			"Seed the vault with 100 GNOT, deposit 10 GNOT, go long 0.0005 BTC (25 GNOT notional) on 5 GNOT margin, "+
+			"then close and withdraw (add `-remote <rpc>` off a local gnodev):") +
 		md.LanguageCodeBlock("sh", "CALL=\"gnokey maketx call -pkgpath gno.land/r/moul/x/perpdemo/v0 "+
 			"-gas-fee 1000000ugnot -gas-wanted 5000000 -broadcast -chainid "+runtime.ChainID()+"\"\n"+
+			"$CALL -func VaultDeposit -send 100000000ugnot mykey\n"+
 			"$CALL -func Deposit -send 10000000ugnot mykey\n"+
 			"$CALL -func Open -args 500 -args 5000000 mykey\n"+
 			"$CALL -func Close mykey\n"+
-			"$CALL -func Withdraw -args 10000000 mykey") +
+			"$CALL -func Withdraw -args 10000000 mykey\n"+
+			"$CALL -func VaultWithdraw -args <shares> mykey") +
 		md.Paragraph("Short with a negative size. A position whose equity falls below "+
-			strconv.FormatInt(params.MaintenanceBps/100, 10)+"% of its notional can be closed by anyone with "+
-			"`-func Liquidate -args <address>`.")
+			strconv.FormatInt(params.MaintenanceBps/100, 10)+"% of its notional can be liquidated by anyone with "+
+			"`-func Liquidate -args <address>`: the caller keeps "+strconv.FormatInt(params.KeeperRewardBps/100, 10)+
+			"% of what remains of the margin, in their free balance, and the vault gets the rest.")
 }
 
 // btc formats micro-BTC.

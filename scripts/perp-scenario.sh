@@ -108,7 +108,7 @@ for a in "$ALICE" "$BOB" "$CAROL"; do send_ugnot admin "$a" 100000000ugnot; done
 
 step "1. admin deposits 100 GNOT in the vault for shares"
 tx admin VaultDeposit 100000000ugnot
-expect_render "| 100 GNOT | 100 GNOT | 0 GNOT | 0 GNOT |"
+expect_render "| 100 GNOT | 100 GNOT | 100 GNOT | 0 GNOT | 0 GNOT | 100 | 1 |"
 
 expect_fail "cooldown" admin VaultWithdraw "" 1000000
 
@@ -121,7 +121,7 @@ step "3. oracle +10%, alice closes: +2.5 GNOT"
 tx admin SetPrice "" 55000000000
 tx alice Close ""
 printf '%s\n' "$LAST" | grep -q "2500000" || { printf '%s\n' "$LAST"; fail "alice should gain 2500000"; }
-expect_render "| 97.5 GNOT | 100 GNOT | -2.5 GNOT | 0 GNOT |"
+expect_render "| 97.5 GNOT | 97.5 GNOT | 100 GNOT | -2.5 GNOT | 0 GNOT | 100 | 0.975 |"
 
 step "4. alice withdraws 12.5 GNOT"
 tx alice Withdraw "" 12500000
@@ -136,7 +136,7 @@ step "6. oracle +8%: bob is underwater, carol (the keeper) liquidates him"
 tx admin SetPrice "" 54000000000
 tx carol Liquidate "" "$BOB"
 expect_render "*No open position.*"
-expect_render "| 102.25 GNOT | 100 GNOT | 2.25 GNOT | 0 GNOT |"
+expect_render "| 102.25 GNOT | 102.25 GNOT | 100 GNOT | 2.25 GNOT | 0 GNOT | 100 | 1.0225 |"
 
 step "7. carol's keeper reward: 25% of bob's 1 GNOT equity, no more"
 expect_fail "exceeds free balance" carol Withdraw "" 250001

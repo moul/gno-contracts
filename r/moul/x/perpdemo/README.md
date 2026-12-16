@@ -13,25 +13,42 @@ Anyone may liquidate a position whose equity falls below 5% of its notional. Fun
 | `Withdraw(amount)` | anyone | send free balance back |
 | `Open(size, margin)` | anyone | size in micro-BTC, negative is short |
 | `Close()` | anyone | settle against the vault into the free balance |
-| `Liquidate(trader)` | anyone | below maintenance, the margin goes to the vault |
-| `FundVault()` | a wallet, with `-send` | add vault capital (a contribution, not a share) |
+| `Liquidate(trader)` | anyone | below maintenance: the caller keeps 25% of the remaining equity (free balance), the vault the rest; aborts on a healthy position |
+| `VaultDeposit()` | a wallet, with `-send` | LP: put ugnot in the vault, mint shares at the share price |
+| `VaultWithdraw(shares)` | anyone | LP: burn shares for their value, 20 blocks after the last deposit |
 | `SetPrice(price)` | owner | the mocked oracle, ugnot per BTC |
+
+The vault is priced on NAV: capital plus the traders' unrealized losses minus their gains, so
+the vault's PnL accrues to the share price and nobody can buy in just before a losing trade
+closes. A withdrawal cannot take the capital that the open interest needs behind it.
 
 ## Run it locally
 
 ```sh
-gnodev ./p/moul/x/perp ./r/moul/x/perpdemo
+make perp-scenario GNOROOT=/path/to/gnolang/gno   # the whole story, asserted, about 2 minutes
 ```
 
-Open `http://127.0.0.1:8888/r/moul/x/perpdemo/v0`. The page lists the `gnokey` calls; fund the
-vault first (`-func FundVault -send 100000000ugnot`), since every trade needs a counterparty.
+That builds gnodev and gnokey from `$GNOROOT`, starts a node on `127.0.0.1:36657`, and drives:
+vault deposit, deposit, open a long, price +10%, close, withdraw, open a short, a refused
+liquidation of a healthy position, price +8%, a keeper liquidation, the keeper's withdrawal
+([scripts/perp-scenario.sh](../../../../scripts/perp-scenario.sh)).
+
+To click around instead, with a gnodev built from the same gnolang/gno:
+
+```sh
+gnodev local -root $GNOROOT ./p/moul/x/perp ./r/moul/x/perpdemo
+```
+
+Open `http://127.0.0.1:8888/r/moul/x/perpdemo/v0`. The page lists the `gnokey` calls; seed the
+vault first (`-func VaultDeposit -send 100000000ugnot`), since every trade needs a counterparty.
 
 ## What is mocked
 
-- **The oracle.** The owner sets the price. A real market reads a signed price feed.
+- **The oracle.** The owner sets the price, labelled "demo oracle" in the code and on the page.
+  A real market reads a signed price feed.
 - **The quote asset.** Collateral is ugnot, so the market is BTC priced in GNOT. A USD market
   wants a bridged stablecoin, which is the IBC item below.
-- **The vault.** One pool, funded by contributions with no shares and no withdrawal.
+- **The vault.** One pool, one market. Shares are not transferable.
 
 ## Why gno
 
