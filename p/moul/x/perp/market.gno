@@ -255,21 +255,32 @@ func (m *Market) Close(trader address, height int64) (int64, error) {
 }
 
 // Liquidate closes trader's position once its equity is below maintenance
-// margin. The whole margin goes to the vault: the remaining equity is the
-// liquidation penalty, and anything below zero was already the vault's loss.
-// Anyone may call it.
-func (m *Market) Liquidate(trader address, height int64) error {
+// margin. Anyone may call it: keeper is paid KeeperRewardBps of the equity
+// that remains, into its free balance, and the vault gets the rest of the
+// margin. Equity at or below zero pays no reward: it was already the vault's
+// loss. It returns the reward.
+func (m *Market) Liquidate(trader, keeper address, height int64) (int64, error) {
 	m.Accrue(height)
 	pos := m.positions[trader]
 	if pos == nil {
-		return errors.New("perp: no position")
+		return 0, errors.New("perp: no position")
 	}
 	if !m.params.Liquidatable(*pos, m.price, m.fundingIndex) {
-		return errors.New("perp: position is above maintenance margin")
+		return 0, errors.New("perp: position is above maintenance margin")
 	}
-	m.vault += pos.Margin
+	var reward int64
+	if equity := pos.Equity(m.price, m.fundingIndex); equity > 0 {
+		reward = xmath.MulDiv(equity, m.params.KeeperRewardBps, BpsDenom)
+		if reward > pos.Margin {
+			reward = pos.Margin
+		}
+	}
+	m.vault += pos.Margin - reward
+	if reward > 0 {
+		m.balances[keeper] += reward
+	}
 	m.remove(trader, pos)
-	return nil
+	return reward, nil
 }
 
 func (m *Market) addOI(size int64) {

@@ -74,11 +74,13 @@ func TestLiquidate(cur realm, t *testing.T) {
 	SetPrice(cross(cur), 54_000_000_000) // +8%, equity 1 GNOT < 2.7 GNOT maintenance
 
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Liquidate(cross(cur), alice)
+	// Equity is 1 GNOT: the keeper gets 25% of it, the vault the other 4.75.
+	uassert.Equal(t, int64(250_000), Liquidate(cross(cur), alice))
 	_, open := market.Position(alice)
 	uassert.False(t, open)
 	capital, _ := market.Vault()
-	uassert.Equal(t, int64(105_000_000), capital)
+	uassert.Equal(t, int64(104_750_000), capital)
+	uassert.Equal(t, int64(250_000), market.Balance(bob))
 }
 
 func TestVaultShares(cur realm, t *testing.T) {

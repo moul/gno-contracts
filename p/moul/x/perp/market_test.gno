@@ -59,7 +59,7 @@ func TestMarketRefusals(t *testing.T) {
 		{"vault too small", func(m *Market) error { return m.Open(alice, 11*SizeUnit, 2000, 0) }, "net exposure"},
 		{"10x", func(m *Market) error { return m.Open(alice, SizeUnit, 100, 0) }, ""},
 		{"second position", func(m *Market) error { return m.Open(alice, SizeUnit, 100, 0) }, "already has a position"},
-		{"healthy", func(m *Market) error { return m.Liquidate(alice, 0) }, "above maintenance"},
+		{"healthy", func(m *Market) error { _, err := m.Liquidate(alice, bob, 0); return err }, "above maintenance"},
 		{"nobody", func(m *Market) error { _, err := m.Close(bob, 0); return err }, "no position"},
 		{"zero price", func(m *Market) error { return m.SetPrice(0, 0) }, "within 1..MaxPrice"},
 		{"absurd price", func(m *Market) error { return m.SetPrice(MaxPrice+1, 0) }, "within 1..MaxPrice"},
@@ -91,7 +91,8 @@ func TestMarketCloseAndLiquidate(t *testing.T) {
 			uassert.NoError(t, m.Open(alice, tc.size, tc.margin, 0))
 			uassert.NoError(t, m.SetPrice(tc.price, 0))
 			if tc.liquidate {
-				uassert.NoError(t, m.Liquidate(alice, 0))
+				_, err := m.Liquidate(alice, bob, 0)
+				uassert.NoError(t, err)
 			} else {
 				_, err := m.Close(alice, 0)
 				uassert.NoError(t, err)

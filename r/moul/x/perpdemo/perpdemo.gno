@@ -38,7 +38,8 @@ var params = perp.Params{
 	FundingInterval: 100, // blocks
 	VaultLeverage:   1,
 
-	WithdrawCooldown: 20, // blocks
+	WithdrawCooldown: 20,   // blocks
+	KeeperRewardBps:  2500, // 25% of a liquidated position's remaining equity
 }
 
 var (
@@ -146,11 +147,17 @@ func Close(cur realm) int64 {
 }
 
 // Liquidate closes trader's position when it is below maintenance margin.
-// Anyone may call it; the margin goes to the vault.
-func Liquidate(cur realm, trader address) {
-	caller(cur)
-	must(market.Liquidate(trader, runtime.ChainHeight()))
-	chain.Emit("Liquidate", "trader", trader.String())
+// Anyone may call it: the caller, the keeper, gets params.KeeperRewardBps of
+// the equity that remains, into their free balance (Withdraw it); the rest of
+// the margin goes to the vault. It aborts on a healthy position. It returns
+// the reward in ugnot.
+func Liquidate(cur realm, trader address) int64 {
+	keeper := caller(cur)
+	reward, err := market.Liquidate(trader, keeper, runtime.ChainHeight())
+	must(err)
+	chain.Emit("Liquidate", "trader", trader.String(), "keeper", keeper.String(),
+		"reward", strconv.FormatInt(reward, 10))
+	return reward
 }
 
 // SetPrice is the mocked oracle: the owner sets ugnot per BTC.

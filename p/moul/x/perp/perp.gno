@@ -50,6 +50,10 @@ type Params struct {
 	// WithdrawCooldown is how many blocks an LP's shares stay locked after
 	// their last deposit.
 	WithdrawCooldown int64
+	// KeeperRewardBps is the share, in bps, of a liquidated position's
+	// remaining equity that goes to whoever liquidates it; the rest of the
+	// margin goes to the vault.
+	KeeperRewardBps int64
 }
 
 // Validate refuses settings under which a position could be opened already
@@ -70,6 +74,8 @@ func (p Params) Validate() error {
 		return errors.New("perp: VaultLeverage must be at least 1")
 	case p.WithdrawCooldown < 0:
 		return errors.New("perp: WithdrawCooldown must not be negative")
+	case p.KeeperRewardBps < 0 || p.KeeperRewardBps > BpsDenom:
+		return errors.New("perp: KeeperRewardBps must be within 0..10000")
 	}
 	return nil
 }

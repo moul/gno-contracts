@@ -132,10 +132,14 @@ tx bob Deposit 5000000ugnot
 tx bob Open "" -1000 5000000
 expect_fail "above maintenance" carol Liquidate "" "$BOB"
 
-step "6. oracle +8%: bob is underwater, carol liquidates him"
+step "6. oracle +8%: bob is underwater, carol (the keeper) liquidates him"
 tx admin SetPrice "" 54000000000
 tx carol Liquidate "" "$BOB"
 expect_render "*No open position.*"
-expect_render "| 102.5 GNOT | 100 GNOT | 2.5 GNOT | 0 GNOT |"
+expect_render "| 102.25 GNOT | 100 GNOT | 2.25 GNOT | 0 GNOT |"
+
+step "7. carol's keeper reward: 25% of bob's 1 GNOT equity, no more"
+expect_fail "exceeds free balance" carol Withdraw "" 250001
+tx carol Withdraw "" 250000
 
 step "scenario passed"
