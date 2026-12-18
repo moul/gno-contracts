@@ -760,6 +760,84 @@ charset-checked word), say so in the file and mean it:
 // untrusted-render: every stored word is checked against the a-z charset at write time
 ```
 
+**Escape at every write, not once per realm.** The guard is realm-granular: one `ui.*` or
+`sanitize.*` call anywhere clears the whole realm. An outside build escaped a title and
+wrote the brief stored beside it raw, one line lower, and passed. A field of a struct that
+another realm handed you is caller text as well, even though it never arrived as a `string`
+parameter.
+
+```gno
+// Bad: the sibling field is raw, and the escape on the line above satisfies the guard.
+out += "## " + ui.Inline(info.Title) + "\n\n" + info.Brief + "\n"
+
+// Good: every caller field is escaped on the line that writes it.
+out += "## " + ui.Inline(info.Title) + "\n\n" + ui.Inline(info.Brief) + "\n"
+```
+
+**An empty check is not `TrimSpace`.** `strings.TrimSpace` does not strip zero-width or bidi
+runes, so a title of two U+200B passes, gets stored, and renders as an empty link in the
+index. A hand-written "printable" check that bans the control ranges and forgets
+`unicode.Cf` fails the same way. Strip first, then test, and cap the length while you are
+there, because a title with no cap is a page anybody can stretch:
+
+```gno
+// Bad: "\u200b\u200b" is not empty to TrimSpace.
+if strings.TrimSpace(title) == "" {
+	panic("empty title")
+}
+
+// Good: what renders as nothing counts as nothing (chain/markdown), and the length is bounded.
+if len(title) > maxTitle || strings.TrimSpace(markdown.StripBidiAndZeroWidth(title)) == "" {
+	panic("title is empty or too long")
+}
+```
+
+[`x/social/patron`](./p/moul/x/social/patron) has this exact line, and its
+`zerowidth_test.gno` pins it.
+
+`len(strings.TrimSpace(s)) > 0` is the same bug in the other polarity, and a lexical rule
+that looks for `== ""` does not see it. **Wrapping it in a helper hides it too**:
+`clean(s) == ""` where `clean` is `strings.TrimSpace` is the real zero-width bug, and the
+rule misses it, so follow one level of helper. Two kinds of field are not the bug: one that
+feeds `strconv` (a CSV integer: anything odd is rejected there), and an optional field where
+empty means a default. The test that settles any of these forms is a title of two U+200B.
+
+**A local escaper is fine, if it is complete.** A function that escapes `[ ] ( ) | *` and
+newlines before the text reaches the page does the job of `ui.Inline`, and `gnovet`'s
+`guard-untrusted-render` does not recognise it (two false fails on outside builds). Read it
+once for the missing characters (backtick, `<`, `!`, `\`, bidi runes), then either call
+`ui.Inline` instead or mark the realm with a `// untrusted-render: <what escapes it>`
+comment. Outside authors never write that comment, so when **judging**, look first for a
+validator on the write path (`valid*`, `mustValid*`): a write-time whitelist is a pass the
+guard cannot see (2 of 3 hits false in the latest batch).
+
+**Strip control characters first, then pattern-match.** A sanitiser that replaces `://` (or
+a scheme) before it removes control bytes lets `java\x00script:` or `ht\x01tp://` collapse
+into a bare URL afterwards: the pattern never saw it, and the strip made it. Order is
+strip, then match, then escape.
+
+**The guard also passes an escaper that keeps newlines.** Brackets, pipes and stars escaped,
+`\n` left alone: a caller's `"x\n# Admin"` still opens a heading, and in a table row a
+newline ends the row. Fold line breaks to a space (`ui.Inline`, `ui.Cell`) wherever the text
+lands inside a block element, and read every escaper for `\n` as well as for the characters
+above.
+
+**Caller text built into JSON, or into a snippet the page tells readers to run, needs the
+quoting of that language, not markdown's.** A name with `"` or `\` breaks out of
+`"{\"name\":\"" + name + "\"}"`, and a `gnokey maketx call -args "` + name + `"` line on a
+page is a command a caller wrote. Encode with a real encoder (`json`), or refuse any
+input that allows those two characters at write time.
+
+```gno
+// Bad: name = `x","admin":"true` forges a field.
+out := `{"name":"` + name + `"}`
+
+// Good: a charset check at write time makes the concatenation safe, or encode properly.
+if !validName(name) { // [a-z0-9-] only
+	panic("bad name")
+}
+```
+
 ### 3.4 Routing `Render` is `realmpath`
 
 The `path` argument carries both a path and a query string, and parsing it by hand is how
@@ -797,7 +875,40 @@ out += page.Picker()
 a store-backed realm usually does not need the pager at all. Reach for
 [`p/moul/pageable`](./p/moul/pageable) when the source is something else.
 
+**A `Render` loop over a list any caller can grow is unbounded cost.** `for _, e := range
+entries` in a page path walks every entry a stranger appended, and the length-of-string cap of
+§3.3 does not cover list length. Page it (`kit/store`'s `Page`, `pageable`) or cap what the
+page shows.
+
 **Do not paginate a map.** §2.4: it is O(n) per page and 2.1M gas at n=10,000.
+
+**A hand-parsed page number is bounded where it is parsed.** `?page=` comes from whoever
+typed the URL, and `(page-1)*size` at the integer limit wraps negative. Refusing it at the
+parse site is shorter than guarding the multiply, and the arithmetic below never sees a bad
+value:
+
+```gno
+// Bad: ?page=9223372036854775807 wraps start negative.
+page, _ := strconv.Atoi(req.Query.Get("page"))
+start := (page - 1) * size
+
+// Good: out of range is refused before any arithmetic.
+page, err := strconv.Atoi(req.Query.Get("page"))
+if err != nil || page < 1 || page > maxPages {
+	return "page out of range"
+}
+start := (page - 1) * size
+```
+
+`gnovet`'s `page-offset-overflow` still flags the multiply in the good version: it is
+lexical and cannot see a bound, wherever the bound sits. Say where it is on the line,
+`//gnovet:ignore page-offset-overflow <where the bound is>`; six of the nine hits it made
+on outside code were already bounded this way. Across six batches it is 3 true and 9 false or
+harmless, and the discriminator is two things together: **every true hit checked only `> 0`
+or `n >= 1` at the parse site, and fed the offset to a raw `List` or slice.** A page bounded
+at parse, or clamped before the multiply, is the false kind. So is a caller of
+`p/nt/avl/pager` with only a `>= 1` bound: `GetPageWithSize` returns nothing past the end, so
+the overflow is harmless (3 of the 9).
 
 ### 3.6 A button is `ui.Action`
 
@@ -871,6 +982,24 @@ func Render(path string) string {
 other thing: [`p/moul/printfdebugging`](./p/moul/printfdebugging), which prints in a colour
 you cannot miss in a wall of test output and is, per its own first line, "a joke... or not".
 
+### 3.10 Another realm's `Render` is not an API
+
+`Render` is markdown for a human, and its author reshapes it whenever the page needs it.
+A realm that settles money by scraping it settles wrong the day a heading moves, and
+nothing fails at compile time to warn either side. Seen in an outside build that settled
+markets by parsing a governance realm's page.
+
+```gno
+// Bad: a wording change upstream silently flips every settlement.
+accepted := strings.Contains(dao.Render("proposals/7"), "**Status:** Accepted")
+
+// Good: a typed read that the other realm exports, and has to version to break.
+accepted := dao.StatusOf(7) == dao.StatusAccepted
+```
+
+If the read you need is not exported, the missing API is the finding. Ask for it, or do not
+build on that realm yet.
+
 ---
 
 ## 4. Money
@@ -919,6 +1048,42 @@ closure. But **a realm called by another realm cannot forward the envelope, and
 `maketx run` cannot reach a payable function at all.** Design the paid entry point to be
 called directly by a user, or do not make it payable.
 
+**`runtime.AssertOriginCall()` is the one-line form of that guard** (`chain/runtime`): it
+panics unless the frame was entered by a `MsgCall` from a user. One outside build put it
+first in every payable entry, with a comment saying why, which is shorter than the
+`IsUserCall` pair. `gnovet`'s `origin-send-unguarded` and the `payment_user_call` audit
+pattern do not recognise it yet, so expect them to flag the guarded function anyway. The same
+holds when the guard lives in a **callee-side helper** (`assertUserCall(cur)`,
+`assertUser(...)`) called first in the entry: both rules read the entry's own lines only.
+
+**A call that takes no payment does not need to refuse coins, as long as it never reads
+the envelope.** gno master rejects a `MsgCall` whose `-send` no executing code read, and
+discards the credit with the message (`ErrUnobservedSend`, `gno.land/pkg/sdk/vm/keeper.go`,
+on master since at least 2026-11-04). So an entry that ignores the envelope cannot strand
+coins there. The trap is an entry that **reads it and then ignores it**: a shared helper that
+reads `OriginSend` for a log line or a "paid" flag counts as observing, and the coins stay.
+
+```gno
+// Bad: the helper reads the envelope on every entry, so coins attached to Cancel are kept.
+func Cancel(cur realm, id uint64) {
+	logCall("cancel", envelope.All())
+	...
+}
+
+// Good: refuse it by name, or do not touch it at all and let the VM refuse it.
+func Cancel(cur realm, id uint64) {
+	if !envelope.IsEmpty() {
+		panic("Cancel takes no coins: drop -send")
+	}
+	...
+}
+```
+
+**Check the chain before calling "attached coins are trapped" a flaw.** A chain running a
+node from before the check strands them, and master does not. A review of outside builds
+flagged three for this without checking whether the entry reads the envelope; where it does
+not, master refuses the call and the finding is wrong.
+
 ### 4.3 Paying out is a pull, never a push
 
 A realm that loops over recipients and sends to each one fails entirely when one of them
@@ -928,6 +1093,20 @@ Credit a ledger, let each payee withdraw their own:
 [`x/daily/pullpayment`](./p/moul/x/daily/pullpayment) is the pattern with the reentrancy
 already handled (`Withdraw` zeroes the balance before it returns the amount) and the
 overflow guards already written.
+
+**A refund goes back to whoever paid.** A pot that several people fund and one person
+opened has several payers. Refunding the balance to the opener hands them everyone else's
+contribution, which one outside build did:
+
+```gno
+// Bad: the opener withdraws the donations of everybody else.
+owed[pot.opener] += pot.total
+
+// Good: the pot books each payment against its payer, and the refund replays that book.
+for payer, amount := range pot.paid {   // order does not matter for a credit
+	owed[payer] += amount
+}
+```
 
 ### 4.4 Formatting an amount
 
@@ -1147,6 +1326,28 @@ module of its own.
 | an exported `*avl.Tree` field, var or return | the same, and the commonest shape of it |
 | `unsafe.PreviousRealm()` in a realm with crossing functions | §5.1 |
 
+**A global count cap on a public entry is a lockout anyone can trigger.** `if len(entries) >=
+maxEntries { panic("full") }` with no per-caller key lets one account fill the slice with
+junk and refuse everybody after it, permanently if nothing removes entries. Cap per caller
+(`map[address]int`), charge a bond that makes filling it expensive, or let old entries expire.
+It is lexical and cheap to find: a `len(<package-level var>) >=` guard followed by a panic in
+an exported function. **The cap does not have to be global.** `len(x.Slice) >= maxN` inside
+an exported function any caller reaches, with no removal path for that slice, is the same
+lockout when the cap is per object: submissions per bounty counted *including withdrawn
+ones*, applicants per task with no way to remove one, tabs per user reached through
+enrolment the user never consented to. Three of five builds in the latest tier had one.
+The per-user form is also **add-without-consent** (an exported function that enrols an
+arbitrary address into a structure that then binds it), its second instance. An
+unauthenticated append on a **denial** branch (the refusal path still writes a row) is the
+same family, and found only by reading.
+
+**Third-party funds liveness is an audit question, not a rule.** Money one party deposits
+that only another party can release (an escrow whose payout needs the payee, a bounty only
+the poster can close, a stake only an admin can return): ask **"can a depositor get out
+without anyone else's action?"** A timeout, a self-service refund or a permissionless
+settle answers yes; a path that needs the counterparty to act, or an admin who may vanish,
+answers no. No lexical rule sees it.
+
 **A hit is a line to read, not a proven bug.** Every rule is a lexical approximation and
 several are generous on purpose, because a scanner that misses is worse than one that asks.
 Eight of the ten are scanned in `r/` only, which is upstream's own framing ("accepted by a
@@ -1201,6 +1402,73 @@ When the outcome has value, make the participants commit first and reveal after:
 [`x/daily/commitreveal`](./p/moul/x/daily/commitreveal), whose `MinSaltLen` exists because
 a commitment without enough salt is a one-line brute force.
 
+**Commit and reveal still leaks a choice: not revealing, when reveals are public and no bond stands behind them.** Whoever reveals last sees every
+other secret first, and addresses are free. A participant holding k tickets can withhold
+any subset of their reveals and pick the best of 2^k seeds. One outside raffle claimed in
+its security notes that nobody could steer the draw, and this is how somebody could.
+
+```gno
+// Bad: a ticket that stays silent just drops out of the seed, at no cost.
+for _, t := range tickets {
+	if t.revealed {
+		seed = mix(seed, t.secret)
+	}
+}
+
+// Good: every commitment carries a bond, and silence forfeits it, so each withheld
+// reveal costs the bond. Size the bond against what steering the draw is worth.
+for _, t := range tickets {
+	if !t.revealed {
+		forfeit(t.bond)
+		continue
+	}
+	seed = mix(seed, t.secret)
+}
+```
+
+A bond prices the choice; it does not remove it. When nobody may steer the draw at all,
+the seed has to come from outside the participants.
+
+### 6.4 Every transition checks the state it leaves
+
+A cancel, retire or refund path is written after the happy path and tested less. It has to
+check the same status and the same deadline the forward path does, or it acts on a record
+that has already expired, settled or been retired. Outside builds shipped a `Cancel` that
+accepts an expired mandate and a `Retire` with no status check at all.
+
+```gno
+// Bad: only the owner is checked, so an expired or already-settled record can be cancelled.
+func Cancel(cur realm, id uint64) {
+	m := mustGet(id)
+	mustOwn(cur, m)
+	m.status = cancelled
+}
+
+// Good: the transition names the one state it may start from.
+func Cancel(cur realm, id uint64) {
+	m := mustGet(id)
+	mustOwn(cur, m)
+	if m.status != active || runtime.ChainHeight() >= m.expiry {
+		panic(ufmt.Sprintf("mandate #%d is not active", id))
+	}
+	m.status = cancelled
+}
+```
+
+Three more shapes no lexical rule sees, from the latest outside builds:
+
+- **A terminal-state check placed before the transition.** The "game over" test runs at the
+  top of the move, so the move that ends the game sets the flag after the check and nothing
+  ever runs it again: the game can never end. Run the check after the state change.
+- **Hidden items still consume a capacity slot.** A cap counted over every stored item,
+  hidden or retired ones included, lets a caller fill the realm with invisible entries.
+  Count what the cap protects.
+- **A repay path that dominates the default path.** When repaying is always allowed and
+  defaulting needs a window the repayer can keep resetting, the default never fires.
+
+The first two are caught by one test: drive the game (or fill the cap) to the end and assert
+the terminal flag.
+
 ---
 
 ## 7. Errors, panics and aborts
@@ -1217,11 +1485,53 @@ Upstream's "embrace `panic`" is right, and this is the local refinement of it.
   `cross(cur)` is a realm abort, and a `defer`/`recover()` in the caller never fires, even
   from the realm's own package. This is a language property, not a bug, and it is also why
   the assertion helper for it is `uassert.AbortsWithMessage` and not `uassert.PanicsWith`.
+- **`cur` is a contextual keyword on master.** Only the first parameter of a crossing
+  function may be named `cur`: `var cur []rune` or `for _, cur := range …` fails `gno lint`
+  there, **in production files only**: the check runs over the non-test set, so a local `cur`
+  in a `*_test.gno` compiles and its tests pass, and a heuristic must skip test files. Six of twenty-three outside builds hit it, the most common compile failure in the
+  corpus. All had been deployed on v1.8, where it compiles, so **the live copy keeps working
+  and hides it**: "it is deployed" says nothing about "it builds on master". Rename the
+  variable (`c`, `cursor`). Reviewer agents confuse the two forms, so side by side:
+
+  ```gno
+  func Post(cur realm, body string) { ... } // legal: `cur realm`, first parameter of a crossing function
+
+  func scan(s string) {
+  	var cur []rune // illegal: a local named cur, "cur is a contextual keyword" at lint
+  	cursor := 0    // legal
+  }
+  ```
 - **A panic can carry a non-string.** `banker.SendCoins`'s refusal panics with an `address`,
   because in gno a string concatenated with a named string type takes that type, so
   `uassert.PanicsContains` reports `recover: unsupported type` and reads nothing. Anything
   panicking with a value derived from an `address` or a `chain.Coin` denom has that shape;
   catch it with a hand-written `recover()` carrying a `case address:` arm.
+- **A callback that always fails must not be able to hold a queue.** Because a crossing
+  panic cannot be recovered, a keeper that runs "the job at the head" aborts its whole
+  transaction when that job's callback panics, cursor advance included. The head never
+  moves, and every job behind it waits forever. An outside keeper registry was reported
+  with this shape; it was not reproduced, but the mechanism is the `recover()` rule above.
+
+  ```gno
+  // Bad: one broken callback blocks every job queued behind it.
+  func RunDue(cur realm) {
+  	j := queue.Head()
+  	j.callback(cross)
+  	queue.Pop()
+  }
+
+  // Good: the keeper names the job, so a failure costs only that job, and a stuck job has a way out.
+  func Run(cur realm, id uint64) { ... }
+  func Skip(cur realm, id uint64) { ... } // owner, or anyone once the job is overdue by N blocks
+  ```
+
+**Reputation counters update at settlement, not at an intermediate step.** A streak, a win
+count or a score moved before the outcome is known is moved on rounds that then void,
+refund or expire. Write it in the same branch that pays out, and let a voided round leave it
+alone. The same family, found only by reading in outside builds: a ticket door that cannot
+tell the holder from a viewer (it checks that a ticket exists, not whose it is), and a "proof
+of skill" puzzle whose answer a solver can compute, so it proves nothing. No gate sees any
+of the three.
 
 ---
 
@@ -1278,6 +1588,36 @@ must reset what it renders first; and **the bank does not carry over between tes
 though realm state does**, so a realm's own view and the chain's can be made to disagree by
 nothing more than a test boundary. Assert balances in the test that created them, and
 assert deltas rather than totals.
+
+**A sentence on a page is a claim, and a claim needs the test that fails when it is
+false.** "The rule cannot change once locked", "nobody can steer the draw", "the operator
+cannot redirect funds", a doc comment saying `Render` summarises every poll: outside builds
+shipped each of these, and in each the code did not keep it (one `Render` returned a
+constant string). `make guard-render` passes a test that only calls `Render`, so the
+assertion is yours to write:
+
+```gno
+// Bad: proves Render runs, not that it shows what its comment promises.
+func TestRender(t *testing.T) {
+	Render("")
+}
+
+// Good: create the state the page claims to summarise, then find it on the page.
+func TestRenderListsPolls(t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	NewPoll(cross, "lunch?")
+	uassert.True(t, strings.Contains(Render(""), "lunch?"))
+}
+```
+
+**A README's threat table can overclaim, and nothing reads prose against code.** A row that
+says "cannot redirect funds" is the same claim as the sentence above, in a table that looks
+audited. No gate compares a README to the code, and `make guard-readmes` passes a package
+with no README at all, so a judge reads each row against the function it names.
+
+The best outside builds went one step further: a design note that maps **each threat to the
+test that covers it**, and a README that lists invariants instead of features. A threat
+with no test beside it in that list is the next thing to write.
 
 ---
 
