@@ -16,7 +16,7 @@
       "rpc": "https://rpc.staging.gno.land:443"
     }
   ],
-  "status_checked_at": "2026-12-18T15:27:46Z",
+  "status_checked_at": "2026-12-18T16:28:55Z",
   "contracts": [
     {
       "pkgpath": "gno.land/p/moul/addrset/v0",
