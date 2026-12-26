@@ -143,13 +143,14 @@ test("leaderboard: a short board shows everyone, the viewer marked in place, and
   assert.equal(rows.at(-1).text, "3 players in total");
 });
 
-test("leaderboard: top ten only, then the viewer's own rank as an extra row", () => {
+test("leaderboard: the top ten ranks, a tie never cut, then the viewer's own rank as an extra row", () => {
+  // crowded: thirteen players tie on 3 points, so all of them share rank 1.
   const rows = step(run("crowded", "--only-load"), "load").leaderRows;
   const ranked = rows.filter((row) => row.className.startsWith("leader-row"));
-  assert.equal(ranked.length, 11);
-  assert.ok(ranked.slice(0, 10).every((row) => !row.className.includes("leader-extra") && !row.text.includes("you")));
-  assert.equal(ranked[10].className, "leader-row leader-you leader-extra");
-  assert.match(ranked[10].text, /^15g1manfred…dlf5 · you2 points$/);
+  assert.equal(ranked.length, 14);
+  assert.ok(ranked.slice(0, 13).every((row) => /^01g1/.test(row.text) && !row.className.includes("leader-extra") && !row.text.includes("you")));
+  assert.equal(ranked[13].className, "leader-row leader-you leader-extra");
+  assert.match(ranked[13].text, /^14g1manfred…dlf5 · you2 points$/);
   assert.equal(rows.at(-1).className, "leader-total");
   assert.equal(rows.at(-1).text, "15 players in total");
 });
@@ -181,6 +182,95 @@ test("links: player addresses and the gnotx repo share one link style", async ()
   }
   assert.match(shared.match(/\.ext-link:focus-visible \{([^}]*)\}/)[1], /outline: 2px solid/);
   assert.doesNotMatch(advent, /\.(player|ext)-link[^{]*\{[^}]*color/);
+});
+
+// --- the season is over --------------------------------------------------------
+// Each test sets SEASON itself (the harness rewrites it in a copy), so flipping
+// the committed `closed` leaves every one of them meaningful.
+
+const final = (await import("../advent/final-2026.js")).default;
+const ranked = (r) => step(r, "load").leaderRows.filter((row) => row.className.startsWith("leader-row"));
+
+test("closed season: an open door keeps its riddle, loses the form and the faucet, and says why", () => {
+  const load = step(run("healthy", "--season", "closed", "--door", "4"), "load"); // a door the viewer never solved
+  assert.equal(load.dialog, true);
+  assert.equal(load.clue, "Clue 4");
+  assert.equal(load.form, false);
+  assert.equal(load.faucet, false);
+  assert.match(load.guessStatus, /^The 2026 season is closed: this riddle stays readable, but takes no more guesses\.$/);
+  assert.equal(load.oracle, ""); // no "every 15 minutes" once nobody reviews
+  assert.match(load.calendarNote, /season is closed/);
+  assert.match(load.intro, /season is complete.*Thank you for playing/);
+  const emDash = String.fromCharCode(0x2014);
+  for (const copy of [load.intro, load.recap, load.calendarNote, load.guessStatus]) assert.ok(!copy.includes(emDash), copy);
+});
+
+test("late season: the season is over, the form stays, and late guesses are welcome", () => {
+  const load = step(run("healthy", "--season", "late", "--door", "3"), "load");
+  assert.equal(load.clue, "Clue 3");
+  assert.equal(load.form, true);
+  assert.equal(load.lateNote, true);
+  assert.equal(load.faucet, true);
+  assert.match(load.oracle, /^Late guesses are still welcome\. The oracle reviews them less often now/);
+  assert.match(load.calendarNote, /late guesses are still welcome/);
+  assert.equal(load.open, "24/24"); // the final figures, not the live four doors
+});
+
+test("closed season: one read on load, calendar and progress, no Leaders, no indexer, no timer", () => {
+  const r = run("healthy", "--season", "closed");
+  assert.equal(r.loadCalls, 1);
+  assert.match(r.exprs[0], /^Calendar\(\)\+".*"\+Progress\("g1\w+"\)$/);
+  assert.equal(step(r, "+10min").rpc, 1);
+  assert.equal(step(r, "+10min").indexer, 0);
+  assert.equal(step(r, "+10min").timers, 0);
+});
+
+test("closed season, every RPC down: the board, the counters and the recap still come from the frozen file", () => {
+  const r = run("down", "--season", "closed", "--door", "5");
+  const load = step(r, "load");
+  const sum = (key) => final.doors.reduce((total, door) => total + door[key], 0);
+  assert.equal(load.open, `${final.doors.length}/24`);
+  assert.equal(load.attempts, sum("attempts").toLocaleString("en"));
+  assert.equal(load.solves, sum("solves").toLocaleString("en"));
+  assert.match(load.chainStatus, /unreachable.*The final figures and the Nice List below do not need it\.$/);
+  assert.doesNotMatch(load.chainStatus, /Retrying/);
+  assert.match(load.clue, /out of reach/);
+  assert.equal(load.form, false);
+  assert.ok(load.recap.startsWith(`${final.doors.length} doors, ${final.players.length} players, ${sum("attempts").toLocaleString("en")} attempts, ${sum("solves").toLocaleString("en")} solves.`), load.recap);
+  // The most stubborn door has the most attempts per solve, whichever it is.
+  const worst = Math.max(...final.doors.map((d) => d.attempts / d.solves));
+  const stubborn = final.doors.find((d) => d.attempts / d.solves === worst);
+  assert.match(load.recap, new RegExp(`The most stubborn door: ${String(stubborn.day).padStart(2, "0")}, “${stubborn.title}”, ${stubborn.attempts} attempts for ${stubborn.solves} solves\\.$`));
+  assert.equal(load.leaderRows.at(-1).text, `${final.players.length} players in total`);
+  assert.match(load.leaderStatus, new RegExp(`^Frozen at block ${final.height.toLocaleString("en")}, `));
+  assert.equal(step(r, "+10min").rpc, load.rpc); // and nothing retries
+  assert.equal(step(r, "+10min").timers, 0);
+});
+
+test("closed season: ties share a rank and the tenth place is never cut; the viewer keeps their row", () => {
+  const rows = ranked(run("down", "--season", "closed", "--only-load"));
+  const ranks = rows.map((row) => Number(row.text.slice(0, 2)));
+  // Competition ranking, recomputed here from the frozen list.
+  const want = final.players.map((p, i, all) => all.findIndex((q) => q.points === p.points) + 1);
+  const top = final.players.filter((_, i) => want[i] <= 10);
+  assert.deepEqual(ranks.slice(0, top.length), want.slice(0, top.length));
+  assert.deepEqual(rows.slice(0, top.length).map((row) => row.title), top.map((p) => p.address));
+  rows.slice(0, top.length).forEach((row, i) => assert.ok(row.text.endsWith(`${top[i].points} points`), row.text));
+  assert.ok(top.length > 10, "the frozen list ties across the tenth place");
+  const mine = final.players.findIndex((p) => p.address === "g1manfred47kzduec920z88wfr64ylksmdcedlf5");
+  assert.equal(rows.length, top.length + 1);
+  assert.equal(rows.at(-1).className, "leader-row leader-you leader-extra");
+  assert.equal(ranks.at(-1), want[mine]);
+});
+
+test("GnoDev networks keep playing whatever the season says", () => {
+  const r = run("healthy", "--season", "closed", "--net", "moul-dev", "--door", "3");
+  const load = step(r, "load");
+  assert.equal(load.form, true);
+  assert.equal(load.faucet, true);
+  assert.equal(load.recap, "");
+  assert.equal(load.open, "4/24");
+  assert.ok(step(r, "+10min").rpc > load.rpc, "it still polls");
 });
 
 test("a reload during a lockout does not ask the RPC at all", () => {

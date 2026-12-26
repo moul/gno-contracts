@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { firstSolveScores } from "../advent/first-solves.js";
+import { firstSolveScores, rankBoard } from "../advent/first-solves.js";
+
+test("rankBoard: ties share a rank, the next skips, and a tie on the cut line is kept whole", () => {
+  const board = [9, 8, 7, 7, 6, 5, 5, 5, 1].map((points, i) => ({ address: `p${i}`, points }));
+  const at = (rows) => rows.map(({ address, rank, extra }) => `${address}:${rank}${extra ? "+" : ""}`);
+  assert.deepEqual(at(rankBoard(board, 6)), ["p0:1", "p1:2", "p2:3", "p3:3", "p4:5", "p5:6", "p6:6", "p7:6"]);
+  assert.deepEqual(at(rankBoard(board, 3)), ["p0:1", "p1:2", "p2:3", "p3:3"]);
+  assert.deepEqual(at(rankBoard(board, 3, "p8")), ["p0:1", "p1:2", "p2:3", "p3:3", "p8:9+"]);
+  assert.deepEqual(at(rankBoard(board, 3, "p3")), ["p0:1", "p1:2", "p2:3", "p3:3"]); // already shown
+  assert.deepEqual(rankBoard([], 10, "p0"), []);
+});
 
 const realm = "gno.land/r/moul/advent/v1";
 const legacy = "gno.land/r/moul/advent/v0";

@@ -44,7 +44,8 @@ main.shell { padding: 0; }
 .hero h1 { margin: .05em 0; font: 400 clamp(6.7rem, 13vw, 10.2rem)/.87 var(--display); letter-spacing: -.05em; }
 .hero h1 span { color: var(--gold); }
 .tagline { margin: .5rem 0; font: 400 clamp(1.7rem, 3.7vw, 2.8rem)/1.12 var(--display); }
-.intro { color: #dddcc3; margin: .75rem 0 1.65rem; }
+.intro { color: #dddcc3; margin: .75rem 0 1.65rem; max-width: 44ch; }
+.recap { color: var(--gold); font: 400 .82rem/1.55 var(--type); max-width: 52ch; margin: -.85rem 0 1.65rem; }
 .button { display: inline-flex; gap: .85rem; align-items: center; justify-content: center; min-height: 44px; padding: .55rem .95rem; border: 1px solid transparent; border-radius: 6px; font-weight: 700; }
 .gold { background: var(--gold); color: #17241a; }
 .gold:hover { color: #17241a; background: #fbdb98; }
@@ -160,7 +161,7 @@ dialog::backdrop { background: #090f0cce; backdrop-filter: blur(4px); }
 .door-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .9rem; }
 .door-filters button { min-height: 36px; border-radius: 5px; background: transparent; padding: .3rem .6rem; color: var(--muted); font-size: .9rem; }
 .door-filters button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
-.door-filters span { font-variant-numeric: tabular-nums; margin-left: .2rem; }
+.door-filters [data-count] { font-variant-numeric: tabular-nums; margin-left: .2rem; }
 .door-state { color: var(--gold); font-size: .82rem; line-height: 1.15; font-weight: 600; }
 .door.solved .door-state { color: #b7d7bb; }
 .geek-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); gap: .6rem; margin: 0; }
