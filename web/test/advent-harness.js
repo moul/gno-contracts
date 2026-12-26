@@ -4,11 +4,15 @@
 // because app.js is a module with top-level effects:
 //
 //   node web/test/advent-harness.js <scenario> [--before] [--storage file.json]
+//     [--season live|closed|late] [--door N] [--net moul-dev|local]
 //
 // --before runs the page as committed at HEAD, for the before/after counts.
+// --season sets app.js's SEASON in a copy of the page, whatever is committed:
+// live (the default) is the running season, closed the finished one taking no
+// guesses, late the finished one still taking them. --door N opens door N.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -18,6 +22,8 @@ const args = process.argv.slice(2);
 const scenario = args[0] || "healthy";
 const before = args.includes("--before");
 const storageFile = args.includes("--storage") ? args[args.indexOf("--storage") + 1] : "";
+const season = args.includes("--season") ? args[args.indexOf("--season") + 1] : "live";
+const door = args.includes("--door") ? Number(args[args.indexOf("--door") + 1]) : 0;
 
 export const PLAYER = "g1manfred47kzduec920z88wfr64ylksmdcedlf5";
 const SOLVERS = ["g1amy0000000000000000000000000000000000", "g1ben0000000000000000000000000000000000", PLAYER];
@@ -60,6 +66,9 @@ async function advance(ms) {
 
 // --- DOM --------------------------------------------------------------------
 const byId = new Map();
+// What index.html hides before any script runs starts hidden here too.
+const hiddenInHTML = new Set([...readFileSync(join(root, "web", "advent", "index.html"), "utf8")
+  .matchAll(/<\w+\s[^>]*\bid="([^"]+)"[^>]*\shidden[\s>]/g)].map((m) => m[1]));
 function el(tag = "div") {
   const e = {
     tagName: tag.toUpperCase(), nodeName: tag.toUpperCase(), children: [], dataset: {}, attrs: {}, listeners: {},
@@ -92,14 +101,15 @@ if (!storage.has("id.mode")) { storage.set("id.mode", "manual"); storage.set("id
 const docListeners = {};
 globalThis.document = {
   hidden: false, activeElement: null,
-  getElementById: (id) => byId.get(id) || byId.set(id, el()).get(id),
+  getElementById: (id) => byId.get(id) || byId.set(id, Object.assign(el(), { hidden: hiddenInHTML.has(id) })).get(id),
   createElement: (tag) => el(tag),
   createDocumentFragment: () => Object.assign(el(), { fragment: true }),
   createTextNode: (s) => s,
   querySelectorAll: () => [],
   addEventListener(ev, fn) { (docListeners[ev] ||= []).push(fn); },
 };
-globalThis.location = { search: "", hash: "", href: "https://moul.github.io/gno-contracts/advent/" };
+const netArg = args.includes("--net") ? args[args.indexOf("--net") + 1] : "";
+globalThis.location = { search: netArg ? `?net=${netArg}` : "", hash: door ? `#door-${door}` : "", href: "https://moul.github.io/gno-contracts/advent/" };
 globalThis.history = { replaceState() {} };
 globalThis.window = globalThis;
 globalThis.addEventListener = () => {};
@@ -203,8 +213,30 @@ globalThis.fetch = async (url, req) => {
 };
 
 // --- page -------------------------------------------------------------------
+const seasons = {
+  live: "{ year: 2026, over: false, closed: false }",
+  closed: "{ year: 2026, over: true, closed: true }",
+  late: "{ year: 2026, over: true, closed: false }",
+};
 function webRoot() {
-  if (!before) return join(root, "web");
+  if (!before) {
+    if (!seasons[season]) throw new Error(`unknown season ${season}`);
+    const out = join(root, ".cache", `advent-season-${process.pid}`, "web");
+    process.on("exit", () => rmSync(dirname(out), { recursive: true, force: true }));
+    for (const dir of ["advent", "lib"]) {
+      mkdirSync(join(out, dir), { recursive: true });
+      for (const f of readdirSync(join(root, "web", dir)).filter((f) => f.endsWith(".js"))) {
+        let src = readFileSync(join(root, "web", dir, f), "utf8");
+        if (dir === "advent" && f === "app.js") {
+          const set = src.replace(/^const SEASON = \{[^}]*\};$/m, `const SEASON = ${seasons[season]};`);
+          if (set === src && !src.includes(`const SEASON = ${seasons[season]};`)) throw new Error("app.js has no SEASON line to set");
+          src = set;
+        }
+        writeFileSync(join(out, dir, f), src);
+      }
+    }
+    return out;
+  }
   const out = join(root, ".cache", "advent-before", "web");
   for (const dir of ["advent", "lib"]) {
     mkdirSync(join(out, dir), { recursive: true });
@@ -232,6 +264,11 @@ const snapshot = (label) => ({
   doors: doorStats().slice(0, 6), leaders: document.getElementById("leaders").children.length,
   realmLink: document.getElementById("realm-link").href,
   seasonOne: document.getElementById("season-one-link").hidden ? "" : document.getElementById("season-one-link").href,
+  attempts: text("attempt-count"), recap: text("season-recap"), intro: text("hero-intro"), calendarNote: text("calendar-note"),
+  oracle: document.getElementById("oracle-note").hidden ? "" : text("oracle-note"),
+  faucet: !document.getElementById("faucet").hidden, lateNote: !document.getElementById("late-note").hidden,
+  dialog: document.getElementById("door-dialog").open, form: !document.getElementById("guess-form").hidden,
+  guessStatus: text("guess-status"), clue: text("riddle-clue"), timers: timers.length,
 });
 
 const report = { scenario, before, steps: [] };
