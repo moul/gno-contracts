@@ -30,10 +30,11 @@
     <section class="hero" aria-labelledby="title">
       <div class="snow" aria-hidden="true"></div>
       <div class="hero-copy">
-        <p class="eyebrow"><span aria-hidden="true">✧</span> A GNO.LAND ADVENT CALENDAR</p>
+        <p class="eyebrow"><span aria-hidden="true">✧</span> <span id="hero-eyebrow">A GNO.LAND ADVENT CALENDAR</span></p>
         <h1 id="title">Gnoël<span>.</span></h1>
         <p class="tagline">The North Pole, <em>one realm over.</em></p>
-        <p class="intro">Twenty-four riddles from the Gnomes. One very small VM.</p>
+        <p class="intro" id="hero-intro">Twenty-four riddles from the Gnomes. One very small VM.</p>
+        <p class="recap" id="season-recap" hidden></p>
         <a href="#calendar" class="button gold">Explore the calendar <span aria-hidden="true">✷</span></a>
       </div>
     </section>
@@ -48,7 +49,7 @@
         <div>
           <p class="eyebrow">01—24 DECEMBER</p>
           <h2 id="calendar-title">The Advent Calendar</h2>
-          <p>Pick an open door. Previous riddles stay playable.</p>
+          <p id="calendar-note">Pick an open door. Previous riddles stay playable.</p>
         </div>
         <div class="counters" aria-label="Community statistics">
           <div><strong id="open-count">—</strong><span>Doors open</span></div>
@@ -68,9 +69,9 @@
         </div>
         <div id="door-filters" class="door-filters" aria-label="Filter doors" role="group" hidden>
           <button type="button" data-filter="all" aria-pressed="true">All doors</button>
-          <button type="button" data-filter="play" aria-pressed="false">To play <span></span></button>
-          <button type="button" data-filter="pending" aria-pressed="false">Awaiting review <span></span></button>
-          <button type="button" data-filter="solved" aria-pressed="false">Solved <span></span></button>
+          <button type="button" data-filter="play" aria-pressed="false"><span id="filter-play-label">To play</span> <span data-count></span></button>
+          <button type="button" data-filter="pending" id="filter-pending" aria-pressed="false">Awaiting review <span data-count></span></button>
+          <button type="button" data-filter="solved" aria-pressed="false">Solved <span data-count></span></button>
         </div>
       </section>
       <div class="door-grid" id="doors" aria-label="December doors" aria-busy="true"></div>
@@ -102,10 +103,10 @@
 
     <section id="leaderboard" class="leaderboard" aria-labelledby="board-title">
       <div>
-        <p class="eyebrow">THE LEADERBOARD</p>
+        <p class="eyebrow" id="board-eyebrow">THE LEADERBOARD</p>
         <h2 id="board-title">The Nice List</h2>
         <p id="leader-rule">One point per solved riddle.</p>
-        <p>The oracle checks every open door every 15 minutes. Each door has an on-chain review time, and each new or replaced seal gets at least an hour before review.</p>
+        <p id="oracle-note">The oracle checks every open door every 15 minutes. Each door has an on-chain review time, and each new or replaced seal gets at least an hour before review.</p>
         <p id="leader-status" role="status"></p>
       </div>
       <div id="leaders" class="leader-rows"><p>Reading the scoreboard…</p></div>
@@ -135,6 +136,7 @@
         <label for="guess">Your guess</label>
         <input id="guess" type="text" maxlength="1024" placeholder="Type your answer" autocomplete="off" autocapitalize="off" spellcheck="false" required>
         <p class="form-help">Case matters. Your guess is sealed on this device. <a id="guess-faucet" target="_blank" rel="noopener">Get test GNOT</a></p>
+        <p class="form-help" id="late-note" hidden>The season is over, but late guesses are still welcome. The oracle reviews them less often now.</p>
         <button class="button gold" type="submit" id="submit-guess"><span id="guess-action">Seal my guess</span> <span aria-hidden="true">✷</span></button>
       </form>
       <p role="status" id="guess-status"></p>

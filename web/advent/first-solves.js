@@ -92,9 +92,25 @@ async function indexedPositions(indexer, seals) {
   return locations;
 }
 
+// rankBoard gives a board sorted by points its competition ranks: tied points
+// share a rank and the next one skips past them (1, 2, 3, 3, 5). It keeps every
+// row down to the last one sharing rank `top`, so a tie is never cut, and the
+// viewer's own row wherever it falls, marked `extra` when below that line.
+export function rankBoard(leaders, top = 10, viewer = "") {
+  let rank = 0;
+  const ranked = leaders.map((leader, index) => {
+    if (!index || leader.points !== leaders[index - 1].points) rank = index + 1;
+    return { ...leader, rank };
+  });
+  const shown = ranked.filter((leader) => leader.rank <= top);
+  const mine = viewer ? ranked.find((leader) => leader.address === viewer && leader.rank > top) : null;
+  return mine ? [...shown, { ...mine, extra: true }] : shown;
+}
+
 // Rebuild scores from all confirmed attempts, including players outside the
 // realm's top 24. Use current-seal transaction order, not original attempt ID.
-export async function firstSolveScores(doors, read, realm, indexer) {
+// The live board keeps the top `limit`; the season freeze asks for everyone.
+export async function firstSolveScores(doors, read, realm, indexer, limit = 24) {
   const seals = await confirmedSeals(doors, read, realm);
   if (!seals.size) return [];
   const locations = await indexedPositions(indexer, seals);
@@ -116,5 +132,5 @@ export async function firstSolveScores(doors, read, realm, indexer) {
   return [...players.values()]
     .map(player => ({ ...player, points: player.solves + player.bonuses }))
     .sort((a, b) => b.points - a.points || (a.address < b.address ? -1 : 1))
-    .slice(0, 24);
+    .slice(0, limit);
 }
