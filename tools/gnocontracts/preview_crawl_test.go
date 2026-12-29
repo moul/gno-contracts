@@ -129,6 +129,46 @@ func TestSetNoindexReplacesGnowebsOwnTag(t *testing.T) {
 	}
 }
 
+func TestTrimSpriteKeepsOnlyWhatCanBeDrawn(t *testing.T) {
+	sprite := `<svg xmlns="http://www.w3.org/2000/svg" class="u-sr-only">
+  <symbol id="ico-sun" viewBox="0 0 1 1"><path d="M0"/></symbol>
+  <symbol id="ico-check" viewBox="0 0 1 1"><path d="M1"/></symbol>
+  <symbol id="ico-folder" viewBox="0 0 1 1"><g clip-path="url(#c)"/><defs><clipPath id="c"/></defs></symbol>
+</svg>`
+	page := `<body>` + sprite + `<svg><use href="#ico-sun"></use></svg></body>`
+	cases := []struct {
+		name, scripts string
+		keep, drop    []string
+	}{
+		{"linked by the page", `x`, []string{"ico-sun"}, []string{"ico-check", "ico-folder"}},
+		{"named by a script", `setAttribute("href","#ico-check")`, []string{"ico-sun", "ico-check"}, []string{"ico-folder"}},
+		{"scripts unknown", ``, []string{"ico-sun", "ico-check", "ico-folder"}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Through rewrite, which every written page goes through.
+			got := (&Crawler{scripts: c.scripts}).rewrite(&pvPage{File: "r/x/index.html", Body: page})
+			for _, id := range c.keep {
+				if !strings.Contains(got, `<symbol id="`+id+`"`) {
+					t.Errorf("%s dropped:\n%s", id, got)
+				}
+			}
+			for _, id := range c.drop {
+				if strings.Contains(got, `id="`+id+`"`) {
+					t.Errorf("%s kept:\n%s", id, got)
+				}
+			}
+			if !strings.Contains(got, `<use href="#ico-sun">`) {
+				t.Error("the page's own markup changed")
+			}
+		})
+	}
+	// A page without the sprite is returned untouched.
+	if in := `<p>no sprite</p>`; trimSprite(in, "x") != in {
+		t.Error("a page without a sprite was rewritten")
+	}
+}
+
 // The crawl, the rewrite and the asset copy, against a stub gnoweb.
 func TestCrawlerWritesASelfContainedTree(t *testing.T) {
 	mux := http.NewServeMux()
@@ -178,6 +218,61 @@ func TestCrawlerWritesASelfContainedTree(t *testing.T) {
 	js := readTestFile(t, filepath.Join(out, "public/js/index.js"))
 	if strings.Contains(js, "/public/js/controller-") {
 		t.Errorf("the controller prefix was not relativized: %s", js)
+	}
+}
+
+// A README.md source view is folded into the README section of its $source
+// overview, but only where that overview renders the README.
+func TestReadmeSourceFoldsIntoTheOverview(t *testing.T) {
+	mux := http.NewServeMux()
+	page := func(body string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(body)) }
+	}
+	for _, pkg := range []string{"hello", "bare"} {
+		u := "/r/moul/" + pkg + "/v0"
+		readme := `<section id="readme"><p>rendered</p></section>`
+		if pkg == "bare" {
+			readme = "" // an overview without the section keeps its README view
+		}
+		links := `<a href="` + u + `$source&file=README.md">src</a><a href="` + u + `$source&file=a.gno">a</a>`
+		mux.HandleFunc(u, page(`<html><a href="`+u+`$source">src</a></html>`))
+		mux.HandleFunc(u+"$source", page(`<html>`+links+readme+`</html>`))
+		// The crawler asks in canonical order, whatever spelling the link used.
+		mux.HandleFunc(u+"$file=README.md&source", page(`<html><pre>rendered</pre></html>`))
+		mux.HandleFunc(u+"$file=a.gno&source", page(`<html><pre>package a</pre></html>`))
+	}
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	out := t.TempDir()
+	c := &Crawler{Base: srv.URL, Paths: []string{"gno.land/r/moul/bare/v0", "gno.land/r/moul/hello/v0"}, FileBudget: unlimitedFiles}
+	if err := c.Run(); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Write(out, ""); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		url, file string
+		written   bool
+	}{
+		{"/r/moul/hello/v0$source&file=README.md", "r/moul/hello/v0/_t/source/index.html", false},
+		{"/r/moul/hello/v0$source&file=a.gno", urlToFile("/r/moul/hello/v0$file=a.gno&source"), true},
+		{"/r/moul/bare/v0$source&file=README.md", urlToFile("/r/moul/bare/v0$file=README.md&source"), true},
+	}
+	for _, tc := range cases {
+		got, ok := c.FileOf(tc.url)
+		if !ok || got != tc.file {
+			t.Errorf("FileOf(%s) = %q, %v; want %q", tc.url, got, ok, tc.file)
+		}
+		own := filepath.Join(out, filepath.FromSlash(urlToFile(canonicalURL(tc.url))))
+		if _, err := os.Stat(own); (err == nil) != tc.written {
+			t.Errorf("%s: own file written = %v, want %v", tc.url, err == nil, tc.written)
+		}
+	}
+	src := readTestFile(t, filepath.Join(out, "r/moul/hello/v0/_t/source/index.html"))
+	if !strings.Contains(src, `href="../../../../../../r/moul/hello/v0/_t/source/#readme">src<`) {
+		t.Errorf("the README link does not land on the overview's README section:\n%s", src)
 	}
 }
 
