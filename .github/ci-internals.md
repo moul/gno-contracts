@@ -39,7 +39,7 @@ numeral) produced 4,065 of 5,437 pages and 220 MB of 323 MB on its own. Every pa
 
 The site lives in
 [moul/gno-contracts-previews](https://github.com/moul/gno-contracts-previews), not in this
-repository's `gh-pages`: the main snapshot is 103 MB rewritten on every push, and this
+repository's `gh-pages`: the main snapshot is 171 MB (2026-12-29) rewritten on every push, and this
 repository is one everybody clones. That branch is rewritten as a single orphan commit
 each time, so the previews repository only ever holds the site as it is now. Publishing
 needs the `PREVIEWS_DEPLOY_KEY` secret, the private half of a write deploy key there; a

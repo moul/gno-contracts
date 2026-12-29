@@ -119,7 +119,9 @@ jobs:
   # Independent of `regen`, and deliberately not on the hourly schedule: the
   # snapshot is a function of the tree alone, so it only needs rebuilding when
   # the tree moves. Measured 2026-09-21: 193 packages, 1,415 pages, 103 MB,
-  # 73s of render after the gnodev build.
+  # 73s of render after the gnodev build. 2026-12-29: 347 packages, 2,938
+  # pages, 256 MB, over previews-sync's 250 MB cap until gnocontracts stopped
+  # repeating gnoweb's icon sprite and README source views: 171 MB.
   preview:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest

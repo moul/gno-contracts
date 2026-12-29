@@ -34,6 +34,10 @@ type pvPage struct {
 	URL  string // gnoweb path, e.g. /r/moul/hello/v0$source&file=hello.gno
 	File string // output file, e.g. r/moul/hello/v0/_t/source-file-hello.gno-1f2e/index.html
 	Body string
+	// Alias marks a page served by another page's File, at Frag: it is linked,
+	// never written. See foldReadmeSource.
+	Alias bool
+	Frag  string
 }
 
 // noindexTag keeps previews out of search results. Every snapshot page is a
@@ -50,6 +54,12 @@ var (
 	pvRobotsRe = regexp.MustCompile(`(?i)<meta\s+name="robots"[^>]*>`)
 	pvAttrRe   = regexp.MustCompile(`(?i)\b(href|src)="([^"]*)"`)
 	pvCSSRe    = regexp.MustCompile(`url\(\s*"?(/public/[^)"']*)"?\s*\)`)
+	// gnoweb's layout inlines its whole icon sprite (ui/icons.html, ~37 KB) into
+	// every page. Measured 2026-12-29: 82 MiB of a 199 MiB main snapshot was that
+	// one block, 2,713 times over, which is what pushed it past the publish cap.
+	pvSpriteRe = regexp.MustCompile(`(?is)<svg[^>]*\bclass="u-sr-only"[^>]*>.*?</svg>`)
+	pvSymbolRe = regexp.MustCompile(`(?is)<symbol\b[^>]*\bid="([^"]+)"[^>]*>.*?</symbol>`)
+	pvUseRe    = regexp.MustCompile(`href="#([^"]+)"`)
 )
 
 // Crawler snapshots a running gnoweb into a self-contained static tree.
@@ -93,6 +103,11 @@ type Crawler struct {
 
 	fileBudget map[string]int
 	argBudget  map[string]int
+	// scripts is the text of every .js asset copied into the snapshot. A sprite
+	// symbol is kept when a page links it or when this names it: gnoweb's
+	// scripts build icons at runtime (the copy button's check mark, the search
+	// bar's arrow). Empty means the scripts are unknown, and nothing is trimmed.
+	scripts string
 
 	pages map[string]*pvPage
 	order []string
@@ -179,7 +194,30 @@ func (c *Crawler) Run() error {
 			}
 		}
 	}
+	c.foldReadmeSource()
 	return nil
+}
+
+// readmeQuery is the canonical web query of a package's README source view.
+const readmeQuery = "file=README.md&source"
+
+// foldReadmeSource sends every link to a package's README.md source view to
+// the README section of its $source overview, and does not write the view.
+//
+// gnoweb's $source overview renders the README in full (<section id="readme">),
+// so the source view repeats it as highlighted markdown, a whole page of chrome
+// around it. Measured 2026-12-29 on the main snapshot: 346 such pages, 13.4 MiB.
+// A view is folded only when its overview really carries that section.
+func (c *Crawler) foldReadmeSource() {
+	for _, u := range c.order {
+		base, args, query := splitGnowebURL(u)
+		if args != "" || query != "source" || !strings.Contains(c.pages[u].Body, `id="readme"`) {
+			continue
+		}
+		if p, ok := c.pages[base+"$"+readmeQuery]; ok {
+			p.File, p.Frag, p.Alias = c.pages[u].File, "#readme", true
+		}
+	}
 }
 
 // Pages is how many pages the crawl captured.
@@ -350,10 +388,11 @@ func (c *Crawler) Write(dir, assets string) error {
 	if assets == "" { // a prefixed crawl reuses the assets already written
 		return c.writePages(dir)
 	}
-	n, err := copyAssets(assets, filepath.Join(dir, "public"))
+	n, scripts, err := copyAssets(assets, filepath.Join(dir, "public"))
 	if err != nil {
 		return fmt.Errorf("copy assets: %w", err)
 	}
+	c.scripts = scripts
 	// js/index.js has carried a hardcoded "/public/js/controller-" prefix since
 	// the controller loader was introduced. If that ever stops being true the
 	// snapshot silently loses every interactive control, so say so.
@@ -372,6 +411,9 @@ func (c *Crawler) Write(dir, assets string) error {
 func (c *Crawler) writePages(dir string) error {
 	for _, u := range c.order {
 		p := c.pages[u]
+		if p.Alias {
+			continue // its File is another page's, already written
+		}
 		if err := writeOut(filepath.Join(dir, filepath.FromSlash(p.File)), c.rewrite(p)); err != nil {
 			return err
 		}
@@ -396,6 +438,9 @@ func (c *Crawler) rewrite(p *pvPage) string {
 	up := strings.Repeat("../", depth)
 
 	body := setNoindex(p.Body)
+	if c.scripts != "" {
+		body = trimSprite(body, c.scripts)
+	}
 	body = pvAttrRe.ReplaceAllStringFunc(body, func(m string) string {
 		sub := pvAttrRe.FindStringSubmatch(m)
 		attr, raw := sub[1], sub[2]
@@ -421,6 +466,31 @@ func setNoindex(body string) string {
 	return noindexTag + body
 }
 
+// trimSprite drops from a page's inline icon sprite every symbol nothing can
+// show: one the page does not link with href="#id" and scripts does not name.
+// The page stays self-contained (no external <use>, which a file:// load and
+// some hosts refuse), and what it draws is unchanged.
+func trimSprite(body, scripts string) string {
+	loc := pvSpriteRe.FindStringIndex(body)
+	if loc == nil {
+		return body
+	}
+	used := map[string]bool{}
+	for _, part := range []string{body[:loc[0]], body[loc[1]:]} {
+		for _, m := range pvUseRe.FindAllStringSubmatch(part, -1) {
+			used[m[1]] = true
+		}
+	}
+	sprite := pvSymbolRe.ReplaceAllStringFunc(body[loc[0]:loc[1]], func(sym string) string {
+		id := pvSymbolRe.FindStringSubmatch(sym)[1]
+		if used[id] || strings.Contains(scripts, id) {
+			return sym
+		}
+		return ""
+	})
+	return body[:loc[0]] + sprite + body[loc[1]:]
+}
+
 // mapURL is the single place that decides where a link points in the snapshot.
 func (c *Crawler) mapURL(raw, up string) string {
 	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
@@ -444,6 +514,9 @@ func (c *Crawler) mapURL(raw, up string) string {
 		return up + "index.html" + frag
 	}
 	if p, ok := c.pages[canonicalURL(target)]; ok {
+		if frag == "" {
+			frag = p.Frag
+		}
 		return up + path.Dir(p.File) + "/" + frag
 	}
 	return c.Live + target + frag
@@ -579,8 +652,11 @@ func writeOut(p, body string) error {
 // builds its dynamic import specifiers from a hardcoded "/public/js/controller-"
 // prefix, which 404s from any mount point other than the site root; rewriting it
 // to a path relative to the asset's own URL keeps the snapshot portable.
-func copyAssets(src, dst string) (int, error) {
+//
+// It also returns the text of every .js file, for trimSprite.
+func copyAssets(src, dst string) (int, string, error) {
 	rewrites := 0
+	var scripts strings.Builder
 	err := filepath.Walk(src, func(p string, fi os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -609,13 +685,17 @@ func copyAssets(src, dst string) (int, error) {
 				rewrites += n
 				b = []byte(strings.ReplaceAll(string(b), "/public/", up))
 			}
+			if filepath.Ext(p) == ".js" {
+				scripts.Write(b)
+				scripts.WriteByte('\n')
+			}
 		}
 		if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 			return err
 		}
 		return os.WriteFile(out, b, 0o644)
 	})
-	return rewrites, err
+	return rewrites, scripts.String(), err
 }
 
 // waitServing polls probe until gnoweb answers, the process exits, or the

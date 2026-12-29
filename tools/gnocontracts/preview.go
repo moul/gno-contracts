@@ -487,6 +487,7 @@ func renderBase(gnodev, baseRoot, out string, plan *previewPlan, head *Crawler, 
 		Live:       strings.TrimSuffix(live, "/"),
 		RenderOnly: true,
 		Prefix:     beforeDir,
+		scripts:    head.scripts, // the head's assets serve both trees
 	}
 	for _, step := range []func() error{
 		func() error { return waitServing(base.Base, gnowebPath(paths[0]), timeout, died) },
