@@ -221,24 +221,31 @@ func TestCrawlerWritesASelfContainedTree(t *testing.T) {
 	}
 }
 
-// A per-file source page showing what $source already shows is linked to
-// $source and not written; one showing another file keeps its own page.
-func TestDuplicateSourcePagesFoldIntoSource(t *testing.T) {
+// A README.md source view is folded into the README section of its $source
+// overview, but only where that overview renders the README.
+func TestReadmeSourceFoldsIntoTheOverview(t *testing.T) {
 	mux := http.NewServeMux()
 	page := func(body string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(body)) }
 	}
-	links := `<a href="/r/moul/hello/v0$source&file=a.gno">a</a><a href="/r/moul/hello/v0$file=b.gno&source">b</a>`
-	mux.HandleFunc("/r/moul/hello/v0", page(`<html><a href="/r/moul/hello/v0$source">src</a></html>`))
-	mux.HandleFunc("/r/moul/hello/v0$source", page(`<html><nav class="on-a">`+links+`</nav><pre>package a</pre></html>`))
-	// The crawler asks in canonical order, whatever spelling the link used.
-	mux.HandleFunc("/r/moul/hello/v0$file=a.gno&source", page(`<html><nav class="a-active">`+links+`</nav><pre>package a</pre></html>`))
-	mux.HandleFunc("/r/moul/hello/v0$file=b.gno&source", page(`<html><nav>`+links+`</nav><pre>package b</pre></html>`))
+	for _, pkg := range []string{"hello", "bare"} {
+		u := "/r/moul/" + pkg + "/v0"
+		readme := `<section id="readme"><p>rendered</p></section>`
+		if pkg == "bare" {
+			readme = "" // an overview without the section keeps its README view
+		}
+		links := `<a href="` + u + `$source&file=README.md">src</a><a href="` + u + `$source&file=a.gno">a</a>`
+		mux.HandleFunc(u, page(`<html><a href="`+u+`$source">src</a></html>`))
+		mux.HandleFunc(u+"$source", page(`<html>`+links+readme+`</html>`))
+		// The crawler asks in canonical order, whatever spelling the link used.
+		mux.HandleFunc(u+"$file=README.md&source", page(`<html><pre>rendered</pre></html>`))
+		mux.HandleFunc(u+"$file=a.gno&source", page(`<html><pre>package a</pre></html>`))
+	}
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
 	out := t.TempDir()
-	c := &Crawler{Base: srv.URL, Paths: []string{"gno.land/r/moul/hello/v0"}, FileBudget: unlimitedFiles}
+	c := &Crawler{Base: srv.URL, Paths: []string{"gno.land/r/moul/bare/v0", "gno.land/r/moul/hello/v0"}, FileBudget: unlimitedFiles}
 	if err := c.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -249,24 +256,23 @@ func TestDuplicateSourcePagesFoldIntoSource(t *testing.T) {
 		url, file string
 		written   bool
 	}{
-		{"/r/moul/hello/v0$source", "r/moul/hello/v0/_t/source/index.html", true},
-		{"/r/moul/hello/v0$source&file=a.gno", "r/moul/hello/v0/_t/source/index.html", false},
-		{"/r/moul/hello/v0$file=b.gno&source", urlToFile("/r/moul/hello/v0$file=b.gno&source"), true},
+		{"/r/moul/hello/v0$source&file=README.md", "r/moul/hello/v0/_t/source/index.html", false},
+		{"/r/moul/hello/v0$source&file=a.gno", urlToFile("/r/moul/hello/v0$file=a.gno&source"), true},
+		{"/r/moul/bare/v0$source&file=README.md", urlToFile("/r/moul/bare/v0$file=README.md&source"), true},
 	}
 	for _, tc := range cases {
 		got, ok := c.FileOf(tc.url)
 		if !ok || got != tc.file {
 			t.Errorf("FileOf(%s) = %q, %v; want %q", tc.url, got, ok, tc.file)
 		}
-		own := filepath.Join(out, filepath.FromSlash(urlToFile(tc.url)))
+		own := filepath.Join(out, filepath.FromSlash(urlToFile(canonicalURL(tc.url))))
 		if _, err := os.Stat(own); (err == nil) != tc.written {
 			t.Errorf("%s: own file written = %v, want %v", tc.url, err == nil, tc.written)
 		}
 	}
-	// The kept $source page links file a to itself.
 	src := readTestFile(t, filepath.Join(out, "r/moul/hello/v0/_t/source/index.html"))
-	if !strings.Contains(src, `href="../../../../../../r/moul/hello/v0/_t/source/">a<`) {
-		t.Errorf("the folded file link does not land on $source:\n%s", src)
+	if !strings.Contains(src, `href="../../../../../../r/moul/hello/v0/_t/source/#readme">src<`) {
+		t.Errorf("the README link does not land on the overview's README section:\n%s", src)
 	}
 }
 

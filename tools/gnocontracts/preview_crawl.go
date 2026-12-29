@@ -34,9 +34,10 @@ type pvPage struct {
 	URL  string // gnoweb path, e.g. /r/moul/hello/v0$source&file=hello.gno
 	File string // output file, e.g. r/moul/hello/v0/_t/source-file-hello.gno-1f2e/index.html
 	Body string
-	// Alias marks a page served by another page's File: it is linked, never
-	// written. See dedupeSource.
+	// Alias marks a page served by another page's File, at Frag: it is linked,
+	// never written. See foldReadmeSource.
 	Alias bool
+	Frag  string
 }
 
 // noindexTag keeps previews out of search results. Every snapshot page is a
@@ -59,7 +60,6 @@ var (
 	pvSpriteRe = regexp.MustCompile(`(?is)<svg[^>]*\bclass="u-sr-only"[^>]*>.*?</svg>`)
 	pvSymbolRe = regexp.MustCompile(`(?is)<symbol\b[^>]*\bid="([^"]+)"[^>]*>.*?</symbol>`)
 	pvUseRe    = regexp.MustCompile(`href="#([^"]+)"`)
-	pvPreRe    = regexp.MustCompile(`(?is)<pre\b.*?</pre>`)
 )
 
 // Crawler snapshots a running gnoweb into a self-contained static tree.
@@ -194,48 +194,30 @@ func (c *Crawler) Run() error {
 			}
 		}
 	}
-	c.dedupeSource()
+	c.foldReadmeSource()
 	return nil
 }
 
-// dedupeSource folds each per-file source page that shows exactly what its
-// package's $source page shows (gnoweb's $source opens on one of the files)
-// into that $source page: links to it land there, and it is not written.
-// Measured 2026-12-29: 240 of 346 $source pages duplicated a per-file page,
-// 18.7 MiB. The $source page is the one kept because the pull request comment
-// links it by path.
-func (c *Crawler) dedupeSource() {
-	files := map[string][]*pvPage{} // package base -> its per-file source pages
-	for _, u := range c.order {
-		base, args, query := splitGnowebURL(u)
-		if args == "" && isFileSourceQuery(query) {
-			files[base] = append(files[base], c.pages[u])
-		}
-	}
-	for _, u := range c.order {
-		base, args, query := splitGnowebURL(u)
-		if args != "" || query != "source" {
-			continue
-		}
-		src := c.pages[u]
-		code := strings.Join(pvPreRe.FindAllString(src.Body, -1), "")
-		if code == "" {
-			continue
-		}
-		for _, f := range files[base] {
-			if strings.Join(pvPreRe.FindAllString(f.Body, -1), "") == code {
-				f.File, f.Alias = src.File, true
-				break
-			}
-		}
-	}
-}
+// readmeQuery is the canonical web query of a package's README source view.
+const readmeQuery = "file=README.md&source"
 
-// isFileSourceQuery reports whether a canonical web query is exactly a
-// per-file source view, "file=<name>&source".
-func isFileSourceQuery(q string) bool {
-	parts := strings.Split(q, "&")
-	return len(parts) == 2 && strings.HasPrefix(parts[0], "file=") && parts[1] == "source"
+// foldReadmeSource sends every link to a package's README.md source view to
+// the README section of its $source overview, and does not write the view.
+//
+// gnoweb's $source overview renders the README in full (<section id="readme">),
+// so the source view repeats it as highlighted markdown, a whole page of chrome
+// around it. Measured 2026-12-29 on the main snapshot: 346 such pages, 13.4 MiB.
+// A view is folded only when its overview really carries that section.
+func (c *Crawler) foldReadmeSource() {
+	for _, u := range c.order {
+		base, args, query := splitGnowebURL(u)
+		if args != "" || query != "source" || !strings.Contains(c.pages[u].Body, `id="readme"`) {
+			continue
+		}
+		if p, ok := c.pages[base+"$"+readmeQuery]; ok {
+			p.File, p.Frag, p.Alias = c.pages[u].File, "#readme", true
+		}
+	}
 }
 
 // Pages is how many pages the crawl captured.
@@ -532,6 +514,9 @@ func (c *Crawler) mapURL(raw, up string) string {
 		return up + "index.html" + frag
 	}
 	if p, ok := c.pages[canonicalURL(target)]; ok {
+		if frag == "" {
+			frag = p.Frag
+		}
 		return up + path.Dir(p.File) + "/" + frag
 	}
 	return c.Live + target + frag
