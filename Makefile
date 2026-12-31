@@ -24,7 +24,7 @@ HOME_TX      ?= /tmp/home.tx.json
 .PHONY: help lint test fmt guards toolcheck guard-examples guard-render bench bench-report \
 	guard-readmes guard-private guard-untrusted-render guard-tables guard-tables-update audit-patterns audit-patterns-update gnovet gnovet-update review-advice \
 	verify deps deps-chain bump-deps manifest readme readmes gen check \
-	sync graph publish republish onyx-bundle status home-push home-packages report preview site web test-web clean
+	sync graph publish republish onyx-bundle status home-push home-packages report preview site perp-scenario perp-onyx web test-web clean
 
 help: ## show this help
 	@awk 'BEGIN{FS=":.*?## "} /^##@/{printf "\n%s\n",substr($$0,5)} /^[a-z][a-z-]*:.*?## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -170,6 +170,10 @@ ONYX_CALLS    ?= -call 'r/moul/affinity/gen1:AllowExtension:@r/moul/affinity/gen
 onyx-bundle: ## write an onyx-1 deploy script for the affinity chain under ONYX_NS; never signs
 	go -C tools tool onyxbundle -root $(CURDIR) -ns $(ONYX_NS) -out $(ONYX_OUT) $(ONYX_CALLS) $(ARGS) $(AFFINITY_PKGS)
 
+PERP_PKGS ?= p/moul/x/perp r/moul/x/perpdemo
+perp-onyx: ## write an onyx-1 deploy script for the perp demo under ONYX_NS=<your address>; never signs
+	go -C tools tool onyxbundle -root $(CURDIR) -ns $(ONYX_NS) -out $(CURDIR)/.cache/onyx-perp $(PERP_PKGS)
+
 status: ## refresh on-chain upload status for every network; needs gnokey
 	$(GNOCONTRACTS) status $(if $(NET),-net $(NET),)
 
@@ -193,6 +197,9 @@ preview: ## render what ARGS selects into _preview/, e.g. ARGS="./r/moul/home"
 
 site: ## render EVERY package into _site/, what the main workflow publishes
 	$(GNOCONTRACTS) preview -all -out _site
+
+perp-scenario: ## drive the perp demo under gnodev, end to end (needs GNOROOT, about 2 minutes)
+	GNOROOT="$(GNOROOT)" bash scripts/perp-scenario.sh
 
 web: ## serve the dapps dashboard (web/) on http://127.0.0.1:8080
 	python3 -m http.server -b 127.0.0.1 -d web 8080
