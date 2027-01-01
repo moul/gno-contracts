@@ -258,6 +258,16 @@ monorepo checkout held that day rather than the copy committed under `vendor/`.
   `PreviousRealm=gno.land/r/moul/config/v1`. A paired `…For(pkgPath)` variant is the
   escape hatch for crossing functions, and `r/moul/config/blocks_test.gno` pins the rule.
   Never branch on it for authorisation either way: it is `unsafe` for that reason.
+- **`cur` is a contextual keyword**, on gno master since 2026-11-24: it may only be declared
+  as the first parameter of a crossing function. `var cur []rune` in a scanner loop is now
+  "`cur` is a contextual keyword…" at lint time, so a `p/` package that compiled the month
+  before stops compiling, and its next deploy fails. An outside package hit it: its v0 was
+  live, and its v1 never compiled on master. Name the cursor `pos`, `at` or `cursor`.
+  Legal: `func Post(cur realm, …)`, `cur` as the first parameter of a crossing function.
+  Illegal: `var cur []rune` or `for _, cur := range …` anywhere else **in a production file**.
+  The check runs on non-test files only (gnovm `checkDeclNames` over the non-test set), so a
+  local `cur` in a `*_test.gno` compiles and its tests pass: skip test files in any "does not
+  build on master" heuristic. Judging outside code, do not report the first form as the second.
 
 When a new divergence costs a red CI, add it here. This file is pulled by the build agent
 before every generation, so a line here stops the next repeat.
@@ -892,6 +902,144 @@ separate check name is what makes "the security scan is red" legible in the pull
 list. The drift check there is a `::warning::` rather than a failure, because upstream
 moving is not the pull request author's doing; the weekly scheduled run is what makes sure
 somebody sees it.
+
+## Judging code that is not ours
+
+The gates were tuned on this tree. Pointed at twelve outside builds (hackathon entries,
+2026-12-02), every build passed `gno lint`, `gno test` and `gno fmt`, and **no gate caught
+any of the 14 flaws** that human-style reviews had found. The gates found one new true
+defect and misfired often. Read a hit as a line to look at, never as a verdict, and read
+the code that has no hit.
+
+### The rubric for technical quality
+
+1. **It passes the gates, run for real**: the toolchain, the guards, `gnovet`,
+   `audit-patterns`. House conventions (`guard-private`, `avl-in-new-code`, `guard-tables`,
+   a module path with no `/vN`) count here, but they are not defects: an outside author
+   cannot meet them without reading this repository, so no outside build reaches 10.
+2. **Nothing is wrong.** One confirmed flaw caps the score below 9. A finding is confirmed
+   by reading the code, or better by a probe test; one that does not survive a second,
+   adversarial reading is withdrawn, and the withdrawal is written down.
+3. **It is concise and minimal**: little code, short functions, few imports, no tooling
+   sprawl beside it. Line count and test count are not merit. A p/ library plus a thin
+   realm earns its keep when the library carries the invariant.
+
+### Running the gates on an outside tree, today
+
+`gnocontracts` reads only `p/moul` and `r/moul`, and rejects any other module path
+(`deriveContract` in `tools/gnocontracts/model.go`). Until it takes a directory:
+
+1. **Clone this repository with full history.** On a shallow clone `make toolcheck` stops
+   at "commit … is not in this repository".
+2. **Run `gno lint`, `gno test` and `gno fmt -diff` on the outside tree, unmodified.** Seed
+   `~/.config/gno/pkg/mod` from `$GNOROOT/examples` first: gno resolves dependencies there,
+   not from `examples/`, and on a miss it downloads from the chain RPC, whose HTTP 429 shows
+   up as "setup failed", a false red. A dependency present in `$GNOROOT/examples` (batch 3:
+   `p/nt/svg/v0`) was still downloaded and hit a 429 once, so **log the seed step**, seed an
+   author's own dependencies from sibling clones, and report "dependency unavailable" rather
+   than a red lint when the download is what failed. A tree without a `gnowork.toml` needs
+   the package directory as its root, **and lints per package hide a broken local
+   dependency**: a realm passes while the `p/` package it imports fails, because with no
+   workspace file the import resolves outside the repo. Lint a build's packages as one
+   workspace, or fail a realm whose local dependency fails.
+   Also lint on master: a build deployed on v1.8 can still fail there (`cur` as a variable
+   name in a production file, EFFECTIVE_GNO.md § 7; test files are exempt), and the live copy
+   hides it. **A build's own sibling package with no `gnowork.toml` gives a false red lint**:
+   lint downloads the build's own namespace. Drop a temporary `gnowork.toml` at the build
+   root, and classify a "downloading <own namespace>" line as an artefact, not a failure.
+3. **For the guards, `gnovet` and `audit-patterns`, copy each package into a scratch clone**
+   under `r/moul/hk/<build>/<pkg>/vN` (v0 when it has no version), and rewrite its module
+   line and imports to match. A module nested in another module's directory gets copied
+   twice, so count its hits once: **hash package directories and skip byte-identical copies**
+   (a `deployment/` copy, a version nested under another) so no hit is counted twice.
+4. **Run nothing from the outside tree except gno code inside the gno VM.** No Makefile,
+   shell script, npm, Python or Go program.
+5. **Adjudicate every hit by reading the code**, using the table below.
+
+### Known false positives
+
+Each row was seen on outside code and checked by reading it. The rules are unchanged; a
+row here only tells you what to check before believing a hit.
+
+| gate | misfires when | how to tell |
+|---|---|---|
+| `origin-send-unguarded`, `payment_user_call` | the entry calls `runtime.AssertOriginCall()` first, or the helper reading `OriginSend` is only reached from callers that check `IsUserCall`. Recurs on every outside build that guards correctly (all five batches; `payment_user_call` was call-graph blind twice more, and 5 more false in the latest tier). **Callee side too**: a helper such as `assertUserCall(cur)` or `assertUser(...)` called first in the entry is not recognised | look for the guard in the entry (including a guard helper), then in every caller of the helper |
+| `page-offset-overflow` | the page is bounded earlier in the function or where it is parsed (3 true and 9 false or harmless across six batches), **or the caller is `p/nt/avl/pager`**: `GetPageWithSize` returns nothing past the end, so a `>= 1` bound alone is harmless | find the upper bound on the page variable: **every true hit had only `> 0` or `n >= 1` at the parse site AND fed the offset to a raw `List` or slice** |
+| `trimspace-as-validity` | the same function also rejects `unicode.Cf` or calls `StripBidiAndZeroWidth`, or the split is a plain list (not rendered text), **or the field feeds `strconv`** (a CSV integer: strconv rejects anything odd), **or it is optional and empty means a default**. 4 true and 6 false in the latest tier; one true was a zero-width name | read the whole validator, not the line |
+| `trimspace-as-validity` (false pass) | `len(strings.TrimSpace(s)) > 0` is the same zero-width bug and is not flagged, **and neither is `clean(s) == ""` when `clean` wraps `TrimSpace`** | grep the form by hand, and follow one level of helper |
+| `ceil-div-overflow` | the numerator is a count or derived from a size (`len`, `.Size()`): 2 of 2 on a `.Size()` count were false, a second batch hit it again, and a third added 2 more size-derived false | skip `.Size()`, `len()` and size-derived numerators |
+| `exported_pointer_leak` | the pointer is a `*grc20.Token` (the read-only view, already public through `grc20reg`) or a grc721 read view, **or a getter returns a realm-owned pointer whose type has no exported mutators** | exempt those types; the second is a note, not a finding |
+| `render-path-in-code-span` | the value is a stored name validated at write time, or anything not derived from Render's argument: 1 true and about 9 false | taint only values derived from Render's argument, then follow them back to the write |
+| `slice-inplace-remove` | the removal is the three-index form `append(s[:i:i], s[i+1:]...)`, which is the fix the rule recommends: 2 false | read the slice expression for the third index |
+| `colon-relative-link` | fired 9 times in one batch and a reviewer read it as a defect; its message should say "style" | a style note, never a finding |
+| `uncallable-crossing-arg` | the API is for other realms by design (a registration taking a token, a callback, an interface) | it refuses user calls or checks `cur.Previous().PkgPath()` |
+| `callback_param` | the function is unexported, so not an API | |
+| `current_guard` | almost always on outside code (34 hits in five builds, none confirmed); this tree does not apply it to most of its own crossing functions either. A helper taking a `context realm` that calls `IsCurrent()` is not followed | treat it as a question; read the helper |
+| `guard-untrusted-render` (false fail) | the realm renders only addresses and constants, or values validated in a `p/` package it imports, or escapes through a local function (brackets, parens, pipe, star, newlines), **or validates at write time** (`valid*`, `mustValid*`): 2 false hits, then 2 of 3 false, then 1 true and 1 false (a write-time whitelist) in the latest tier. No outside author writes the `// untrusted-render:` annotation | look for a validator on the write path before failing; read the escaper for missing characters |
+| `guard-untrusted-render` (false pass) | one escape call anywhere clears the realm, so a raw sibling field passes, **and so does an escaper that keeps newlines**, which still breaks a `# ` heading or a table row | read every write and every escaper, EFFECTIVE_GNO.md § 3.3 |
+| `gno fmt -diff` | it failed on 4 of 6 builds in the latest batch, all cosmetic | report as style, not as a red gate |
+| `render_markdown_escape` (audit pattern) | the flagged value is an address, not a caller string: 2 of 3 outside hits | check the type of the value |
+| `guard-render` | it counts demo, example and test-token realms as real ones | |
+
+**A README's threat table can overclaim.** No gate reads prose against code, and
+`guard-readmes` passes a package with no README at all, so a judge checks each row against the
+function it names.
+
+**Give reviewer agents a grep tool**, or pre-compute the `cur` and coin greps in the harness
+(a local `cur` outside test files, every `OriginSend` and `SendCoins` site): a reviewer reading
+files one by one misses what one grep finds.
+
+One false positive came from a reviewer, not a gate: **"attached coins are trapped"** on a
+call that never reads the envelope. gno master refuses such a call (`ErrUnobservedSend`,
+EFFECTIVE_GNO.md § 4.2), so check which node the target chain runs before reporting it.
+The same goes for a proposed `stray-coins` rule in its broad form (any entry that takes no
+coins): on master unobserved attached coins are refused, so only the narrowed form below
+survives.
+
+### What the gates missed, and the rules proposed for it
+
+None of these are rules yet. Under the `gnovet` loop a rule lands after the defect it
+catches has been fixed here; until then a proposal is a review question, and the recipe
+for each is in EFFECTIVE_GNO.md.
+
+| proposal | would flag | recipe |
+|---|---|---|
+| `mixed-escape-render` | a `Render` path escaping one field of a value and writing a sibling raw, per call site | § 3.3 |
+| `unversioned-module` | a `gnomod.toml` module path with no `/vN` | § 1.2 |
+| `printable-allows-zero-width` | a hand-written validity check that bans control ranges but not `unicode.Cf` | § 3.3 |
+| `unbounded-stored-string` | a stored caller string checked for emptiness with no length cap | § 3.3 |
+| `stray-coins`, narrowed (the broad form is dropped) | an entry that reads the envelope, often via a shared helper, and neither uses nor refuses it | § 4.2 |
+| `cur-as-variable` | `cur` declared as anything but the first parameter of a crossing function (5 of 23 outside builds, all live on v1.8). `gno lint` on master already catches it | § 7 |
+| `credit-without-caller` | an exported function that books coins it did not receive in this call, with no caller check | an audit question first |
+| `failing-callback-requeue` | a scheduler that cannot move past a job whose callback aborts | § 7 |
+| `global-scan-in-entry` (P8) | a crossing function iterating a realm-global tree with no early bound | § 9.1 |
+| `unchecked-balance-add` (P9) | `+=` on a stored `int64` balance with no overflow check | § 4.5 |
+| `add-without-consent` (P10) | an exported function that enrols an arbitrary address into a membership that creates obligations. An audit question, not a lexical rule. Second instance: a per-user list a third party can append to and cap out | § 5.1, § 5.7 |
+| `sanitiser-order` | a sanitiser that pattern-replaces (`://`, a scheme) before stripping control characters, so a control byte inside the scheme survives as a bare URL. Strip, then match | § 3.3 |
+| `escape-keeps-newline` (P11) | an escaper that `guard-untrusted-render` accepts but that leaves `\n`, so caller text breaks a `# ` heading or a table row | § 3.3 |
+| `string-built-json` (P12) | caller strings concatenated into JSON, or into a code snippet the page tells readers to run, from inputs that allow `"` and `\` | § 3.3 |
+| `global-cap-lockout` (P13) | `len(globalSlice) >= maxN` then panic on a public entry, with no per-caller key: anyone can fill it and lock everyone out. Lexical and cheap. **Widened:** `len(x.Slice) >= maxN` in an exported function any caller reaches, with no removal path for that slice, even when the cap is per object (submissions counted with withdrawn ones, applicants with no removal, per-user tabs reached through enrolment). 3 of 5 builds in the latest tier | § 5.7 |
+| `unbounded-render-loop` (P14) | a `Render` loop over a list any caller can grow, with no page or cap (the length-of-string rule does not cover list length) | § 3.5 |
+
+Out of reach of any lexical rule, and found only by reading: **third-party funds liveness**
+(money one party deposits that only another can release: ask "can a depositor get out without
+anyone else's action?", § 5.7), reputation counters (a streak,
+a win count) updated on rounds that later void, because state moved before the outcome was
+known (§ 6.4), a ticket door that cannot tell the holder from a viewer, an unauthenticated append on a denial branch (the refusal path still writes), a "proof of skill"
+puzzle a solver beats, a refund paid to the wrong party (§ 4.3), a transition that skips the status or deadline check (§ 6.4), a terminal-state check placed before the transition, hidden items that still take a capacity slot, a repay path that dominates the default path (§ 6.4), a withheld
+reveal steering a draw (§ 6.3), settlement by scraping another realm's `Render` (§ 3.10),
+and a page, README or doc comment claiming what the code does not keep (§ 8).
+
+**The refuting pass is mandatory, because the first pass is wrong in size, not only in
+kind.** In batch 3 a first-pass finding read a maximum price as 1e18 when it is 1e15, wrong
+by a factor of 1,000, and only the adversarial pass caught it. No flaw reaches a score
+until a second reader has tried to refute it from the code.
+
+**Measuring recall needs a labelled corpus.** A `Bad` and `Good` fixture proves a rule
+fires; it does not say how many real bugs the gates catch. An outside capture-the-flag
+build with one known trap per realm scored 4 of 8 (the int64 wrap, the `recover` across a
+crossing call, the realm-context trap and the crossing trap were missed). A corpus of that
+kind, vendored as a regression suite, would turn "did the gates get better" into a number.
 
 ## A package README must say something, or not exist
 
