@@ -431,6 +431,10 @@ module = "gno.land/p/moul/x/daily/pullpayment/v1"
 source = { dir = "p/moul/x/daily/pullpayment" }
 
 [[module]]
+module = "gno.land/p/moul/x/daily/punycode/v0"
+source = { dir = "p/moul/x/daily/punycode" }
+
+[[module]]
 module = "gno.land/p/moul/x/daily/ratelimit/v0"
 source = { commit = "afd7bedbfdf40e0efa86e514fa344c4aedd99b6b", dir = "p/moul/x/daily/ratelimit" }
 hash = "h1:RBKvwctm0k7Xc8jzZjqDEeHaAOTfLz+xLGs/vOC/knk="
@@ -1358,6 +1362,10 @@ hash = "h1:mtElSgWdMpCAoCvEmwqOxZdp1hwc2EOo1aRTfDQkthM="
 [[module]]
 module = "gno.land/r/moul/x/daily/pullpaymentdemo/v1"
 source = { dir = "r/moul/x/daily/pullpaymentdemo" }
+
+[[module]]
+module = "gno.land/r/moul/x/daily/punycodedemo/v0"
+source = { dir = "r/moul/x/daily/punycodedemo" }
 
 [[module]]
 module = "gno.land/r/moul/x/daily/quizstreak/v0"
